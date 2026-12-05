@@ -57,8 +57,15 @@
     .Core { background: var(--core); }
     .Domain { background: var(--domain); }
     .Other { background: var(--other); }
-    .canvas-wrap { position: relative; overflow: auto; }
-    #graph { width: 100%; min-height: 620px; display: block; }
+    .canvas-wrap { position: relative; overflow: hidden; }
+    .graph-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .graph-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .graph-toolbar button { min-height: 34px; padding: 6px 10px; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 6px; font: inherit; cursor: pointer; }
+    .graph-toolbar button:hover { background: var(--bg); }
+    .graph-toolbar output { min-width: 52px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+    .interaction-hint { color: var(--muted); font-size: 12px; }
+    #graph { width: 100%; min-height: 620px; display: block; touch-action: none; user-select: none; cursor: grab; }
+    #graph.is-panning { cursor: grabbing; }
     .edge { stroke: var(--edge); stroke-width: 1.4; marker-end: url(#arrow); }
     .graph-node { cursor: pointer; }
     .graph-node rect { stroke: var(--border); stroke-width: 1.2; rx: 7; }
@@ -99,8 +106,18 @@
       <div id="result-list"></div>
     </aside>
     <section class="canvas-wrap" aria-label="클래스 관계 그래프">
+      <div class="graph-toolbar">
+        <span class="interaction-hint">휠: 확대/축소 · 빈 공간 드래그: 이동</span>
+        <div class="graph-actions" aria-label="그래프 보기 조작">
+          <button id="zoom-out" type="button" aria-label="그래프 축소">− 축소</button>
+          <button id="zoom-in" type="button" aria-label="그래프 확대">+ 확대</button>
+          <button id="fit-view" type="button">전체 보기</button>
+          <button id="focus-selected" type="button">선택 중심</button>
+          <output id="zoom-status" aria-live="polite" aria-label="현재 확대 배율">100%</output>
+        </div>
+      </div>
       <div class="legend"><span><span class="badge Core">Core</span></span><span><span class="badge Domain">Domain</span></span><span><span class="badge Other">Other</span></span><span>화살표: 하위 → 상위</span><span id="graph-status"></span></div>
-      <svg id="graph" role="img" aria-label="선택 클래스의 상위 및 하위 클래스 관계"></svg>
+      <svg id="graph" role="img" aria-label="선택 클래스의 상위 및 하위 클래스 관계. 마우스 휠로 확대 또는 축소하고 빈 공간을 드래그하여 이동할 수 있습니다."></svg>
     </section>
     <aside class="details" aria-live="polite">
       <h2 id="detail-title">선택 클래스</h2>
@@ -124,7 +141,18 @@
     const maxNodesInput = document.getElementById("max-nodes");
     const results = document.getElementById("result-list");
     const graph = document.getElementById("graph");
+    const zoomOutButton = document.getElementById("zoom-out");
+    const zoomInButton = document.getElementById("zoom-in");
+    const fitViewButton = document.getElementById("fit-view");
+    const focusSelectedButton = document.getElementById("focus-selected");
+    const zoomStatus = document.getElementById("zoom-status");
+    const MIN_ZOOM = 0.35;
+    const MAX_ZOOM = 8;
     let selected = config.focus;
+    let baseView = {x: 0, y: 0, width: 680, height: 460};
+    let view = {...baseView};
+    let currentPositions = new Map();
+    let panState = null;
     depthInput.value = String(config.depth);
     maxNodesInput.value = String(config.maxNodes);
 
@@ -192,6 +220,71 @@
       return element;
     }
 
+    function clamp(value, minimum, maximum) {
+      return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    function currentZoom() {
+      return baseView.width / view.width;
+    }
+
+    function applyView() {
+      graph.setAttribute("viewBox", `${view.x} ${view.y} ${view.width} ${view.height}`);
+      zoomStatus.value = `${Math.round(currentZoom() * 100)}%`;
+    }
+
+    function fitView() {
+      view = {...baseView};
+      applyView();
+    }
+
+    function zoomAt(nextZoom, anchorX, anchorY) {
+      const boundedZoom = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
+      const relativeX = (anchorX - view.x) / view.width;
+      const relativeY = (anchorY - view.y) / view.height;
+      const nextWidth = baseView.width / boundedZoom;
+      const nextHeight = baseView.height / boundedZoom;
+      view = {
+        x: anchorX - relativeX * nextWidth,
+        y: anchorY - relativeY * nextHeight,
+        width: nextWidth,
+        height: nextHeight
+      };
+      applyView();
+    }
+
+    function zoomBy(factor, anchor = null) {
+      const point = anchor || {
+        x: view.x + view.width / 2,
+        y: view.y + view.height / 2
+      };
+      zoomAt(currentZoom() * factor, point.x, point.y);
+    }
+
+    function clientToSvg(clientX, clientY, inverseMatrix = null) {
+      const matrix = inverseMatrix || graph.getScreenCTM()?.inverse();
+      if (!matrix) return null;
+      const point = graph.createSVGPoint();
+      point.x = clientX;
+      point.y = clientY;
+      return point.matrixTransform(matrix);
+    }
+
+    function focusSelected() {
+      const position = currentPositions.get(selected);
+      if (!position) return;
+      const nextZoom = clamp(Math.max(currentZoom(), 2), MIN_ZOOM, MAX_ZOOM);
+      const nextWidth = baseView.width / nextZoom;
+      const nextHeight = baseView.height / nextZoom;
+      view = {
+        x: position.x - nextWidth / 2,
+        y: position.y - nextHeight / 2,
+        width: nextWidth,
+        height: nextHeight
+      };
+      applyView();
+    }
+
     function drawGraph() {
       const neighborhood = collectNeighborhood();
       const levels = neighborhood.levels;
@@ -203,7 +296,6 @@
       const maxPerLevel = Math.max(...[...groups.values()].map(ids => ids.length), 1);
       const width = Math.max(680, maxPerLevel * 190 + 40);
       const height = Math.max(460, orderedLevels.length * 150 + 60);
-      graph.setAttribute("viewBox", `0 0 ${width} ${height}`);
       graph.replaceChildren();
       const defs = svgElement("defs");
       const marker = svgElement("marker", {id: "arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse"});
@@ -229,6 +321,9 @@
         group.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); selectNode(id); } });
         graph.append(group);
       });
+      currentPositions = positions;
+      baseView = {x: 0, y: 0, width, height};
+      fitView();
     }
 
     function updateDetails() {
@@ -256,6 +351,61 @@
     layer.addEventListener("change", updateResults);
     depthInput.addEventListener("change", drawGraph);
     maxNodesInput.addEventListener("change", drawGraph);
+    zoomOutButton.addEventListener("click", () => zoomBy(1 / 1.25));
+    zoomInButton.addEventListener("click", () => zoomBy(1.25));
+    fitViewButton.addEventListener("click", fitView);
+    focusSelectedButton.addEventListener("click", focusSelected);
+    graph.addEventListener("wheel", event => {
+      if (!event.deltaY) return;
+      event.preventDefault();
+      const point = clientToSvg(event.clientX, event.clientY);
+      if (!point) return;
+      const exponent = clamp(-event.deltaY * 0.002, -0.5, 0.5);
+      zoomBy(Math.exp(exponent), point);
+    }, {passive: false});
+    graph.addEventListener("pointerdown", event => {
+      const nodeTarget = event.target.closest?.(".graph-node");
+      if (event.button !== 0 || nodeTarget) return;
+      const screenMatrix = graph.getScreenCTM();
+      if (!screenMatrix) return;
+      const inverseMatrix = screenMatrix.inverse();
+      const point = clientToSvg(event.clientX, event.clientY, inverseMatrix);
+      if (!point) return;
+      panState = {
+        pointerId: event.pointerId,
+        startPoint: point,
+        startView: {...view},
+        inverseMatrix
+      };
+      graph.setPointerCapture(event.pointerId);
+      graph.classList.add("is-panning");
+      event.preventDefault();
+    });
+    graph.addEventListener("pointermove", event => {
+      if (!panState || event.pointerId !== panState.pointerId) return;
+      const point = clientToSvg(event.clientX, event.clientY, panState.inverseMatrix);
+      if (!point) return;
+      view = {
+        ...panState.startView,
+        x: panState.startView.x - (point.x - panState.startPoint.x),
+        y: panState.startView.y - (point.y - panState.startPoint.y)
+      };
+      applyView();
+    });
+    function endPan(event) {
+      if (!panState || event.pointerId !== panState.pointerId) return;
+      if (graph.hasPointerCapture(event.pointerId)) graph.releasePointerCapture(event.pointerId);
+      panState = null;
+      graph.classList.remove("is-panning");
+    }
+    graph.addEventListener("pointerup", endPan);
+    graph.addEventListener("pointercancel", endPan);
+    graph.addEventListener("lostpointercapture", event => {
+      if (panState && event.pointerId === panState.pointerId) {
+        panState = null;
+        graph.classList.remove("is-panning");
+      }
+    });
     updateResults(); updateDetails(); drawGraph();
   })();
   </script>

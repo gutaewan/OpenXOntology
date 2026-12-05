@@ -125,6 +125,37 @@ class VisualizeOntologyTests(unittest.TestCase):
             self.assertEqual(written["stats"]["classes"], 5)
             self.assertTrue(output.is_file())
 
+    def test_html_includes_dynamic_pan_and_zoom_controls(self):
+        focus = resolve_focus(self.dataset, "Vehicle")
+        rendered = render_html(self.dataset, focus, depth=2, max_nodes=20)
+
+        for control_id in (
+            "zoom-out",
+            "zoom-in",
+            "fit-view",
+            "focus-selected",
+            "zoom-status",
+        ):
+            self.assertIn('id="{}"'.format(control_id), rendered)
+        self.assertIn('aria-live="polite"', rendered)
+        self.assertIn("const MIN_ZOOM = 0.35", rendered)
+        self.assertIn("const MAX_ZOOM = 8", rendered)
+        self.assertIn('graph.addEventListener("wheel"', rendered)
+        self.assertIn("{passive: false}", rendered)
+        for event_name in (
+            "pointerdown",
+            "pointermove",
+            "pointerup",
+            "pointercancel",
+            "lostpointercapture",
+        ):
+            self.assertIn(
+                'graph.addEventListener("{}"'.format(event_name),
+                rendered,
+            )
+        self.assertIn("graph.setPointerCapture", rendered)
+        self.assertIn("graph.getScreenCTM()?.inverse()", rendered)
+
     def test_current_openxontology_graph_counts(self):
         dataset = extract_dataset(load_graph(DEFAULT_ONTOLOGY))
         self.assertEqual(dataset["stats"]["classes"], 346)

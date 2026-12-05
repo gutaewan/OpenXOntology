@@ -18,7 +18,7 @@
 원본을 import하고 다음 영역을 확장합니다.
 
 - 탐색·출처·권리: `EvidenceDiscoveryScope`, `DiscoveryRun`,
-  `SourceRegistryEntry`, `SourceArtifact`, `SourceRecord`, `SourceFragment`,
+  `SourceRegistryEntry`, `SourceArtifact`, `SourceRecord`, `NewsArticleMetadata`, `SourceFragment`,
   `UsageRights`
 - 증거: `Claim`, `ReportedClaim`, `OfficialEvidence`, `StatisticalObservation`
 - 사례·상황: `IncidentCase`, `SituationCandidate`, `DefectMechanismCandidate`,
@@ -78,10 +78,14 @@ ApprovedOperationalSituation / ApprovedOntologyInstance
 → bindsTo PlantModelElement
 ```
 
-`EvidenceDiscoveryScope`와 `PlantModelTargetProfile`은 독립 객체입니다. 현재
-NHTSA 차종 API를 위한 연식·제조사·모델은 검색 필터이고 플랜트 모델 차량을
-고정하지 않습니다. 반대로 모델 대상 차량·파워트레인·제동 구성은 검색 계획이나
+`EvidenceDiscoveryScope`와 `PlantModelTargetProfile`은 독립 객체입니다.
+`EvidenceDiscoveryScope`는 관할·언어·최근 조회일수·온톨로지 초점과
+`PublicSourceRegistry-v2`만 가지며 차량 연식·제조사·모델을 포함하지 않습니다.
+차량·파워트레인·제동 구성은 `PlantModelTargetProfile`에만 있고 검색 계획이나
 후보 인스턴스를 제한하지 않습니다.
+관할 필드는 GDELT `sourcecountry`에 대응하는 매체·출처 국가 필터이며 사건
+발생지역 속성이 아닙니다. 기사 제목만으로 사건 관할을 생성하거나 승인하지
+않습니다.
 
 `DiscoveryRun`은 scope snapshot·결정적 서명, 정책·registry version, 계획·성공·
 제외·실패 자료원과 사유, 처리 건수를 보존합니다. 현재 정책에서는 구동·제동
@@ -96,20 +100,27 @@ Ontology 후보 클래스의 인스턴스이고 OpenXOntology 클래스에는 �
 `ApprovedOperationalSituation` 또는 `ApprovedOntologyInstance`를 생성할 때만
 선택한 OpenXOntology 클래스의 승인된 `rdf:type`을 사용합니다.
 
+현재 GDELT E0 `NewsArticleMetadata` SourceRecord의 `ontologyLevel`은 O1
+discovery이고, 이 메타데이터로 생성된 `SituationCandidate`는 O2 candidate입니다.
+O1 discovery는 기사 제목·URL을 발견했다는 의미일 뿐 기사 본문 Claim이나 사건
+사실을 승인했다는 의미가 아닙니다. 따라서 현재 live 경로는 E0 SourceRecord에서
+Claim·IncidentCase를 자동 생성하지 않고 `supportsCandidate`로 후보에 직접
+연결합니다.
+
 ### 후보 식별과 근거 집약
 
-- SourceRecord identity: `registryEntryId + nativeRecordId`; canonical URI는
-  보조 중복 키이다.
+- SourceRecord identity: `registryEntryId + canonical article URL hash`이며
+  canonical URL도 중복 키로 검증한다.
 - Candidate pattern identity: MVP `SituationFrame-v1`의 후보 종류·제안 클래스·
   상황·제어 요구·관찰 반응·구성품 계열로 만든 결정적 fingerprint이다.
 - 이 identity는 차량 독립 `OperationalSituationPattern` 수준이며 개별 사고
-  occurrence 동일성이나 특정 차종 귀속을 뜻하지 않는다. 검색 차량은
-  SourceRecord의 query provenance에만 남는다.
+  occurrence 동일성이나 특정 차종 귀속을 뜻하지 않는다. 기사 제목의 차종명은
+  SourceRecord 문자열일 뿐 후보 facet이나 플랜트 모델 대상으로 승격하지 않는다.
 - Source-bound identity: 위 frame을 안전하게 채우지 못하거나 메커니즘 후보인
   경우 source key를 fingerprint에 포함한다.
 - 같은 pattern fingerprint는 다시 만들지 않고 새 SourceRecord에서 기존 후보로
-  `supportsCandidate` 근거를 연결한다. 공식 ID와 SourceRecord 자체는 각각 보존한다.
-- 요약문 유사도만으로 동일 사건·패턴으로 자동 병합하지 않는다. 참여자 역할·
+  `supportsCandidate` 근거를 연결한다. 각 source identity와 SourceRecord 자체는 보존한다.
+- 제목·문장 유사도만으로 동일 사건·패턴으로 자동 병합하지 않는다. 참여자 역할·
   환경·시간·적용조건은 후속 frame schema version에서 추가하며 구 version과
   암묵적으로 병합하지 않는다.
 
@@ -132,7 +143,7 @@ E-Level은 신뢰도 순위가 아니라 **허용되는 최대 사용 목적**�
 | 수준 | 의미 | 결과 |
 |---|---|---|
 | `O0` | 자료·출처·권리 | 수집 가능성 |
-| `O1` | 자료가 주장한 내용 | Claim |
+| `O1` | 출처가 고정된 발견 레코드 또는 자료가 주장한 내용 | `NewsArticleMetadata` discovery / Claim(역할 구분) |
 | `O2` | 정규화된 객체·상태·사건 | Candidate graph의 후보 사실 |
 | `O3` | 참여자·환경·시간·입력·반응을 갖는 상황 | 승인 운용상황 |
 | `O4` | 물리 현상·고장 메커니즘 | 메커니즘 후보 |
@@ -162,9 +173,13 @@ P-Level은 모델 전체가 아니라 `PhysicalPhenomenon` 또는
 
 ## 승격·금지 규칙
 
-- `O0 → O1`: 이용권, snapshot, 원문 필드 위치가 필요하다.
-- `O1 → O2 candidate`: 출처 계보, 엔티티·시간·단위 정규화와 결정적 생성 규칙이
-  있으면 자동 후보 생성이 가능하다.
+- `O0 → O1 discovery`: 이용권, query URI, 검색시각·snapshot과 메타데이터 필드
+  출처가 필요하다.
+- `O1 discovery → O1 Claim`: 기사 본문 이용권과 SourceFragment 위치가 필요하며
+  E0 제목만으로 Claim을 만들지 않는다.
+- `O1 discovery/Claim → O2 candidate`: 출처 계보, 가능한 범위의 엔티티·시간·단위
+  정규화와 결정적 생성 규칙이 있으면 자동 후보 생성이 가능하다. E0에서 만든
+  O2는 승인 사실이 아니라 discovery candidate로 유지한다.
 - `O2 candidate → approved O2/O3`: 사람 검토가 필요하며 O3에는 참여자·환경·
   시간 순서·입력과 반응의 구분이 추가로 필요하다.
 - `O3 → O4`: 조사·리콜·기술자료 또는 공학적 분석이 필요하다.

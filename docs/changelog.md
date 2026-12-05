@@ -1,5 +1,31 @@
 # 명세 변경 이력
 
+## 0.5.0 — 2026-12-06
+
+- `REQ-SRC-004`를 추가하고 `REQ-SIT-002`~`REQ-SIT-003`, `REQ-SRC-002`~`REQ-SRC-003`,
+  `REQ-EVD-004`~`REQ-EVD-008`을 revision하여 일반 신문기사·공개 웹 자료의
+  허용된 메타데이터로 차량 비종속 운용상황 후보를 생성하도록 변경
+- `EvidenceDiscoveryScope`를 관할(`ALL/KR/US/EU`), 언어(`ALL/KO/EN`),
+  최근 조회일수(1~90), 온톨로지 초점과 `PublicSourceRegistry-v2`로 정의하고
+  연식·제조사·모델을 완전히 제거. 차량 구성은 `PlantModelTargetProfile`에만 유지
+- GDELT DOC 2.0 `ArtList` 메타데이터를 E0 유일 live adapter로 채택하고
+  title·URL·domain·language·sourcecountry·seendate만 저장. 기사 원문·본문 요약·
+  이미지는 수집·저장·표시·내보내지 않으며 화면과 JSON에 GDELT 출처를 표시
+- GDELT SourceRecord를 E0/O1 discovery, 여기서 생성된 `SituationCandidate`를
+  O2 candidate로 구분
+- `REQ-APP-002`의 첫 수직 슬라이스를 E0 SourceRecord→O2 candidate→사람 승인→
+  ModelGap·ChangeRequest로 revision하고 E0에서 Claim을 자동 생성하지 않도록 명시
+- GDELT `sourcecountry` 기반 `매체 관할`은 발행처 범위의 근사치일 뿐 사건
+  발생지역·관할 확정값이 아님을 명시
+- 사용자가 자료원이나 검색어를 고르지 않고 `OntologyInstanceDiscovery-v3`가
+  구동·제동 온톨로지 용어로 질의를 생성. 제목에 정책 용어가 있는 레코드만
+  `SituationCandidate` 근거로 보존
+- GDELT DOC 요청은 최근 90일·최대 250건으로 제한하고 API 가용성·rate limit·
+  CORS를 known limitation으로 기록
+- NHTSA `byVehicle` 어댑터는 차량 필터를 요구하므로 Planned로 전환하고,
+  GDELT Context·계약 뉴스·일반 웹 검색 backend는 권리·backend가 확정될 때까지
+  Planned/Blocked로 관리
+
 ## 0.4.0 — 2026-12-06
 
 - `REQ-EVD-005`, `REQ-MDL-004`, `REQ-REV-002`를 revision하여 공개자료 검색

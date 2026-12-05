@@ -57,8 +57,15 @@ function SimpleSearchParams(initial) {
   }
 }
 SimpleSearchParams.prototype.set = function(key, value) { this.values[key] = String(value); };
+SimpleSearchParams.prototype.append = function(key, value) { this.values[key] = String(value); };
 SimpleSearchParams.prototype.get = function(key) {
   return Object.prototype.hasOwnProperty.call(this.values, key) ? this.values[key] : null;
+};
+SimpleSearchParams.prototype.has = function(key) {
+  return Object.prototype.hasOwnProperty.call(this.values, key);
+};
+SimpleSearchParams.prototype.entries = function() {
+  return Object.keys(this.values).map(key => [key, this.values[key]])[Symbol.iterator]();
 };
 SimpleSearchParams.prototype.toString = function() {
   return Object.keys(this.values).map(key => encodeURIComponent(key) + "=" + encodeURIComponent(this.values[key])).join("&");
@@ -66,19 +73,31 @@ SimpleSearchParams.prototype.toString = function() {
 
 function URLSearchParams(initial) { return new SimpleSearchParams(initial); }
 function URL(value) {
-  const match = String(value).match(/^(https?):\/\/([^\/?#]+)([^?#]*)(?:\?([^#]*))?/);
+  const match = String(value).match(/^(https?):\/\/([^\/?#]+)([^?#]*)(?:\?([^#]*))?(?:#(.*))?/);
   if (!match) throw new Error("Invalid URL");
   this.protocol = match[1] + ":";
-  this.hostname = match[2];
+  const authority = match[2];
+  const credentialsSplit = authority.split("@");
+  const hostPort = credentialsSplit.pop();
+  const credentials = credentialsSplit.join("@");
+  const credentialParts = credentials.split(":");
+  this.username = credentials ? credentialParts.shift() : "";
+  this.password = credentials ? credentialParts.join(":") : "";
+  const portMatch = hostPort.match(/^(.*?)(?::(\d+))?$/);
+  this.hostname = portMatch[1].toLowerCase();
+  this.port = portMatch[2] || "";
   this.pathname = match[3] || "/";
   this.searchParams = new SimpleSearchParams(match[4] || "");
+  this.hash = match[5] ? "#" + match[5] : "";
 }
 Object.defineProperty(URL.prototype, "search", {
   set: function(value) { this.searchParams = new SimpleSearchParams(value); },
   get: function() { const query = this.searchParams.toString(); return query ? "?" + query : ""; }
 });
 URL.prototype.toString = function() {
-  return this.protocol + "//" + this.hostname + this.pathname + this.search;
+  const credentials = this.username ? this.username + (this.password ? ":" + this.password : "") + "@" : "";
+  const port = this.port ? ":" + this.port : "";
+  return this.protocol + "//" + credentials + this.hostname + port + this.pathname + this.search + this.hash;
 };
 """
 
@@ -119,7 +138,8 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const STORAGE_KEY = "openxontology-plant-model-draft-v1";
             const EVIDENCE_SCOPE_STORAGE_KEY = "openxontology-evidence-discovery-scope-v1";
             const DISCOVERY_POLICY = Object.freeze({{focus: "longitudinal-drive-brake"}});
-            const PUBLIC_SOURCE_REGISTRY_VERSION = "PublicSourceRegistry-v1";
+            const PUBLIC_SOURCE_REGISTRY_VERSION = "PublicSourceRegistry-v2";
+            function clamp(value, minimum, maximum) {{ return Math.max(minimum, Math.min(maximum, value)); }}
             const storage = {{}};
             const localStorage = {{
               getItem: key => Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null,
@@ -142,31 +162,34 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             storage[STORAGE_KEY] = JSON.stringify(legacy);
             const nextDraft = loadDraft();
             const evidenceScope = loadEvidenceDiscoveryScope(legacyEvidenceScopeSeed);
-            assert(nextDraft.schemaVersion === "0.4.0", "draft schema migrated");
+            assert(nextDraft.schemaVersion === "0.5.0", "draft schema migrated");
             assert(!Object.prototype.hasOwnProperty.call(nextDraft, "discoveryProfile"), "combined discovery profile removed from draft");
             assert(nextDraft.plantTargetProfile.vehicleYear.trim() === "2022", "legacy target value retained");
-            assert(evidenceScope.vehicleYear === "2022" && evidenceScope.vehicleMake === "HYUNDAI" && evidenceScope.vehicleModel === "TUCSON", "legacy evidence scope normalized");
+            assert(evidenceScope.jurisdiction === "US" && evidenceScope.language === "ALL" && evidenceScope.lookbackDays === 30, "legacy evidence scope becomes vehicle-independent");
+            assert(!Object.prototype.hasOwnProperty.call(evidenceScope, "vehicleYear") && !Object.prototype.hasOwnProperty.call(evidenceScope, "vehicleMake") && !Object.prototype.hasOwnProperty.call(evidenceScope, "vehicleModel"), "legacy vehicle filters are discarded from evidence scope");
             assert(evidenceScope.migratedFrom === "draft.discoveryProfile-v0.3", "migration provenance retained");
             saveEvidenceDiscoveryScope(evidenceScope);
             storage[STORAGE_KEY] = JSON.stringify({{...legacy, discoveryProfile: {{jurisdiction: "US", vehicleYear: "2024", vehicleMake: "KIA", vehicleModel: "EV9"}}}});
             legacyEvidenceScopeSeed = null;
             loadDraft();
             const persistedEvidence = loadEvidenceDiscoveryScope(legacyEvidenceScopeSeed);
-            assert(persistedEvidence.vehicleModel === "TUCSON", "stored evidence scope makes legacy migration a one-time copy");
+            assert(persistedEvidence.jurisdiction === "US" && persistedEvidence.language === "ALL", "stored evidence scope makes legacy migration a one-time copy");
             nextDraft.plantTargetProfile.vehicleModel = "IONIQ 5";
-            assert(persistedEvidence.vehicleModel === "TUCSON", "plant target and evidence scope are independent objects");
+            assert(!Object.prototype.hasOwnProperty.call(persistedEvidence, "vehicleModel"), "plant target and evidence scope are independent objects");
             assert(Array.isArray(nextDraft.situationBindings), "new plant situation bindings initialized");
             JSON.stringify({{
               draftVersion: nextDraft.schemaVersion,
-              evidenceModel: persistedEvidence.vehicleModel,
+              evidenceJurisdiction: persistedEvidence.jurisdiction,
+              evidenceLanguage: persistedEvidence.language,
               targetModel: nextDraft.plantTargetProfile.vehicleModel,
               migratedFrom: persistedEvidence.migratedFrom
             }});
             """
         )
         result = run_javascript(script)
-        self.assertEqual(result["draftVersion"], "0.4.0")
-        self.assertEqual(result["evidenceModel"], "TUCSON")
+        self.assertEqual(result["draftVersion"], "0.5.0")
+        self.assertEqual(result["evidenceJurisdiction"], "US")
+        self.assertEqual(result["evidenceLanguage"], "ALL")
         self.assertEqual(result["targetModel"], "IONIQ 5")
         self.assertEqual(result["migratedFrom"], "draft.discoveryProfile-v0.3")
 
@@ -225,10 +248,34 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
               query,
               retrievedAt
             );
+            const newsSearchUri = "https://api.gdeltproject.org/api/v2/doc/doc?query=brake&mode=ArtList&format=json&maxrecords=250&timespan=30d&sort=DateDesc";
+            const news = normalizePublicRecord(
+              "news",
+              {{
+                url: "https://News.Example/story/Brake-Failure?id=42&utm_source=feed#top",
+                title: "Brakes failed and the vehicle was unable to stop",
+                seendate: "20261205T010203Z",
+                domain: "news.example",
+                language: "English",
+                sourcecountry: "United States",
+                socialimage: "https://news.example/image.jpg",
+                body: "This field must never enter the record."
+              }},
+              newsSearchUri,
+              {{jurisdiction: "ALL", language: "ALL", lookbackDays: 30}},
+              retrievedAt,
+              {{registrySourceId: "gdelt-doc-news"}}
+            );
             assert(complaint.sourceKey === "nhtsa:complaint:12345678", "complaint source key");
             assert(complaint.evidenceLevel === "E1" && complaint.evidenceRole === "SituationDiscoveryEvidence", "complaint evidence boundary");
             assert(recall.sourceKey === "nhtsa:recall:24v123456", "recall source key");
             assert(recall.evidenceLevel === "E4" && recall.evidenceRole === "DefectMechanismEvidence", "recall evidence boundary");
+            assert(/^gdelt:article:[a-f0-9]{{32}}$/.test(news.sourceKey), "news source key derives from canonical URL");
+            assert(news.sourceUri === "https://news.example/story/Brake-Failure?id=42", "tracking parameters and fragment removed without lowercasing the article path");
+            assert(news.evidenceLevel === "E0" && news.ontologyLevel === "O1 discovery", "news is discovery evidence only");
+            assert(news.excerpt === news.sourceLabel && news.excerpt === "Brakes failed and the vehicle was unable to stop", "only the article title is retained as excerpt");
+            assert(news.vehicle === "" && news.component === "", "article vehicle mentions do not become candidate identity fields");
+            assert(!Object.prototype.hasOwnProperty.call(news, "body") && !Object.prototype.hasOwnProperty.call(news, "socialimage"), "article body and image are not retained");
             assert(complaint.retrievedAt === retrievedAt && recall.retrievedAt === retrievedAt, "retrieval timestamp retained");
             assert(complaint.excerpt.indexOf("1HGCM82633A004352") < 0, "VIN must be redacted");
             assert(complaint.excerpt.indexOf("driver@example.com") < 0, "email must be redacted");
@@ -248,6 +295,8 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             JSON.stringify({{
               complaintKey: complaint.sourceKey,
               recallKey: recall.sourceKey,
+              newsKey: news.sourceKey,
+              newsUri: news.sourceUri,
               complaintClass: complaintSuggestion.classIri,
               recallClass: recallSuggestion.classIri,
               explicitClass: suggestOntologyClass(explicitStop).classIri,
@@ -258,6 +307,8 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
         result = run_javascript(script)
         self.assertEqual(result["complaintKey"], "nhtsa:complaint:12345678")
         self.assertEqual(result["recallKey"], "nhtsa:recall:24v123456")
+        self.assertRegex(result["newsKey"], r"^gdelt:article:[a-f0-9]{32}$")
+        self.assertEqual(result["newsUri"], "https://news.example/story/Brake-Failure?id=42")
         self.assertEqual(result["explicitClass"], "urn:class:Stop")
 
     def test_approval_decision_chain_and_import_validation_execute_in_javascript(self):
@@ -460,10 +511,15 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
         self.assertEqual(result["activeAfterReapproval"], 1)
         self.assertEqual(result["mergedActive"], 2)
 
-    def test_separated_discovery_plan_source_and_instance_deduplication_execute_in_javascript(self):
+    def test_vehicle_agnostic_news_plan_source_and_instance_deduplication_execute_in_javascript(self):
+        registry_constants = section(
+            self.source,
+            '    const PUBLIC_SOURCE_REGISTRY_VERSION = "PublicSourceRegistry-v2";',
+            '    const P_LEVELS = new Set(',
+        )
         source_contract = section(
             self.source,
-            "    function isValidOfficialSourceContract(source)",
+            '    function isValidOfficialSourceContract(source, validationContext = "source")',
             "    function isValidApprovedMapping(mapping, requireDecisionLink = true)",
         )
         scope_factory = section(
@@ -484,7 +540,7 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
         discovery_functions = section(
             self.source,
             "    function compactPublicText(value)",
-            "    function makeTextElement(tag, text, className = \"\")",
+            '    function makeTextElement(tag, text, className = "")',
         )
         script = textwrap.dedent(
             f"""
@@ -494,19 +550,8 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const SITUATION_PATTERN_SCOPE = "OperationalSituationPattern";
             const MECHANISM_PATTERN_SCOPE = "DefectMechanismPattern";
             const DISCOVERY_RUN_STATUSES = new Set(["Complete", "Partial", "Failed"]);
-            const PUBLIC_SOURCE_REGISTRY_VERSION = "PublicSourceRegistry-v1";
-            const DISCOVERY_POLICY = Object.freeze({{
-              kind: "DeterministicOntologyAwarePlanner",
-              version: "OntologyInstanceDiscovery-v2",
-              focus: "longitudinal-drive-brake",
-              batchMode: "all-relevant-records"
-            }});
-            const DISCOVERY_TERMS = Object.freeze(["brake", "braking", "stop", "decelerate", "accelerate", "acceleration", "propulsion", "power train", "engine", "stall", "throttle", "transmission", "torque", "pedal"]);
-            const PUBLIC_SOURCE_REGISTRY = Object.freeze([
-              {{id: "nhtsa-complaint", label: "NHTSA Complaint", jurisdiction: "US", sourceType: "complaint", evidenceLevel: "E1", enabled: true, rightsStatus: "Allowed", usageRights: {{aiProcessing: true, displaySummary: true, exportMetadata: true, retention: true}}, adapterStatus: "Live", requiresVehicleFilter: true, endpoint: "https://api.nhtsa.gov/complaints/complaintsByVehicle", exclusionReason: ""}},
-              {{id: "nhtsa-recall", label: "NHTSA Recall", jurisdiction: "US", sourceType: "recall", evidenceLevel: "E4", enabled: true, rightsStatus: "Allowed", usageRights: {{aiProcessing: true, displaySummary: true, exportMetadata: true, retention: true}}, adapterStatus: "Live", requiresVehicleFilter: true, endpoint: "https://api.nhtsa.gov/recalls/recallsByVehicle", exclusionReason: ""}},
-              {{id: "taas", label: "TAAS", jurisdiction: "KR", sourceType: "statistics", evidenceLevel: "E3", enabled: false, rightsStatus: "ReviewRequired", usageRights: {{aiProcessing: false, displaySummary: false, exportMetadata: false, retention: false}}, adapterStatus: "Planned", requiresVehicleFilter: false, endpoint: "", exclusionReason: "gate 필요"}}
-            ]);
+            {registry_constants}
+            function clamp(value, minimum, maximum) {{ return Math.max(minimum, Math.min(maximum, value)); }}
             function textValue(value) {{ return typeof value === "string" ? value : ""; }}
             const classes = [
               {{id: "urn:class:VehicleActivity", label: "VehicleActivity"}},
@@ -528,96 +573,245 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
 
             function assert(condition, message) {{ if (!condition) throw new Error(message); }}
             const scope = normalizeEvidenceDiscoveryScope({{
-              jurisdiction: "US", vehicleYear: " 2022 ", vehicleMake: " hyundai ", vehicleModel: " tucson "
+              jurisdiction: "US", language: "EN", lookbackDays: "30",
+              vehicleYear: "2022", vehicleMake: "HYUNDAI", vehicleModel: "TUCSON"
             }});
-            assert(scope.vehicleYear === "2022" && scope.vehicleMake === "HYUNDAI" && scope.vehicleModel === "TUCSON", "evidence scope normalization");
+            assert(scope.jurisdiction === "US" && scope.language === "EN" && scope.lookbackDays === 30, "vehicle-independent evidence scope normalization");
+            assert(!Object.prototype.hasOwnProperty.call(scope, "vehicleYear") && !Object.prototype.hasOwnProperty.call(scope, "vehicleMake") && !Object.prototype.hasOwnProperty.call(scope, "vehicleModel"), "vehicle filters are dropped from evidence scope");
             const signature = evidenceScopeSignature(scope);
             const targetA = {{vehicleYear: "2022", vehicleMake: "HYUNDAI", vehicleModel: "TUCSON"}};
             const targetB = {{vehicleYear: "2025", vehicleMake: "KIA", vehicleModel: "EV9"}};
-            assert(signature === evidenceScopeSignature(scope), "evidence signature is deterministic");
             assert(JSON.stringify(targetA) !== JSON.stringify(targetB) && signature === evidenceScopeSignature(scope), "plant target cannot affect evidence signature");
+
             const eligible = eligibleDiscoveryAdapters(scope);
-            assert(eligible.length === 2 && eligible.every(adapter => adapter.enabled && adapter.rightsStatus === "Allowed" && adapter.adapterStatus === "Live"), "all and only eligible registry sources selected");
-            assert(!sourceRightsGatePassed(Object.assign({{}}, eligible[0], {{usageRights: Object.assign({{}}, eligible[0].usageRights, {{retention: false}})}})), "every explicit usage-right dimension is a hard gate");
+            assert(eligible.length === 1 && eligible[0].id === "gdelt-doc-news", "GDELT is the sole live vehicle-independent adapter");
+            assert(PUBLIC_SOURCE_REGISTRY.filter(source => source.id === "nhtsa-complaint" || source.id === "nhtsa-recall").every(source => !source.enabled && source.adapterStatus === "Planned"), "vehicle-bound NHTSA adapters remain planned");
+            assert(!sourceRightsGatePassed(Object.assign({{}}, eligible[0], {{usageRights: Object.assign({{}}, eligible[0].usageRights, {{retention: false}})}})), "every usage-right dimension is a hard gate");
+
             const plan = buildAutonomousDiscoveryPlan(scope);
-            assert(plan.length === 2, "complaint and recall planned automatically");
-            assert(plan[0].sourceType === "complaint" && plan[1].sourceType === "recall", "official source order");
-            assert(plan.every(task => task.searchUri.indexOf("make=HYUNDAI") >= 0 && task.searchUri.indexOf("model=TUCSON") >= 0 && task.searchUri.indexOf("modelYear=2022") >= 0), "independent evidence scope drives both queries");
-            assert(plan.every(task => task.scopeSignature === signature && task.registrySourceId), "scope and registry provenance retained");
-            const canonicalComplaint = canonicalSourceUri("https://api.nhtsa.gov/complaints/odinumber?odinumber=10000001");
-            const canonicalComplaintVariant = canonicalSourceUri("https://api.nhtsa.gov/complaints/odinumber?ignored=1&odinumber=10000001");
-            assert(canonicalComplaint === canonicalComplaintVariant, "canonical source ignores unrelated query parameters and order");
+            assert(plan.length === 1 && plan[0].registrySourceId === "gdelt-doc-news", "one GDELT metadata query is planned");
+            assert(plan[0].searchUri.indexOf("api.gdeltproject.org/api/v2/doc/doc") >= 0, "official GDELT endpoint");
+            assert(plan[0].searchUri.indexOf("mode=ArtList") >= 0 && plan[0].searchUri.indexOf("format=json") >= 0 && plan[0].searchUri.indexOf("timespan=30d") >= 0, "bounded metadata query parameters");
+            assert(plan[0].searchUri.indexOf("make=") < 0 && plan[0].searchUri.indexOf("model=") < 0 && plan[0].searchUri.indexOf("modelYear=") < 0, "query contains no vehicle filters");
+            assert(plan[0].query.jurisdiction === "US" && plan[0].query.language === "EN", "scope provenance retained");
 
-            function record(sourceKey, sourceUri, excerpt, sourceType = "complaint") {{
-              return {{
-                sourceKey, sourceUri, sourceType, sourceId: sourceKey.split(":").pop(), sourceLabel: sourceKey,
-                searchUri: sourceType === "complaint"
-                  ? "https://api.nhtsa.gov/complaints/complaintsByVehicle?make=HYUNDAI&model=TUCSON&modelYear=2022"
-                  : "https://api.nhtsa.gov/recalls/recallsByVehicle?make=HYUNDAI&model=TUCSON&modelYear=2022",
-                provider: "NHTSA", jurisdiction: "US", evidenceLevel: sourceType === "complaint" ? "E1" : "E4",
-                ontologyLevel: "O2 candidate", evidenceRole: sourceType === "complaint" ? "SituationDiscoveryEvidence" : "DefectMechanismEvidence",
-                component: sourceType === "complaint" ? "SERVICE BRAKES" : "POWER TRAIN",
-                excerpt: excerpt || "The brake pedal was depressed but the vehicle failed to stop.", recordDate: "2025-01-01",
-                retrievedAt: "2026-12-06T01:00:00.000Z", discoveryRunId: "urn:openxontology:discovery-run:test",
-                discoveryScopeSignature: signature, registrySourceId: sourceType === "complaint" ? "nhtsa-complaint" : "nhtsa-recall"
-              }};
+            const canonicalArticle = canonicalSourceUri("https://News.Example/story/Brake-Failure?id=7&utm_source=feed#top");
+            const canonicalArticleVariant = canonicalSourceUri("https://news.example/story/Brake-Failure?id=7");
+            assert(canonicalArticle === canonicalArticleVariant, "article canonicalization removes tracking and fragments");
+            assert(canonicalArticle.indexOf("/story/Brake-Failure") >= 0, "article path case is preserved");
+
+            const task = plan[0];
+            function article(url, title, seenDate) {{
+              return normalizePublicRecord(
+                "news",
+                {{url, title, seendate: seenDate || "20261205T010203Z", domain: "news.example", language: "English", sourcecountry: "United States"}},
+                task.searchUri,
+                task.query,
+                "2026-12-06T01:00:00.000Z",
+                {{
+                  discoveryRunId: "urn:openxontology:discovery-run:test",
+                  discoveryScopeSignature: signature,
+                  registrySourceId: task.registrySourceId,
+                  discoveryPlannerKind: DISCOVERY_POLICY.kind,
+                  discoveryPolicy: DISCOVERY_POLICY.version,
+                  discoveryReason: task.planReason
+                }}
+              );
             }}
-            const records = [
-              record("nhtsa:complaint:10000001", "https://api.nhtsa.gov/complaints/odinumber?odinumber=10000001"),
-              record("nhtsa:complaint:10000001", "https://api.nhtsa.gov/complaints/odinumber?odinumber=10000001"),
-              record("nhtsa:complaint:10000002", "https://api.nhtsa.gov/complaints/odinumber?odinumber=10000001"),
-              record("nhtsa:complaint:10000003", "https://api.nhtsa.gov/complaints/odinumber?odinumber=10000003"),
-              record("nhtsa:recall:24v123456", "https://api.nhtsa.gov/recalls/campaignNumber?campaignNumber=24V123456", "The engine may stall and cause a loss of drive power.", "recall")
-            ];
-            const deduped = dedupeDiscoveryRecords(records, []);
-            assert(deduped.duplicateSources === 2, "duplicate source key and canonical URI counted");
-            assert(deduped.records.length === 3, "independent official sources remain after exact source dedupe");
+            const articleA = article("https://news.example/story/brake-one?utm_source=feed", "Brakes failed and the vehicle was unable to stop");
+            const articleADuplicate = article("https://news.example/story/brake-one", "Brakes failed and the vehicle was unable to stop");
+            const articleB = article("https://another.example/story/brake-two", "Brakes failed and the vehicle was unable to stop");
+            const unrelated = article("https://news.example/story/seat-trim", "Seat trim color options announced");
+            assert([articleA, articleADuplicate, articleB, unrelated].every(Boolean), "news metadata normalizes");
+            assert([articleA, articleB].every(source => source.vehicle === "" && source.component === "" && source.evidenceLevel === "E0"), "news evidence is vehicle-independent E0 metadata");
+            assert(isValidOfficialSourceContract(articleA), "GDELT source contract validates");
 
-            const complaintA = deduped.records.find(item => item.sourceKey === "nhtsa:complaint:10000001");
-            const complaintB = deduped.records.find(item => item.sourceKey === "nhtsa:complaint:10000003");
-            const recall = deduped.records.find(item => item.sourceType === "recall");
-            const complaintFrameA = inferCandidateFrame(complaintA, suggestOntologyClass(complaintA));
-            const complaintFrameB = inferCandidateFrame(complaintB, suggestOntologyClass(complaintB));
-            const recallFrame = inferCandidateFrame(recall, suggestOntologyClass(recall));
-            const complaintFingerprint = semanticFingerprint(complaintFrameA, complaintA);
-            assert(complaintFrameA.candidateKind === "SituationCandidate" && complaintFrameA.mergeable, "structured complaint creates a mergeable situation candidate");
-            assert(recallFrame.candidateKind === "DefectMechanismCandidate", "recall cannot become an observed situation candidate");
-            assert(complaintFingerprint === semanticFingerprint(complaintFrameB, complaintB), "exact semantic frames share a fingerprint across sources");
-            assert(complaintFingerprint !== semanticFingerprint(recallFrame, recall), "different candidate kinds cannot merge");
-            const complaintToken = stableFingerprintToken(complaintFingerprint);
-            assert(/^[a-f0-9]{{32}}$/.test(complaintToken), "stable fingerprint token is a 128-bit lowercase hex identifier");
-            assert(complaintToken === stableFingerprintToken(complaintFingerprint), "candidate token is deterministic");
+            const deduped = dedupeDiscoveryRecords([articleA, articleADuplicate, articleB, unrelated]);
+            assert(deduped.duplicateSources === 1 && deduped.records.length === 3, "canonical article duplicates are removed");
+            const frameA = inferCandidateFrame(articleA, suggestOntologyClass(articleA));
+            const frameB = inferCandidateFrame(articleB, suggestOntologyClass(articleB));
+            const fingerprint = semanticFingerprint(frameA, articleA);
+            assert(frameA.candidateKind === "SituationCandidate" && frameA.mergeable, "specific braking title creates a mergeable situation candidate");
+            assert(fingerprint === semanticFingerprint(frameB, articleB), "same operational frame merges across publishers without vehicle identity");
 
-            const merged = mergeDiscoveredInstances(deduped.records, plan, [], [], []);
-            assert(merged.sources.length === 3, "all unique sources retained as provenance");
-            assert(merged.instances.length === 2, "two equivalent complaints merge while recall remains separate");
-            assert(merged.duplicateInstances === 1 && merged.mergedEvidence === 1, "semantic instance merge is counted");
-            const situation = merged.instances.find(item => item.candidateKind === "SituationCandidate");
-            assert(situation.id === "urn:openxontology:situation-candidate:" + complaintToken, "candidate ID is derived from the stable semantic fingerprint");
-            assert(situation.instanceKey === "openxontology:situation:" + complaintToken, "instance key is stable across evidence sources");
-            assert(situation.supportingSources.length === 2, "merged situation retains both evidence sources");
-            assert(merged.pending.length === 2, "unapproved unique instances enter the review queue automatically");
-            const tamperedSource = normalizeLibrarySource(Object.assign({{}}, merged.sources[0], {{sourceUri: "https://example.com/not-nhtsa"}}));
-            assert(!isValidLibrarySource(tamperedSource), "candidate library rejects a non-official source locator");
-            const excluded = refreshPendingCandidates(merged.instances, [{{semanticFingerprint: situation.semanticFingerprint, decision: "ApprovedInstance"}}]);
-            assert(excluded.length === 1 && excluded[0].candidateKind === "DefectMechanismCandidate", "approved fingerprint is excluded from pending candidates");
+            const merged = mergeDiscoveredInstances([articleA, articleADuplicate, articleB, unrelated], plan, [], [], []);
+            assert(merged.sources.length === 2, "only relevant unique article sources are retained");
+            assert(merged.instances.length === 1 && merged.instances[0].candidateKind === "SituationCandidate", "one vehicle-independent operational situation is generated");
+            assert(merged.duplicateSources === 1 && merged.duplicateInstances === 1, "source and semantic duplicate counts are separate");
+            assert(merged.policyExcludedRecords === 1, "title without ontology terms is excluded by policy");
+            assert(merged.instances[0].supportingSources.length === 2, "merged candidate retains both article sources");
+            assert(merged.instances[0].supportingSources.every(source => source.vehicle === ""), "no source injects a vehicle into candidate lineage");
+            assert(merged.pending.length === 1, "unapproved situation enters human review");
+            const excluded = refreshPendingCandidates(merged.instances, [{{semanticFingerprint: fingerprint, decision: "ApprovedOperationalSituation"}}]);
+            assert(excluded.length === 0, "approved semantic fingerprint is not recommended twice");
+            const tampered = normalizeLibrarySource(Object.assign({{}}, merged.sources[0], {{provider: "Unknown"}}));
+            assert(!isValidLibrarySource(tampered), "tampered provider fails the source contract");
+
             JSON.stringify({{
               planCount: plan.length,
-              duplicateSources: deduped.duplicateSources,
+              duplicateSources: merged.duplicateSources,
               instanceCount: merged.instances.length,
-              supportingSourceCount: situation.supportingSources.length,
+              supportingSourceCount: merged.instances[0].supportingSources.length,
               duplicateInstances: merged.duplicateInstances,
-              pendingAfterApproval: excluded.length
+              policyExcluded: merged.policyExcludedRecords,
+              scopeHasVehicle: Object.prototype.hasOwnProperty.call(scope, "vehicleModel")
             }});
             """
         )
         result = run_javascript(script)
-        self.assertEqual(result["planCount"], 2)
-        self.assertEqual(result["duplicateSources"], 2)
-        self.assertEqual(result["instanceCount"], 2)
+        self.assertEqual(result["planCount"], 1)
+        self.assertEqual(result["duplicateSources"], 1)
+        self.assertEqual(result["instanceCount"], 1)
         self.assertEqual(result["supportingSourceCount"], 2)
         self.assertEqual(result["duplicateInstances"], 1)
-        self.assertEqual(result["pendingAfterApproval"], 1)
+        self.assertEqual(result["policyExcluded"], 1)
+        self.assertFalse(result["scopeHasVehicle"])
+
+    def test_v04_candidate_library_and_v2_run_are_preserved_during_normalization(self):
+        registry_constants = section(
+            self.source,
+            '    const PUBLIC_SOURCE_REGISTRY_VERSION = "PublicSourceRegistry-v2";',
+            '    const P_LEVELS = new Set(',
+        )
+        source_contract = section(
+            self.source,
+            '    function isValidOfficialSourceContract(source, validationContext = "source")',
+            "    function isValidApprovedMapping(mapping, requireDecisionLink = true)",
+        )
+        library_functions = section(
+            self.source,
+            "    function blankInstanceLibrary()",
+            "    function loadInstanceLibrary()",
+        )
+        discovery_functions = section(
+            self.source,
+            "    function compactPublicText(value)",
+            '    function makeTextElement(tag, text, className = "")',
+        )
+        script = textwrap.dedent(
+            f"""
+            {URL_POLYFILL}
+            const MAX_PUBLIC_EXCERPT = 900;
+            const FINGERPRINT_VERSION = "SituationFrame-v1";
+            const SITUATION_PATTERN_SCOPE = "OperationalSituationPattern";
+            const MECHANISM_PATTERN_SCOPE = "DefectMechanismPattern";
+            const DISCOVERY_RUN_STATUSES = new Set(["Complete", "Partial", "Failed"]);
+            {registry_constants}
+            function textValue(value) {{ return typeof value === "string" ? value : ""; }}
+            const classes = [
+              {{id: "urn:class:VehicleActivity", label: "VehicleActivity"}},
+              {{id: "urn:class:FunctionalSystemComponentState", label: "FunctionalSystemComponentState"}},
+              {{id: "urn:class:Accelerate", label: "Accelerate"}},
+              {{id: "urn:class:Decelerate", label: "Decelerate"}},
+              {{id: "urn:class:Stop", label: "Stop"}}
+            ];
+            const orderedClasses = classes;
+            const byId = new Map(classes.map(item => [item.id, item]));
+            const classIriByLabel = new Map(classes.map(item => [item.label, item.id]));
+            let instanceLibrary = {{sourceRecords: [], instances: [], discoveryRuns: []}};
+            let approvedMappings = [];
+            let publicCandidates = [];
+            {source_contract}
+            {library_functions}
+            {discovery_functions}
+
+            function assert(condition, message) {{ if (!condition) throw new Error(message); }}
+            const runId = "urn:openxontology:discovery-run:legacy-v2";
+            const searchComplaint = "https://api.nhtsa.gov/complaints/complaintsByVehicle?make=HYUNDAI&model=TUCSON&modelYear=2022";
+            const searchRecall = "https://api.nhtsa.gov/recalls/recallsByVehicle?make=HYUNDAI&model=TUCSON&modelYear=2022";
+            const legacyScope = {{jurisdiction: "US", vehicleYear: "2022", vehicleMake: "HYUNDAI", vehicleModel: "TUCSON", topic: DISCOVERY_POLICY.focus}};
+            const legacySignature = [legacyScope.jurisdiction, legacyScope.vehicleYear, legacyScope.vehicleMake, legacyScope.vehicleModel, legacyScope.topic, "PublicSourceRegistry-v1", "OntologyInstanceDiscovery-v2"].join("|").toLocaleLowerCase();
+            const excludedIds = ["nhtsa-fars", "nhtsa-crss", "taas", "korea-car-recall", "eu-care", "eu-safety-gate", "licensed-news"];
+            const legacyRun = {{
+              runId,
+              status: "Complete",
+              startedAt: "2026-12-06T00:00:00.000Z",
+              completedAt: "2026-12-06T02:00:00.000Z",
+              scopeSignature: legacySignature,
+              scope: legacyScope,
+              policy: "OntologyInstanceDiscovery-v2",
+              registryVersion: "PublicSourceRegistry-v1",
+              plannedSources: [
+                {{registrySourceId: "nhtsa-complaint", label: "NHTSA Complaint · E1", sourceType: "complaint", searchUri: searchComplaint}},
+                {{registrySourceId: "nhtsa-recall", label: "NHTSA Recall · E4", sourceType: "recall", searchUri: searchRecall}}
+              ],
+              excludedSources: excludedIds.map(id => ({{registrySourceId: id, label: id, sourceType: "", reason: "legacy gate"}})),
+              successfulSourceIds: ["nhtsa-complaint", "nhtsa-recall"],
+              failedSources: [],
+              counts: {{
+                rawRecords: 1, normalizedRecords: 1, normalizationExcludedRecords: 0,
+                responseDuplicateRecords: 0, relevantRecords: 1, policyExcludedRecords: 0,
+                newSources: 1, newInstances: 1, duplicateSources: 0, duplicateInstances: 0, approvedExcluded: 0
+              }}
+            }};
+            assert(isValidDiscoveryRun(normalizeDiscoveryRun(legacyRun)), "legacy v2 manifest remains valid");
+
+            const source = normalizePublicRecord(
+              "complaint",
+              {{
+                odiNumber: 12345678,
+                summary: "The brakes failed to stop the vehicle.",
+                components: "SERVICE BRAKES",
+                products: [{{productYear: 2022, productMake: "HYUNDAI", productModel: "TUCSON"}}],
+                dateOfIncident: "2025-02-03"
+              }},
+              searchComplaint,
+              {{year: "2022", make: "HYUNDAI", model: "TUCSON"}},
+              "2026-12-06T01:00:00.000Z",
+              {{
+                discoveryRunId: runId,
+                discoveryScopeSignature: legacySignature,
+                registrySourceId: "nhtsa-complaint",
+                discoveryPlannerKind: DISCOVERY_POLICY.kind,
+                discoveryPolicy: "OntologyInstanceDiscovery-v2",
+                discoveryReason: "Legacy vehicle-bound discovery retained for audit history."
+              }}
+            );
+            const candidate = buildCandidateInstance(source, {{planReason: "Legacy deterministic planner."}}, ["brake", "stop"]);
+            assert(isValidLibrarySource(source), "legacy source remains valid");
+            assert(isValidCandidateInstance(candidate), "legacy candidate remains valid");
+
+            const normalized = normalizeInstanceLibrary({{
+              schemaVersion: "0.4.0",
+              kind: "ontology-instance-candidate-library",
+              sourceRecords: [source],
+              instances: [candidate],
+              discoveryRuns: [legacyRun]
+            }});
+            assert(normalized.schemaVersion === "0.5.0", "library envelope migrates to current schema");
+            assert(normalized.sourceRecords.length === 1 && normalized.instances.length === 1 && normalized.discoveryRuns.length === 1, "legacy candidate lineage is preserved instead of reset");
+            assert(normalized.discoveryRuns[0].scope.vehicleModel === "TUCSON", "legacy manifest retains its historical vehicle-bound scope");
+
+            const currentRunShape = normalizeDiscoveryRun({{
+              runId: "urn:openxontology:discovery-run:current-v3",
+              status: "Complete",
+              startedAt: "2026-12-06T03:00:00.000Z",
+              completedAt: "2026-12-06T03:01:00.000Z",
+              scopeSignature: "placeholder",
+              scope: {{jurisdiction: "ALL", language: "ALL", lookbackDays: 30, topic: DISCOVERY_POLICY.focus, vehicleYear: "2025", vehicleMake: "KIA", vehicleModel: "EV9"}},
+              policy: DISCOVERY_POLICY.version,
+              registryVersion: PUBLIC_SOURCE_REGISTRY_VERSION,
+              plannedSources: [], excludedSources: [], successfulSourceIds: [], failedSources: [], counts: {{}}
+            }});
+            assert(!Object.prototype.hasOwnProperty.call(currentRunShape.scope, "vehicleYear") && !Object.prototype.hasOwnProperty.call(currentRunShape.scope, "vehicleMake") && !Object.prototype.hasOwnProperty.call(currentRunShape.scope, "vehicleModel"), "current v3 run shape never carries vehicle filters");
+
+            JSON.stringify({{
+              migratedSchema: normalized.schemaVersion,
+              sources: normalized.sourceRecords.length,
+              instances: normalized.instances.length,
+              runs: normalized.discoveryRuns.length,
+              legacyVehicle: normalized.discoveryRuns[0].scope.vehicleModel,
+              currentHasVehicle: Object.prototype.hasOwnProperty.call(currentRunShape.scope, "vehicleModel")
+            }});
+            """
+        )
+        result = run_javascript(script)
+        self.assertEqual(result["migratedSchema"], "0.5.0")
+        self.assertEqual(result["sources"], 1)
+        self.assertEqual(result["instances"], 1)
+        self.assertEqual(result["runs"], 1)
+        self.assertEqual(result["legacyVehicle"], "TUCSON")
+        self.assertFalse(result["currentHasVehicle"])
 
     def test_populated_instance_graph_preserves_source_candidate_approval_and_model_lineage(self):
         graph_function = section(
@@ -710,7 +904,12 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
         self.assertGreaterEqual(result["candidateNodes"], 3)
         self.assertGreaterEqual(result["draftNodes"], 4)
 
-    def test_autonomous_instance_generation_approval_and_scope_independence_execute_in_javascript(self):
+    def test_autonomous_news_generation_approval_and_plant_scope_independence_execute_in_javascript(self):
+        registry_constants = section(
+            self.source,
+            '    const PUBLIC_SOURCE_REGISTRY_VERSION = "PublicSourceRegistry-v2";',
+            '    const P_LEVELS = new Set(',
+        )
         approval_functions = section(
             self.source,
             "    function textValue(value)",
@@ -734,7 +933,7 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
         public_functions = section(
             self.source,
             "    function compactPublicText(value)",
-            "    function makeTextElement(tag, text, className = \"\")",
+            '    function makeTextElement(tag, text, className = "")',
         )
         approve_function = section(
             self.source,
@@ -772,19 +971,8 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const SITUATION_PATTERN_SCOPE = "OperationalSituationPattern";
             const MECHANISM_PATTERN_SCOPE = "DefectMechanismPattern";
             const DISCOVERY_RUN_STATUSES = new Set(["Complete", "Partial", "Failed"]);
-            const PUBLIC_SOURCE_REGISTRY_VERSION = "PublicSourceRegistry-v1";
-            const DISCOVERY_POLICY = Object.freeze({{
-              kind: "DeterministicOntologyAwarePlanner",
-              version: "OntologyInstanceDiscovery-v2",
-              focus: "longitudinal-drive-brake",
-              batchMode: "all-relevant-records"
-            }});
-            const DISCOVERY_TERMS = Object.freeze(["brake", "braking", "stop", "decelerate", "accelerate", "acceleration", "propulsion", "power train", "engine", "stall", "throttle", "transmission", "torque", "pedal"]);
-            const PUBLIC_SOURCE_REGISTRY = Object.freeze([
-              {{id: "nhtsa-complaint", label: "NHTSA Complaint", jurisdiction: "US", sourceType: "complaint", evidenceLevel: "E1", enabled: true, rightsStatus: "Allowed", usageRights: {{aiProcessing: true, displaySummary: true, exportMetadata: true, retention: true}}, adapterStatus: "Live", requiresVehicleFilter: true, endpoint: "https://api.nhtsa.gov/complaints/complaintsByVehicle", exclusionReason: ""}},
-              {{id: "nhtsa-recall", label: "NHTSA Recall", jurisdiction: "US", sourceType: "recall", evidenceLevel: "E4", enabled: true, rightsStatus: "Allowed", usageRights: {{aiProcessing: true, displaySummary: true, exportMetadata: true, retention: true}}, adapterStatus: "Live", requiresVehicleFilter: true, endpoint: "https://api.nhtsa.gov/recalls/recallsByVehicle", exclusionReason: ""}},
-              {{id: "taas", label: "TAAS", jurisdiction: "KR", sourceType: "statistics", evidenceLevel: "E3", enabled: false, rightsStatus: "ReviewRequired", usageRights: {{aiProcessing: false, displaySummary: false, exportMetadata: false, retention: false}}, adapterStatus: "Planned", requiresVehicleFilter: false, endpoint: "", exclusionReason: "gate 필요"}}
-            ]);
+            {registry_constants}
+            function clamp(value, minimum, maximum) {{ return Math.max(minimum, Math.min(maximum, value)); }}
             const classes = [
               {{id: "urn:class:VehicleActivity", label: "VehicleActivity", layer: "Domain", comment: "Activity"}},
               {{id: "urn:class:Vehicle", label: "Vehicle", layer: "Domain", comment: "Vehicle"}},
@@ -844,12 +1032,12 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             function drawInstanceGraph() {{}}
 
             let draft = {{
-              schemaVersion: "0.4.0", status: "Draft",
+              schemaVersion: "0.5.0", status: "Draft",
               asset: {{id: "PM-1", name: "Brake model", revision: "r1", target: "", description: ""}},
               plantTargetProfile: {{jurisdiction: "US", vehicleYear: "2022", vehicleMake: "HYUNDAI", vehicleModel: "TUCSON", powertrain: "ICE", brakeSystem: "ABS"}},
               elements: [], relations: [], situationBindings: []
             }};
-            let evidenceScope = normalizeEvidenceDiscoveryScope(null);
+            let evidenceScope = normalizeEvidenceDiscoveryScope({{jurisdiction: "ALL", language: "ALL", lookbackDays: 30}});
             let instanceLibrary = blankInstanceLibrary();
             let approvedMappingRecords = [];
             let reviewDecisions = [];
@@ -865,36 +1053,33 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
 
             let recordSet = "base";
             let fetchMode = "success";
-            let fetchCalls = [];
-            function complaintRow() {{
+            const fetchCalls = [];
+            function article(url, title, date) {{
               return {{
-                odiNumber: recordSet === "base" ? 12345678 : recordSet === "new" ? 22345678 : 32345678,
-                summary: "The service brakes failed to stop the vehicle.", components: "SERVICE BRAKES",
-                products: [{{productYear: 2022, productMake: "HYUNDAI", productModel: "TUCSON"}}], dateOfIncident: "2025-02-03"
+                url,
+                title,
+                seendate: date || "20261205T010203Z",
+                domain: url.indexOf("another.example") >= 0 ? "another.example" : "news.example",
+                language: "English",
+                sourcecountry: "United States",
+                socialimage: "https://news.example/image.jpg"
               }};
             }}
-            function recallRow() {{
-              return {{
-                NHTSACampaignNumber: recordSet === "base" ? "24V123456" : "25V654321",
-                Summary: "The engine may stall while driving.", Consequence: "A loss of drive power may increase crash risk.",
-                Component: "POWER TRAIN", ModelYear: "2022", Make: "HYUNDAI", Model: "TUCSON", ReportReceivedDate: "2024-03-04"
-              }};
-            }}
-            function unrelatedComplaintRow() {{
-              return {{
-                odiNumber: 99900001,
-                summary: "The seat trim became loose during normal use.", components: "SEATS",
-                products: [{{productYear: 2022, productMake: "HYUNDAI", productModel: "TUCSON"}}], dateOfIncident: "2025-02-04"
-              }};
+            function articleRows() {{
+              if (recordSet === "base") return [
+                article("https://news.example/story/brake-one?utm_source=feed", "Vehicle brakes failed to stop on a highway"),
+                article("https://news.example/story/brake-one", "Vehicle brakes failed to stop on a highway"),
+                article("https://another.example/story/brake-two", "Vehicle brakes failed to stop on a highway"),
+                article("https://news.example/story/seat-trim", "New seat trim color options announced")
+              ];
+              const suffix = recordSet === "new" ? "three" : "four";
+              return [article("https://news.example/story/brake-" + suffix, "Vehicle brakes failed to stop on a highway", recordSet === "new" ? "20261205T020203Z" : "20261205T030203Z")];
             }}
             function fetch(uri) {{
               fetchCalls.push(String(uri));
-              const complaint = String(uri).indexOf("/complaints/") >= 0;
               if (fetchMode === "abort") throw {{name: "AbortError"}};
-              if (fetchMode === "all-error" || (fetchMode === "partial" && !complaint)) return {{ok: false, status: 503, json: () => ({{results: []}})}};
-              return complaint
-                ? {{ok: true, status: 200, json: () => ({{results: [complaintRow(), complaintRow(), unrelatedComplaintRow()]}})}}
-                : {{ok: true, status: 200, json: () => ({{results: [recallRow()]}})}};
+              if (fetchMode === "error") return {{ok: false, status: 429, json: () => ({{articles: []}})}};
+              return {{ok: true, status: 200, json: () => ({{articles: articleRows()}})}};
             }}
 
             {approve_function}
@@ -904,28 +1089,21 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
 
             function assert(condition, message) {{ if (!condition) throw new Error(message); }}
             activateTab("recommendations");
-            assert(fetchCalls.length === 0, "missing independent evidence scope must not fetch");
-            assert(instanceLibrary.instances.length === 0 && approvedMappings.length === 0, "missing scope creates no instance");
-
-            evidenceScope = normalizeEvidenceDiscoveryScope({{jurisdiction: "US", vehicleYear: "2022", vehicleMake: "HYUNDAI", vehicleModel: "TUCSON"}});
-            activateTab("recommendations");
-            assert(fetchCalls.length === 2, "all eligible live registry adapters execute automatically");
-            assert(instanceLibrary.sourceRecords.length === 2, "duplicate source response is stored once; status=" + elements["agent-discovery-status"].textContent);
-            assert(instanceLibrary.instances.length === 2 && publicCandidates.length === 2, "situation and mechanism candidates are generated automatically");
-            assert(instanceLibrary.instances.some(item => item.candidateKind === "SituationCandidate"), "complaint creates situation candidate");
-            assert(instanceLibrary.instances.some(item => item.candidateKind === "DefectMechanismCandidate"), "recall creates mechanism candidate");
+            assert(fetchCalls.length === 1, "one live GDELT adapter executes automatically");
+            assert(fetchCalls[0].indexOf("api.gdeltproject.org/api/v2/doc/doc") >= 0 && fetchCalls[0].indexOf("make=") < 0 && fetchCalls[0].indexOf("model=") < 0, "runtime query is vehicle-independent");
+            assert(instanceLibrary.sourceRecords.length === 2, "canonical duplicate and irrelevant article are not stored");
+            assert(instanceLibrary.sourceRecords.every(source => source.sourceType === "news" && source.vehicle === "" && source.component === ""), "stored news sources contain no vehicle identity");
+            assert(instanceLibrary.instances.length === 1 && publicCandidates.length === 1, "equivalent articles create one review candidate");
+            assert(instanceLibrary.instances[0].candidateKind === "SituationCandidate" && instanceLibrary.instances[0].supportingSources.length === 2, "operational situation aggregates independent publishers");
             assert(approvedMappings.length === 0, "automatic generation never auto-approves");
-            assert(instanceLibrary.discoveryRuns.length === 1 && instanceLibrary.discoveryRuns[0].status === "Complete", "complete discovery manifest is persisted");
-            assert(instanceLibrary.discoveryRuns[0].plannedSources.length === 2 && instanceLibrary.discoveryRuns[0].successfulSourceIds.length === 2, "complete manifest records the full eligible plan");
-            assert(instanceLibrary.discoveryRuns[0].excludedSources.length === 1 && instanceLibrary.discoveryRuns[0].counts.rawRecords === 4 && instanceLibrary.discoveryRuns[0].counts.normalizedRecords === 4, "manifest preserves exclusions and raw/normalized counts");
-            assert(instanceLibrary.discoveryRuns[0].counts.responseDuplicateRecords === 1 && instanceLibrary.discoveryRuns[0].counts.relevantRecords === 2 && instanceLibrary.discoveryRuns[0].counts.policyExcludedRecords === 1, "manifest separates response duplicates, relevant records, and policy exclusions");
-            assert(instanceLibrary.sourceRecords.every(source => source.matchedTerms.length && source.candidateInclusionReason), "each retained SourceRecord explains its record-specific inclusion");
-            const tamperedRun = normalizeDiscoveryRun(Object.assign({{}}, instanceLibrary.discoveryRuns[0], {{scope: Object.assign({{}}, instanceLibrary.discoveryRuns[0].scope, {{vehicleModel: "OTHER"}})}}));
-            assert(!isValidDiscoveryRun(tamperedRun), "scope snapshot tampering invalidates the run signature");
-            const unlinkedLibrary = normalizeInstanceLibrary(Object.assign({{}}, instanceLibrary, {{sourceRecords: instanceLibrary.sourceRecords.map((source, index) => index ? source : Object.assign({{}}, source, {{discoveryRunId: "urn:openxontology:discovery-run:missing"}}))}}));
-            assert(unlinkedLibrary.sourceRecords.length === 0 && unlinkedLibrary.instances.length === 0, "source records cannot reference a missing current-policy run");
+            assert(instanceLibrary.discoveryRuns.length === 1 && instanceLibrary.discoveryRuns[0].status === "Complete", "complete run manifest is persisted");
+            assert(instanceLibrary.discoveryRuns[0].plannedSources.length === 1 && instanceLibrary.discoveryRuns[0].plannedSources[0].registrySourceId === "gdelt-doc-news", "manifest records the sole live source");
+            assert(instanceLibrary.discoveryRuns[0].counts.rawRecords === 4 && instanceLibrary.discoveryRuns[0].counts.normalizedRecords === 4, "raw and normalized counts retained");
+            assert(instanceLibrary.discoveryRuns[0].counts.responseDuplicateRecords === 1 && instanceLibrary.discoveryRuns[0].counts.relevantRecords === 2 && instanceLibrary.discoveryRuns[0].counts.policyExcludedRecords === 1, "dedupe and title policy counts are distinct");
+            assert(!Object.prototype.hasOwnProperty.call(instanceLibrary.discoveryRuns[0].scope, "vehicleYear") && !Object.prototype.hasOwnProperty.call(instanceLibrary.discoveryRuns[0].scope, "vehicleMake") && !Object.prototype.hasOwnProperty.call(instanceLibrary.discoveryRuns[0].scope, "vehicleModel"), "v3 manifest scope contains no vehicle filters");
+            assert(instanceLibrary.sourceRecords.every(source => source.matchedTerms.length && source.candidateInclusionReason), "retained source explains why it became a candidate");
             activateTab("recommendations");
-            assert(fetchCalls.length === 2, "same evidence scope does not repeat");
+            assert(fetchCalls.length === 1, "same evidence scope is cached");
 
             draft.plantTargetProfile.vehicleYear = "2025";
             draft.plantTargetProfile.vehicleMake = "KIA";
@@ -933,94 +1111,69 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             draft.elements.push({{id: "brake", semanticClassIri: "urn:class:Decelerate"}});
             activateTab("ontology");
             activateTab("recommendations");
-            assert(fetchCalls.length === 2, "plant target and model elements cannot invalidate or change evidence discovery");
+            assert(fetchCalls.length === 1, "plant target changes cannot invalidate evidence discovery");
 
-            fetchMode = "partial";
-            assert(startAutonomousDiscovery({{force: true}}), "one successful source yields a partial run");
-            assert(instanceLibrary.instances.length === 2, "partial repeat preserves the independent instance library");
-            assert(elements["agent-discovery-status"].textContent.indexOf("자료원 1/2") >= 0, "partial status reports registry coverage");
-            assert(instanceLibrary.discoveryRuns.length === 2 && instanceLibrary.discoveryRuns[1].status === "Partial", "partial run manifest is persisted");
-            assert(instanceLibrary.discoveryRuns[1].successfulSourceIds.length === 1 && instanceLibrary.discoveryRuns[1].failedSources.length === 1, "partial manifest partitions successful and failed sources");
-            fetchMode = "all-error";
-            assert(!startAutonomousDiscovery({{force: true}}), "all source failures reject the run");
-            assert(instanceLibrary.instances.length === 2 && publicCandidates.length === 2, "all-source failure preserves generated instances");
-            assert(instanceLibrary.discoveryRuns.length === 3 && instanceLibrary.discoveryRuns[2].status === "Failed", "failed run manifest is persisted without candidates");
-            assert(instanceLibrary.discoveryRuns[2].successfulSourceIds.length === 0 && instanceLibrary.discoveryRuns[2].failedSources.length === 2, "failed manifest records every planned source failure");
-
-            evidenceScope = normalizeEvidenceDiscoveryScope({{jurisdiction: "US", vehicleYear: "2022", vehicleMake: "HYUNDAI", vehicleModel: "SONATA"}});
-            const sequenceBeforeInvalidation = discoverySequence;
-            discoveryController = new AbortController();
-            discoveryPhase = "running";
-            lastDiscoverySignature = "stale-scope-signature";
+            evidenceScope = normalizeEvidenceDiscoveryScope({{jurisdiction: "ALL", language: "EN", lookbackDays: 30}});
             invalidateAutonomousDiscovery();
-            assert(abortCount === 1, "evidence scope invalidation aborts the in-flight request");
-            assert(discoverySequence === sequenceBeforeInvalidation + 1 && discoveryController === null, "invalidated async responses cannot win the request sequence race");
-            assert(lastDiscoverySignature === "" && discoveryPhase === "idle", "evidence scope invalidation resets only discovery execution state");
-            assert(instanceLibrary.instances.length === 2 && publicCandidates.length === 2, "scope invalidation retains the independent candidate library");
             recordSet = "new";
-            fetchMode = "success";
-            storageFails = true;
-            assert(!startAutonomousDiscovery({{force: true}}), "instance library persistence failure rejects the run");
-            assert(instanceLibrary.sourceRecords.length === 2 && instanceLibrary.instances.length === 2, "failed persistence is atomic in memory");
-            assert(instanceLibrary.discoveryRuns.length === 3, "persistence failure cannot append an in-memory audit run");
-            storageFails = false;
-            assert(startAutonomousDiscovery({{force: true}}), "scope retry succeeds after storage recovery");
-            assert(instanceLibrary.sourceRecords.length === 4, "new official sources are retained");
-            assert(instanceLibrary.instances.length === 3, "equivalent complaint merges while source-bound recall remains distinct");
-            assert(publicCandidates.length === 3, "all unique unapproved instances remain reviewable across scopes");
-            assert(instanceLibrary.discoveryRuns.length === 4 && instanceLibrary.discoveryRuns[3].scope.vehicleModel === "SONATA", "retry appends a run with its independent evidence scope snapshot");
+            activateTab("ontology");
+            activateTab("recommendations");
+            assert(fetchCalls.length === 2, "evidence language change creates an independent run");
+            assert(instanceLibrary.discoveryRuns.length === 2 && instanceLibrary.discoveryRuns[1].scope.language === "EN", "new run records the vehicle-independent scope");
+            assert(instanceLibrary.sourceRecords.length === 3 && instanceLibrary.instances.length === 1, "new article source enriches the same situation instance");
+            assert(instanceLibrary.instances[0].supportingSources.length === 3, "candidate retains cross-run provenance");
 
-            const situation = publicCandidates.find(item => item.candidateKind === "SituationCandidate");
-            assert(situation.supportingSources.length === 2, "same exact situation fingerprint aggregates both source records");
+            const situation = publicCandidates[0];
             storageFails = true;
-            approvePublicCandidate(situation, "urn:class:Vehicle");
-            assert(approvedMappings.length === 0 && reviewDecisions.length === 0, "failed approval persistence changes no state");
+            approvePublicCandidate(situation, "urn:class:VehicleActivity");
+            assert(approvedMappings.length === 0 && reviewDecisions.length === 0, "failed approval persistence is atomic");
             storageFails = false;
-            approvePublicCandidate(situation, "urn:class:Vehicle");
-            assert(approvedMappings.length === 1 && approvedMappings[0].decision === "ApprovedOperationalSituation", "user approval creates an approved operational situation");
-            assert(approvedMappings[0].candidateId === situation.id && approvedMappings[0].semanticFingerprint === situation.semanticFingerprint, "approved instance retains candidate identity");
-            assert(approvedMappings[0].supportingSources.length === 2, "approved instance retains all evidence provenance");
-            assert(reviewDecisions.length === 1 && reviewDecisions[0].reviewSubjectId === situation.id, "review decision is keyed by candidate rather than source");
-            assert(publicCandidates.every(item => item.semanticFingerprint !== situation.semanticFingerprint), "approved fingerprint is removed from pending instances");
-            const recoveredCandidate = candidateFromApprovedMapping(approvedMappings[0]);
-            assert(recoveredCandidate && isValidCandidateInstance(recoveredCandidate), "approved revision preserves enough candidate frame data for exact lineage recovery");
+            approvePublicCandidate(situation, "urn:class:VehicleActivity");
+            assert(approvedMappings.length === 1 && approvedMappings[0].decision === "ApprovedOperationalSituation", "user approval creates the operational situation instance");
+            assert(approvedMappings[0].supportingSources.length === 3 && reviewDecisions[0].reviewSubjectId === situation.id, "approval retains candidate and source lineage");
+            assert(publicCandidates.length === 0, "approved fingerprint is removed from recommendations");
 
+            evidenceScope = normalizeEvidenceDiscoveryScope({{jurisdiction: "ALL", language: "EN", lookbackDays: 31}});
+            invalidateAutonomousDiscovery();
             recordSet = "approved-extra";
-            fetchMode = "partial";
-            assert(startAutonomousDiscovery({{force: true}}), "new evidence can be discovered while the matching pattern is approved");
-            assert(instanceLibrary.discoveryRuns.length === 5 && instanceLibrary.discoveryRuns[4].status === "Partial", "post-approval evidence discovery retains its run manifest");
-            const enrichedSituation = instanceLibrary.instances.find(item => item.semanticFingerprint === situation.semanticFingerprint);
-            assert(enrichedSituation.supportingSources.length === 3, "approved pattern keeps newly discovered evidence on its candidate lineage");
-            assert(publicCandidates.every(item => item.semanticFingerprint !== situation.semanticFingerprint), "new evidence does not duplicate an active approved instance");
+            activateTab("ontology");
+            activateTab("recommendations");
+            assert(fetchCalls.length === 3 && instanceLibrary.discoveryRuns.length === 3, "new period scope executes without a plant vehicle filter");
+            const enriched = instanceLibrary.instances.find(item => item.semanticFingerprint === situation.semanticFingerprint);
+            assert(enriched.supportingSources.length === 4 && publicCandidates.length === 0, "new evidence enriches but does not duplicate an active approval");
 
             const approvedId = approvedMappings[0].id;
             removeApprovedMapping(approvedId);
-            assert(approvedMappings.length === 0, "revocation deactivates the approved instance");
-            assert(reviewDecisions.length === 2 && reviewDecisions[1].decision === "Revoked", "revocation remains append-only");
-            const returnedSituation = publicCandidates.find(item => item.semanticFingerprint === situation.semanticFingerprint);
-            assert(returnedSituation && returnedSituation.supportingSources.length === 3, "revoked situation returns with evidence discovered during approval");
+            assert(approvedMappings.length === 0 && reviewDecisions.length === 2 && reviewDecisions[1].decision === "Revoked", "revocation is append-only");
+            const returned = publicCandidates.find(item => item.semanticFingerprint === situation.semanticFingerprint);
+            assert(returned && returned.supportingSources.length === 4, "revoked situation returns with all accumulated evidence");
+
+            fetchMode = "error";
+            assert(!startAutonomousDiscovery({{force: true}}), "GDELT failure rejects candidate generation");
+            assert(instanceLibrary.discoveryRuns.length === 4 && instanceLibrary.discoveryRuns[3].status === "Failed", "failed adapter run remains auditable");
+            assert(elements["agent-discovery-status"].textContent.indexOf("429") >= 0, "rate-limit failure is explained");
 
             JSON.stringify({{
-              automaticFetches: 2,
+              automaticFetches: fetchCalls.length,
               finalSources: instanceLibrary.sourceRecords.length,
               finalInstances: instanceLibrary.instances.length,
-              aggregatedEvidence: returnedSituation.supportingSources.length,
+              aggregatedEvidence: returned.supportingSources.length,
               decisionCount: reviewDecisions.length,
               discoveryRunCount: instanceLibrary.discoveryRuns.length,
               targetModel: draft.plantTargetProfile.vehicleModel,
-              scopeModel: evidenceScope.vehicleModel
+              scopeHasVehicle: Object.prototype.hasOwnProperty.call(evidenceScope, "vehicleModel")
             }});
             """
         )
         result = run_javascript(script)
-        self.assertEqual(result["automaticFetches"], 2)
-        self.assertEqual(result["finalSources"], 5)
-        self.assertEqual(result["finalInstances"], 3)
-        self.assertEqual(result["aggregatedEvidence"], 3)
+        self.assertEqual(result["automaticFetches"], 4)
+        self.assertEqual(result["finalSources"], 4)
+        self.assertEqual(result["finalInstances"], 1)
+        self.assertEqual(result["aggregatedEvidence"], 4)
         self.assertEqual(result["decisionCount"], 2)
-        self.assertEqual(result["discoveryRunCount"], 5)
+        self.assertEqual(result["discoveryRunCount"], 4)
         self.assertEqual(result["targetModel"], "EV9")
-        self.assertEqual(result["scopeModel"], "SONATA")
+        self.assertFalse(result["scopeHasVehicle"])
 
 
 if __name__ == "__main__":

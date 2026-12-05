@@ -34,7 +34,7 @@
 - 원본, SourceRecord, 후보, 승인 인스턴스와 플랜트 모델 초안을 별도 표기로 표시
 - 플랜트 모델과 독립된 검색 범위로 eligible registry entries를 자동 계획·순차 실행
 - 추천 탭 첫 진입 때 scope별 한 번 자동 탐색하고 같은 scope의 반복 호출 방지
-- Complaint→`SituationCandidate`, Recall→`DefectMechanismCandidate` 자동 생성
+- GDELT E0/O1 discovery 기사 메타데이터→O2 candidate `SituationCandidate` 자동 생성
 - 자료 키·출처 URL·E/O 수준·제안 클래스·후보 fingerprint·추천 이유 표시
 - 탐색 실행 ID·planner 정책·scope 서명·자료원 포함/제외 사유 표시
 - 중복 query·`sourceKey`·canonical URI·candidate key를 제외하고 exact semantic
@@ -48,7 +48,7 @@
 `REQ-VIS-003`을, 원본·초안 인스턴스 관계로 `REQ-VIS-004`를, 플랜트 모델
 초안 구성으로 `REQ-MDL-003`, 검색·모델 범위 분리와 바인딩으로
 `REQ-MDL-004`~`REQ-MDL-005`를 구현합니다. registry 탐색·후보 자동 생성·중복
-제거·승인으로 `REQ-SRC-003`, `REQ-EVD-004`~`REQ-EVD-008`,
+제거·승인으로 `REQ-SRC-003`~`REQ-SRC-004`, `REQ-EVD-004`~`REQ-EVD-008`,
 `REQ-SIT-003`~`REQ-SIT-004`, `REQ-REV-002`를 구현합니다. 출처→후보→승인→
 플랜트 모델 가시화는 `REQ-VIS-005`의 현재 범위이며 ModelGap 이후 전체 영향은
 `REQ-VIS-002`의 다음 단계입니다.
@@ -64,23 +64,33 @@ make visualize
 외부 CDN이나 서버 없이 로컬 브라우저에서 열 수 있습니다.
 
 온톨로지 구조·로컬 인스턴스·플랜트 모델 구성은 오프라인에서도 동작합니다.
-`AI 자료 추천`의 NHTSA 자동 탐색만 인터넷 연결과 해당 공식 API의 가용성·CORS
-정책이 필요합니다. 검색용 연식·제조사·모델은 플랜트 모델과 독립된
-`EvidenceDiscoveryScope`입니다. 추천 탭에 처음 들어오면 에이전트가 registry에서
+`AI 자료 추천`의 GDELT DOC 자동 탐색만 인터넷 연결과 해당 API의 가용성·CORS
+정책이 필요합니다. `EvidenceDiscoveryScope`는 관할(`ALL/KR/US/EU`), 언어
+(`ALL/KO/EN`), 최근 조회일수(1~90), 온톨로지 초점과
+`PublicSourceRegistry-v2`만 가지며
+차량 필드는 없습니다. 추천 탭에 처음 들어오면 에이전트가 registry에서
 enabled이고 권리·기술 gate를 통과한 모든 entry를 선택합니다. 현재 live entry는
-NHTSA Complaint와 Recall 두 개이며 정책 용어와 결과 정렬을 적용해 순차
-조회합니다. 구동·제동 정책 초점과 scope version은 scope 서명에 기록합니다.
+GDELT DOC 2.0 ArtList 하나이며 정책 용어와 결과 정렬을 적용해 최근 90일·최대
+250건을 조회합니다. 구동·제동 정책 초점과 `PublicSourceRegistry-v2`는 scope
+서명에 기록합니다.
+공식 API 참조는 [GDELT DOC 2.0 API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)와
+[DOC endpoint](https://api.gdeltproject.org/api/v2/doc/doc)를 기준으로 합니다.
 사용자는 자료원·검색어·결과 수를 직접 고르지 않으며, 독립 검색 필터를 설정하고
 필요할 때 `AI 다시 탐색`으로 같은 자동 계획을 재실행할 수 있습니다.
-원시 응답 중 정책 용어가 일치하는 관련 레코드만 SourceRecord와 후보로
+화면의 `매체 관할`은 GDELT `sourcecountry`에 따른 발행처 범위의 근사치이며
+사건 발생지역·관할을 뜻하지 않습니다. 기사 제목만으로 사건 관할을 확정해
+표시하지 않습니다. `EU`는 `PublicSourceRegistry-v2`의 EU-27 매체 국가 OR
+필터로 실행되고 UK는 제외됩니다. GDELT country token 변경은 known limitation이며
+registry query version으로 관리합니다.
+원시 응답의 제목 중 정책 용어가 일치하는 관련 레코드만 SourceRecord와 후보로
 보존하고, raw·정규화·정규화 제외·응답 중복·정책 관련·정책 제외·신규·
 라이브러리 중복·승인제외 건수는 `DiscoveryRun`
 manifest에 남깁니다.
-검색 차량은 SourceRecord의 query provenance로 표시하고 차량 독립 상황 패턴
-후보나 플랜트 모델 대상 차량의 고유 속성으로 표시하지 않습니다.
+기사 제목에 차종명이 있어도 SourceRecord title의 일부로만 표시하고 차량 독립
+상황 패턴 후보나 플랜트 모델 대상 차량의 고유 속성으로 표시하지 않습니다.
 
 화면의 `AI`는 `DeterministicOntologyAwarePlanner`가
-`OntologyInstanceDiscovery-v2` 정책을 실행한다는 뜻입니다. 현재 생성형 모델이나
+`OntologyInstanceDiscovery-v3` 정책을 실행한다는 뜻입니다. 현재 생성형 모델이나
 웹 전체 검색은 사용하지 않으며, 생성형 planner는 API 키와 Source Registry
 권리 gate를 브라우저 밖 보안 backend에 둔 뒤 확장합니다.
 
@@ -107,7 +117,7 @@ manifest에 남깁니다.
 | 전체 맵 | OpenX Core/Domain, Application, Evidence, Situation, Plant Model 범위 | Planned |
 | 클래스 계층 | 상속·다중상속·정의·제약 확인 | Implemented(명명 상속) |
 | 인스턴스 관계 | 원본·SourceRecord·후보·승인 인스턴스·모델 초안과 클래스·요소 관계 확인 | Implemented |
-| AI 자료 추천 | 독립 scope에서 eligible registry 자료원을 탐색하고 후보 인스턴스를 자동 생성·중복 제외·승인 | Implemented(NHTSA 2 entries) |
+| AI 자료 추천 | 독립 scope에서 eligible registry 자료원을 탐색하고 후보 인스턴스를 자동 생성·중복 제외·승인 | Implemented(GDELT DOC 2.0 E0/O1 discovery) |
 | 상황 시간선 | 입력·차량 상태·반응·환경의 전개 | Planned |
 | 출처 계보 | SourceRecord에서 후보·승인 인스턴스까지 역추적 | Implemented(current candidates) |
 | 모델 브리지 | 승인 인스턴스–모델 요소–Gap–검증 연결 | Partial(명시적 요소 binding) |
@@ -135,7 +145,7 @@ bridge 라벨과 초안 관계는 ASAM 원본 표준 속성으로 간주하지 �
 AI 자료 추천 화면은 `설정 필요`, `AI 탐색 중`, `부분 완료`, `완료`, `오류`,
 `자동 생성 후보`, `사용자 승인` 상태를 텍스트로 표시합니다. 자동 탐색 계획에는
 독립 검색 범위, eligible/제외 자료원과 사유, 온톨로지 초점과 정책 version을
-표시합니다. 후보·승인 상세에는 공식 자료 ID·URL, E/O 수준, 검색시각, 탐색
+표시합니다. 후보·승인 상세에는 자료 키·URL, E/O 수준, 검색시각, 탐색
 실행·정책, SourceRecord별 일치 용어·후보 포함 이유, candidate key·semantic
 fingerprint, 제안/승인 클래스, 결정 ID와
 승인시각을 표시합니다. 실행 manifest에는 상태·시각, 범위 snapshot·서명,
@@ -204,34 +214,37 @@ E/O/P 수준
 - SourceRecord→후보→승인 인스턴스→모델 요소 계보를 그래프에서 추적할 수 있다.
 - 원본 TTL, 실제 플랜트 모델 파일, 파라미터와 release를 자동 변경하지 않는다.
 
-## 공개자료 자동 탐색·후보 생성 단계 완료 조건 (`REQ-SRC-003`, `REQ-EVD-004`~`REQ-EVD-008`, `REQ-SIT-003`~`REQ-SIT-004`, `REQ-REV-002`)
+## 공개자료 자동 탐색·후보 생성 단계 완료 조건 (`REQ-SRC-003`~`REQ-SRC-004`, `REQ-EVD-004`~`REQ-EVD-008`, `REQ-SIT-003`~`REQ-SIT-004`, `REQ-REV-002`)
 
 - 사용자 자료원·검색어 입력 없이 독립 `EvidenceDiscoveryScope`로 질의 계획을
-  만들고 구동·제동 정책 초점·scope version을 scope 서명에 기록한다.
+  만들고 구동·제동 정책 초점과 `PublicSourceRegistry-v2`를 scope 서명에 기록한다.
 - Source Registry에서 enabled이고 권리·기술 gate를 통과한 모든 entry를 실행하고
-  포함·제외 자료원과 사유를 표시한다. 현재 live entry는 NHTSA 두 개이다.
-- 추천 탭 첫 진입 때 scope 서명마다 한 번 Complaint와 Recall을 순차 조회하고,
+  포함·제외 자료원과 사유를 표시한다. 현재 유일한 live entry는 GDELT DOC 2.0
+  ArtList 메타데이터이다.
+- 추천 탭 첫 진입 때 scope 서명마다 한 번 GDELT DOC 2.0 ArtList를 조회하고,
   명시적 재탐색 전에는 같은 범위를 반복 호출하지 않는다.
-- Complaint는 E1, Recall은 E4로 표시하고 서로 다른 증거 역할을 유지한다.
-- 각 SourceRecord에 안정적인 `sourceKey`, 공식 레코드 ID·URL, 검색시각, 공개
-  요약과 탐색 실행을 보존한다.
-- 구동·제동 정책 용어가 일치한 Complaint는 `SituationCandidate`, Recall은
-  `DefectMechanismCandidate`로 자동 생성하며 candidate key·semantic fingerprint·
+- GDELT SourceRecord는 E0/O1 discovery, 생성된 `SituationCandidate`는 O2
+  candidate로 표시하고 provider attribution을 유지한다.
+- 조회 범위는 `lookbackDays` 1~90, 한 실행 최대 250건으로 제한하고 API 가용성·
+  CORS·rate limit을 known limitation으로 표시한다. HTTP 429는 자동 재시도하지
+  않고 호출 제한과 최소 6초 후 재탐색 안내를 표시한다.
+- 각 SourceRecord에 안정적인 `sourceKey`, canonical article URL, 검색시각,
+  title·domain·language·sourcecountry·seendate와 탐색 실행을 보존한다. 기사
+  원문·본문 요약·이미지·social image는 저장·표시·내보내지 않는다.
+- 구동·제동 정책 용어가 제목에 일치한 NewsArticleMetadata는
+  `SituationCandidate`로 자동 생성하며 candidate key·semantic fingerprint·
   제안 클래스와 이유를 표시한다. 비관련 원시 레코드는 SourceRecord나 후보로
   저장하지 않고 정규화 제외·응답 중복·정책 제외 건수로 구분해 감사한다.
 - `SituationCandidate` fingerprint는 차량 독립 `OperationalSituationPattern`
   동일성만 나타내며 개별 사고 occurrence 동일성으로 표시하지 않는다.
-- 신고 응답의 VIN 필드는 후보로 추출하거나 지속 저장·표시·내보내지 않고,
-  공개 요약의 VIN 형식·이메일·미국 전화번호 패턴을 마스킹한다. 그 밖의
-  개인정보 형식은 승인 전에 검토한다.
-- 제동 요구·제동 실패만으로 실제 `Decelerate`를 추천하지 않고, 추천 클래스는
+- 제목의 제동·가속 표현만으로 실제 `Decelerate`·`Accelerate`를 확정하지 않고, 추천 클래스는
   사용자가 승인 전에 수정할 수 있다.
 - 자동 후보는 Candidate graph에 즉시 나타나되 `proposedType` 제안 관계만 가진다.
   명시적 승인 뒤에만 별도 승인 인스턴스와 선택 클래스의 승인된 `rdf:type`을
   만든다.
-- 같은 query URI, `sourceKey`, canonical URI와 candidate key를 중복 제거한다.
-  exact semantic fingerprint가 같은 패턴은 서로 다른 공식 ID의 SourceRecord도
-  근거로 집약하되 각 SourceRecord는 보존하며, 유사 본문만으로 개별 사건을
+- 같은 query URI, `sourceKey`, canonical article URL과 candidate key를 중복 제거한다.
+  exact semantic fingerprint가 같은 패턴은 서로 다른 article URL의 SourceRecord도
+  근거로 집약하되 각 SourceRecord는 보존하며, 유사 제목만으로 개별 사건을
   자동 병합하지 않는다.
 - 검색 scope가 바뀌면 진행 중 요청과 같은-scope 반복 실행 서명만 무효화한다.
   기존 SourceRecord·후보 라이브러리는 보존하고 새 범위의 중복 없는 근거와

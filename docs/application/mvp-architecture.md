@@ -7,7 +7,7 @@
 
 ```text
 자료원·권리 검사
-→ 정규화와 Claim 추출
+→ E0 발견 메타데이터 정규화 또는 이용권이 있는 자료의 Claim 추출
 → 자료 중복 제거와 상황 패턴 식별
 → 온톨로지 매핑 제안
 → 구동·제동 상황 후보
@@ -25,7 +25,7 @@
 | Source Registry | 자료원·계약·권리·snapshot·보존 정책 |
 | Autonomous Evidence Discovery | 독립 `EvidenceDiscoveryScope`에서 registry gate를 통과한 모든 자료원의 질의 계획 자동 생성·순차 실행 |
 | Ingestion | 허용된 자료만 공통 SourceRecord로 변환 |
-| Claim & Incident | 원문 위치를 가진 주장과 동일 사건 묶음 관리 |
+| Claim & Incident | 본문 이용권과 근거가 있을 때만 원문 위치를 가진 주장과 동일 사건 묶음 관리 |
 | Candidate Instance Generation | SourceRecord에서 `SituationCandidate`/`DefectMechanismCandidate`를 결정적 ID로 자동 생성하고 exact fingerprint 중복을 제거 |
 | Ontology Mapping | 기존 엔티티 재사용·신설·제안 클래스·관계 후보와 배치 이유 제안 |
 | Situation Review | 후보의 승인·수정·보류·병합·분리·기각 |
@@ -50,29 +50,36 @@
 
 자동화 모듈은 Approved graph나 모델 release를 직접 변경할 수 없습니다.
 
-현재 구현된 첫 수직 슬라이스의 live Source Registry에는 NHTSA Complaint와
-Recall 두 공식 host·경로만 있습니다. 자동 탐색은 `enabled`이고 AI 처리·표시·
-내보내기·보존 권리와 기술 gate를 통과한 registry entry를 모두 실행하며 포함·
-제외 사유를 기록합니다. 한국·유럽 자료원과 허가 뉴스는 권리·식별자·adapter를
-확정한 뒤 같은 계약으로 추가합니다. 따라서 “모든 공개자료”는 웹 전체가 아니라
-**registry gate를 통과한 모든 자료원**을 뜻합니다.
+현재 구현된 첫 수직 슬라이스의 유일한 live Source Registry entry는 GDELT DOC
+2.0 `ArtList` 메타데이터입니다. 자동 탐색은 `enabled`이고 AI 처리·표시·
+메타데이터 내보내기·보존 권리와 기술 gate를 통과한 registry entry를 모두
+실행하며 포함·제외 사유를 기록합니다. NHTSA `byVehicle`은 차종 필터를 요구해
+Planned입니다. GDELT Context·계약 뉴스·일반 웹 검색 backend는 설계상
+Planned이지만 권리·backend를 확정할 때까지 실행이 Blocked됩니다. 따라서
+“모든 공개자료”는 웹 전체 크롤링이
+아니라 **registry gate를 통과한 모든 자료원**을 뜻합니다.
 
 ## 공개자료 자동 탐색·후보 생성·승인 흐름
 
-`REQ-SRC-003`, `REQ-EVD-004`~`REQ-EVD-008`, `REQ-SIT-003`~`REQ-SIT-004`,
+`REQ-SRC-003`~`REQ-SRC-004`, `REQ-EVD-004`~`REQ-EVD-008`, `REQ-SIT-003`~`REQ-SIT-004`,
 `REQ-REV-002`의 현재 구현은 플랜트 모델과 독립된 `EvidenceDiscoveryScope`에서
 eligible registry entries를 자동 실행하고 출처가 고정된 후보 온톨로지
 인스턴스를 생성합니다. 사용자는 자료원·검색어·결과 수를 직접 고르지 않습니다.
+scope의 관할은 GDELT `sourcecountry`에 적용되는 매체·출처 국가 필터입니다.
+이는 발행처 범위의 근사치이며 기사 제목만으로 사건 발생지역이나 사건 관할을
+확정하지 않습니다.
 
 ```text
-EvidenceDiscoveryScope: 관할 + 현재 live API용 차량 검색 필터
+EvidenceDiscoveryScope: 관할 + 언어 + 최근 조회일수 + 온톨로지 초점
+                        + PublicSourceRegistry-v2
 → 추천 화면 첫 진입 또는 명시적 재탐색
 → enabled + rights/technical gate 통과 registry entries 전체 선택
-→ NHTSA Complaint(E1)·Recall(E4) 순차 조회(현재 live 2개)
-→ SourceRecord 정규화·VIN 필드 제외·대표 연락처 패턴 마스킹
-→ query·sourceKey·canonical URI 중복 제거와 구동·제동 정책 용어 관련성 판정
-→ 관련 Complaint → SituationCandidate 자동 생성
-→ 관련 Recall → DefectMechanismCandidate 자동 생성
+→ 온톨로지 용어로 GDELT DOC 2.0 query 자동 생성
+→ 최근 1~90일·최대 250건의 ArtList 메타데이터 조회
+→ title·URL·domain·language·sourcecountry·seendate만 SourceRecord로 정규화
+→ 기사 원문·본문 요약·이미지·social image 제외
+→ query·sourceKey·canonical article URL 중복 제거와 제목 정책 용어 관련성 판정
+→ 관련 NewsArticleMetadata(E0/O1 discovery) → SituationCandidate(O2 candidate) 자동 생성
 → candidate key·exact semantic fingerprint 중복 제거/근거 집약
 → OpenXOntology proposedType과 추천 이유 표시
 → 사용자가 클래스 확인·수정 후 명시적 승인
@@ -82,7 +89,7 @@ EvidenceDiscoveryScope: 관할 + 현재 live API용 차량 검색 필터
 ```
 
 UI의 `AI` 자동 탐색은 현재 생성형 모델이나 웹 전체 검색이 아닙니다.
-`DeterministicOntologyAwarePlanner`가 `OntologyInstanceDiscovery-v2` 정책으로
+`DeterministicOntologyAwarePlanner`가 `OntologyInstanceDiscovery-v3` 정책으로
 Source Registry, 독립 검색 범위와 구동·제동 용어를 조합하는 로컬 결정정책입니다.
 탐색 실행 ID, 상태·시각, planner 종류·version, scope snapshot·서명,
 계획·포함·제외·실패 자료원과 사유, query URI, raw·정규화·정규화 제외·응답
@@ -101,26 +108,27 @@ scope가 바뀌면 진행 중 요청만 `AbortController`와 실행 sequence로 
 모든 자료원이 실패한 실행도 `Failed` manifest로 남기며, 성공·부분 성공·실패
 manifest는 후보·승인 이력과 함께 JSON으로 교환합니다.
 
-검색 결과 중 구동·제동 정책 용어가 일치한 관련 레코드는 자동으로 Candidate
+검색 결과 중 제목에 구동·제동 정책 용어가 일치한 관련 레코드는 자동으로 Candidate
 graph의 Application Ontology 인스턴스가 됩니다. 비관련 원시 레코드는
 SourceRecord나 후보로 저장하지 않고 `DiscoveryRun.counts`의
 `normalizationExcludedRecords`, `responseDuplicateRecords`,
-`policyExcludedRecords`로 구분해 감사합니다. 관련 Complaint는 `SituationCandidate`,
-관련 Recall은 `DefectMechanismCandidate`이며 선택한
-OpenXOntology 클래스와의 관계는 승인 전 `proposedType`입니다.
+`policyExcludedRecords`로 구분해 감사합니다. 관련 E0 기사 메타데이터
+SourceRecord는 O1 discovery이고, 여기서 생성된 `SituationCandidate`는 O2
+candidate입니다. 선택한 OpenXOntology 클래스와의 관계는 승인 전
+`proposedType`입니다.
 자동 생성은 자료의 사실성·원인·결함을 확정하지 않으며 승인된 `rdf:type`,
 `ApprovedOperationalSituation` 또는 `ApprovedOntologyInstance`를 만들지 않습니다.
 
-현재 안정적 source key는 `nhtsa:complaint:{ODI number}`와
-`nhtsa:recall:{campaign number}`입니다. MVP candidate key는
+현재 안정적 source key는 GDELT registry ID와 canonical article URL의 결정적
+hash로 만듭니다. MVP candidate key는
 `SituationFrame-v1`의 후보 종류·제안 클래스·상황·요구·반응·구성품 계열로 만든
 결정적 semantic fingerprint입니다. 이 구조화 값이 모두 같은 패턴만 기존 후보에
-근거를 집약하고 각 공식 ID와 SourceRecord는 별도로 보존합니다. 안전하게
-구조화하지 못한 frame과 Recall 메커니즘은 source key를 포함한 source-bound
+근거를 집약하고 각 canonical URL과 SourceRecord는 별도로 보존합니다. 안전하게
+구조화하지 못한 frame은 source key를 포함한 source-bound
 후보로 유지합니다. 이 fingerprint는 차량 독립 `OperationalSituationPattern`
-동일성이지 개별 사고 occurrence 동일성이 아닙니다. 검색 차량은 SourceRecord의
-query provenance로만 남고 후보의 고유 차량 속성이 되지 않습니다. 따라서 본문
-유사도만으로 서로 다른 사건을 합치지 않습니다.
+동일성이지 개별 사고 occurrence 동일성이 아닙니다. 기사 제목에 차종명이 있어도
+SourceRecord 문자열의 일부일 뿐 후보의 고유 차량 속성이나 플랜트 모델 대상이
+되지 않습니다. 따라서 제목 유사도만으로 서로 다른 기사·사건을 합치지 않습니다.
 
 승인할 때마다 고유한 `approvalDecisionId`로 불변 승인 revision과 `Approved`
 `ReviewDecision`을 연결합니다. 취소는 기존 기록을 삭제하지 않고 `Revoked`
@@ -133,11 +141,9 @@ query provenance로만 남고 후보의 고유 차량 속성이 되지 않습니
 현재 로컬 저장 구현은 단일 탭 편집 경계이며 다중 탭 동시 쓰기 조정이나 CAS를
 제공하지 않습니다.
 
-클래스 추천은 의미 매핑 보조이며 위험도 평가가 아닙니다. 명시적인 실제 차량
-행동이 없으면 `VehicleActivity`를 우선하고 브레이크 요구나 제동 실패만으로
-`Decelerate`를 생성하지 않습니다. 신고 응답의 VIN 필드는 후보로 추출하거나
-지속 저장·표시·내보내지 않고 공개 요약의 VIN·이메일·미국 전화번호 패턴을
-마스킹합니다. 자동 용어 일치 수와 레코드 날짜는 검토 순서일 뿐 위험도·발생
+클래스 추천은 의미 매핑 보조이며 위험도 평가가 아닙니다. E0 기사 제목만으로
+실제 차량 행동·원인·사건을 확정하지 않고 `VehicleActivity`를 보수적으로
+우선합니다. 자동 용어 일치 수와 기사 seendate는 검토 순서일 뿐 위험도·발생
 빈도·ASIL 점수가 아닙니다.
 
 ## 현재 플랜트 모델 구성 UI
@@ -172,10 +178,9 @@ OpenXOntology의 공식 object property 또는 승인된 Application Ontology �
 ## 첫 수직 슬라이스
 
 ```text
-NHTSA 또는 권리 확인된 제동 사례
-→ SourceRecord
-→ BrakeDemand Claim + 속도 비감소 Claim
-→ BrakeAppliedWithoutExpectedDeceleration SituationCandidate 자동 생성
+GDELT DOC 2.0의 구동·제동 기사 메타데이터(E0)
+→ title·URL·domain·language·sourcecountry·seendate SourceRecord(O1 discovery)
+→ 제목 정책 용어 일치 레코드만 SituationCandidate(O2 candidate) 자동 생성
 → proposedType 가시화
 → 사람 승인 및 ApprovedOperationalSituation revision 생성
 → 승인 rdf:type와 전체 계보 가시화
@@ -185,8 +190,11 @@ NHTSA 또는 권리 확인된 제동 사례
 → ValidationSpecification 내보내기
 ```
 
-실제 기사 계약이나 실제 모델이 준비되기 전에는 합성 기사와 공개 공식자료,
-안정적인 요소 ID를 가진 mock 모델을 사용할 수 있습니다.
+기사 원문·본문 요약·이미지는 이 슬라이스에 저장하지 않습니다. GDELT 제공 사실과
+원 출판사의 별도 기사 권리를 표시하며, 실제 모델이 준비되기 전에는 안정적인
+요소 ID를 가진 mock 모델을 사용할 수 있습니다. 공식 API 참조는
+[GDELT DOC 2.0](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)과
+[DOC endpoint](https://api.gdeltproject.org/api/v2/doc/doc)입니다.
 
 ## 역할
 

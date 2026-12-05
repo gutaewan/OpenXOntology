@@ -231,9 +231,9 @@ class VisualizeOntologyTests(unittest.TestCase):
             "instance-zoom-out",
             "instance-zoom-in",
             "asset-id",
-            "evidence-vehicle-year",
-            "evidence-vehicle-make",
-            "evidence-vehicle-model",
+            "evidence-jurisdiction",
+            "evidence-language",
+            "evidence-lookback-days",
             "plant-target-year",
             "plant-target-make",
             "plant-target-model",
@@ -260,6 +260,12 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn('role="tablist"', rendered)
         self.assertIn('role="tabpanel"', rendered)
         self.assertIn('id="instance-graph" role="group"', rendered)
+        for removed_control_id in (
+            "evidence-vehicle-year",
+            "evidence-vehicle-make",
+            "evidence-vehicle-model",
+        ):
+            self.assertNotIn('id="{}"'.format(removed_control_id), rendered)
         self.assertIn("원본 TTL, 실제 모델 파일, 파라미터 및 release는 자동 변경하지 않습니다.", rendered)
         self.assertIn("원본 온톨로지에는 명명된 인스턴스가 없습니다", rendered)
         self.assertIn("localStorage.setItem", rendered)
@@ -268,10 +274,13 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn(r"if (/\s/.test(element.id))", rendered)
         self.assertIn("function clippedEndpoints(source, target)", rendered)
         self.assertIn('value="approved">사용자 승인 인스턴스', rendered)
+        self.assertIn("https://api.gdeltproject.org/api/v2/doc/doc", rendered)
+        self.assertIn('id: "gdelt-doc-news"', rendered)
+        self.assertIn('adapterStatus: "Planned"', rendered)
         self.assertIn("https://api.nhtsa.gov/complaints/complaintsByVehicle", rendered)
         self.assertIn("https://api.nhtsa.gov/recalls/recallsByVehicle", rendered)
         self.assertIn("new AbortController()", rendered)
-        self.assertIn('schemaVersion: "0.4.0"', rendered)
+        self.assertIn('schemaVersion: "0.5.0"', rendered)
         self.assertIn("const PUBLIC_SOURCE_REGISTRY", rendered)
         self.assertIn("const ALLOWED_USAGE_RIGHTS", rendered)
         self.assertIn("function sourceRightsGatePassed", rendered)
@@ -301,7 +310,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn('kind: "DeterministicOntologyAwarePlanner"', rendered)
         self.assertIn("discoveryRunId", rendered)
         self.assertIn("사용자가 승인해야만 별도 승인 인스턴스와 `rdf:type`이 생성됩니다", rendered)
-        self.assertIn('sourceKey: `nhtsa:${complaint ? "complaint" : "recall"}', rendered)
+        self.assertIn('`gdelt:article:${sourceId}`', rendered)
         self.assertIn("sourceKeys.has(source.sourceKey) || sourceUris.has(canonicalUri)", rendered)
         self.assertIn("instance.id === candidateSnapshot.id && instance.semanticFingerprint === candidateSnapshot.semanticFingerprint", rendered)
         self.assertIn("publicCandidates = [];", rendered)

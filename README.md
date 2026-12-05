@@ -82,24 +82,31 @@ make visualize
 실제 모델 파일 또는 release를 자동 변경하지 않습니다.
 
 공개자료 자동 탐색에는 인터넷 연결이 필요합니다. 검색 범위는 플랜트 모델과
-독립된 `EvidenceDiscoveryScope`입니다. 현재 NHTSA 차종 API를 위한 연식·제조사·
-모델은 검색 필터일 뿐 플랜트 모델 대상 차량을 고정하지 않습니다. 추천 화면 첫
-진입 때 로컬 온톨로지 인식 정책 에이전트가 eligible registry entries를 순차
-조회하며, 사용자는 자료원·검색어·결과 수를 직접 입력하지 않습니다.
-이 차량 필터는 SourceRecord의 검색 provenance이며 자동 생성 후보의 고유 차량
-속성으로 승격되지 않습니다.
+독립된 `EvidenceDiscoveryScope`입니다. 이 범위에는 관할(`ALL/KR/US/EU`),
+언어(`ALL/KO/EN`), 최근 조회일수(1~90), 온톨로지 초점과
+`PublicSourceRegistry-v2`만 있으며 차량 연식·제조사·모델은 없습니다. 차량 구성은 플랜트 모델의
+`PlantModelTargetProfile`에서만 관리합니다. 추천 화면 첫 진입 때 로컬
+온톨로지 인식 정책 에이전트가 검색어와 eligible registry entries를 자동으로
+선택하며, 사용자는 자료원·검색어·결과 수를 직접 입력하지 않습니다.
+GDELT의 `sourcecountry`는 사건 발생지역이 아니라 매체·출처 국가이므로 화면의
+`매체 관할`은 발행처 범위의 근사치입니다. 제목만으로 사건 관할을 확정하지
+않습니다.
 
 현재 `AI` 에이전트는 생성형 모델이나 웹 전체 검색 서비스가 아니라
-`OntologyInstanceDiscovery-v2` 결정정책입니다. Source Registry에서 `enabled`이고
-AI 처리·표시·내보내기·보존 권리와 기술 gate를 통과한 모든 자료원에 정책 용어를
-적용합니다. “모든 공개자료”는 무제한 웹 수집이 아니라 이 gate를 통과한 전체
-자료원을 뜻하며, 현재 live registry에는 NHTSA Complaint·Recall 두 자료원만
-있습니다. 포함·제외 자료원과 사유를 결과에 표시합니다.
+`OntologyInstanceDiscovery-v3` 결정정책입니다. Source Registry에서 `enabled`이고
+AI 처리·표시·메타데이터 내보내기·보존 권리와 기술 gate를 통과한 모든 자료원에
+정책 용어를 적용합니다. “모든 공개자료”는 무제한 웹 크롤링이 아니라 이 gate를
+통과한 전체 자료원을 뜻하며, 현재 유일한 live adapter는 GDELT DOC 2.0
+`ArtList` 메타데이터입니다. NHTSA `byVehicle`은 차종 필터를 요구하므로 Planned로
+전환했고 GDELT Context·계약 뉴스·일반 웹 검색 backend도 아직 Planned/Blocked입니다.
 
-조회 응답 중 구동·제동 정책 용어가 일치한 관련 Complaint는
-`SituationCandidate`, 관련 Recall은 `DefectMechanismCandidate`로 자동
-생성됩니다. 비관련 원시 레코드는 보존하지 않고 정규화 제외·응답 중복·정책
-제외 건수를 분리해 감사합니다. 후보는 Application Ontology 인스턴스이며 선택 클래스에는 승인 전
+GDELT 응답에서는 title, URL, domain, language, sourcecountry, seendate만
+E0/O1 discovery SourceRecord로 저장합니다. 기사 원문·본문 요약·이미지와 응답의
+social image는 가져오거나 저장하지 않습니다. 제목에 구동·제동 정책 용어가
+일치한 관련 레코드는 O2 candidate `SituationCandidate`로 자동 생성됩니다.
+비관련 메타데이터는 보존하지 않고 정규화 제외·응답 중복·정책 제외 건수를
+분리해 감사합니다. 후보는
+Application Ontology 인스턴스이며 선택 클래스에는 승인 전
 제안 관계인 `proposedType`으로 연결됩니다. 사용자가 클래스와 근거를 확인·수정해
 승인한 뒤에만 `ApprovedOperationalSituation` 또는 `ApprovedOntologyInstance`
 revision과 선택 OpenXOntology 클래스의 승인된 `rdf:type`을 생성합니다.
@@ -108,15 +115,14 @@ revision과 선택 OpenXOntology 클래스의 승인된 `rdf:type`을 생성합�
 fingerprint로 중복 제거합니다. MVP가 안전하게 추출한 후보 종류·제안 클래스·
 상황·요구·반응·구성품 계열이 모두 같은 상황 패턴만 기존 후보에 근거를
 집약합니다. 이 후보는 차량 독립 `OperationalSituationPattern`이며 특정 사고
-occurrence의 동일성 판정이 아닙니다. 원본 공식 ID와 SourceRecord는 각각
-보존하고, 불완전한 frame은 source-bound 후보로 유지하므로 유사 문장만으로
+occurrence의 동일성 판정이 아닙니다. canonical 기사 URL과 SourceRecord는 각각
+보존하고, 불완전한 frame은 source-bound 후보로 유지하므로 유사 제목만으로
 사건을 병합하지 않습니다.
 검색 범위가 바뀌어도 기존 후보 라이브러리는 보존되며 새 범위의 중복 없는
 근거와 후보가 누적됩니다. 승인은 자료 내용을 사실·원인·결함으로 자동 확정하는
-결정이 아니며 위험도를 자동 평가하지 않습니다. 신고 응답의 VIN 필드는 후보로 추출하거나
-지속 저장·표시·내보내지 않으며, 공개 요약의 VIN 형식·이메일·미국 전화번호
-패턴을 마스킹합니다. 이름·주소·그 밖의 형식은 승인 전에 사람이 확인해야
-합니다. 승인·취소·재승인은 append-only `ReviewDecision` 사슬로 보존되고 최신
+결정이 아니며 위험도를 자동 평가하지 않습니다. 기사 제목에 차종명이 나타나도
+SourceRecord 제목의 일부일 뿐 후보 identity나 플랜트 모델 대상 차량으로
+승격하지 않습니다. 승인·취소·재승인은 append-only `ReviewDecision` 사슬로 보존되고 최신
 결정에서 활성 승인 인스턴스를 계산합니다. 실행 범위·계획·성공·제외·실패와
 처리 건수는 `DiscoveryRun` manifest로 보존합니다. 이 manifest, SourceRecord,
 결정 이력과 연결된 후보·승인 revision은 JSON으로 사전 검증 후 일괄 병합하거나
@@ -125,10 +131,12 @@ occurrence의 동일성 판정이 아닙니다. 원본 공식 ID와 SourceRecord
 제공하는 것은 아닙니다.
 브라우저 로컬 저장 방식의 MVP이므로 같은 HTML 파일을 여러 탭에서 동시에
 편집하지 말고, 중요한 이력은 JSON으로 내보내 보관해야 합니다.
-현재 live registry는 미국 NHTSA 두 자료원만 지원합니다. 직접 `file://`로 연 HTML의
-조회는 브라우저 CORS와 NHTSA API 가용성·트래픽 제어 정책에 의존하며, 한국·
-유럽 자료원은 Source Registry 권리 gate와 안정적 API 계약을 확정한 뒤
-추가해야 합니다.
+현재 live registry는 [GDELT DOC 2.0 API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)
+메타데이터만 지원하며 화면과 JSON에 GDELT 제공 사실을 표시합니다. 직접
+`file://`로 연 HTML의 조회는 [공식 DOC endpoint](https://api.gdeltproject.org/api/v2/doc/doc)의
+API 가용성·CORS·rate limit에 의존합니다. 한 실행은 최근 90일 이내, 최대
+250건으로 제한됩니다. GDELT가 제공한 기사 URL은 원 출판사로 연결되며,
+GDELT 메타데이터 이용이 해당 출판사의 기사 본문 이용권을 부여하지 않습니다.
 
 초기 포커스를 바꾸거나 다른 TTL을 사용할 때는 생성기를 직접
 실행할 수 있습니다.

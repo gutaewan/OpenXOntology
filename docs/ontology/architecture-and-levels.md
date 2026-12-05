@@ -17,9 +17,12 @@
 
 원본을 import하고 다음 영역을 확장합니다.
 
-- 출처·권리: `SourceArtifact`, `SourceFragment`, `UsageRights`
+- 탐색·출처·권리: `EvidenceDiscoveryScope`, `DiscoveryRun`,
+  `SourceRegistryEntry`, `SourceArtifact`, `SourceRecord`, `SourceFragment`,
+  `UsageRights`
 - 증거: `Claim`, `ReportedClaim`, `OfficialEvidence`, `StatisticalObservation`
-- 사례·상황: `IncidentCase`, `SituationCandidate`, `ApprovedOperationalSituation`
+- 사례·상황: `IncidentCase`, `SituationCandidate`, `DefectMechanismCandidate`,
+  `ApprovedOperationalSituation`, `ApprovedOntologyInstance`
 - 제어·반응: `BrakeDemand`, `PropulsionDemand`, `BrakingResponse`,
   `PropulsionResponse`, `InsufficientResponse`
 - 검토: `MappingProposal`, `ReviewDecision`, `ReviewStatus`, `ChangeSet`
@@ -27,7 +30,8 @@
 
 ### Plant Model Ontology
 
-- `PlantModelAsset`, `PlantModelElement`, `ModelInterface`, `ModelParameter`
+- `PlantModelAsset`, `PlantModelRevision`, `PlantModelTargetProfile`,
+  `PlantModelElement`, `ModelInterface`, `ModelParameter`, `ModelElementBinding`
 - `PhysicalPhenomenon`, `PlantModelRequirement`, `ModelCoverageAssessment`
 - `ModelGap`, `ModelChangeRequest`, `ModelRevision`
 - `AcceptanceCriterion`, `ValidationSpecification`, `ValidationRun`,
@@ -43,6 +47,71 @@ ApprovedOperationalSituation
 → ModelRevision
 → ValidationResult
 ```
+
+## 검색·사례·상황·모델 경계
+
+```text
+EvidenceDiscoveryScope
+← usedScope — DiscoveryRun
+→ usesRegistryEntry SourceRegistryEntry
+→ produced SourceRecord
+
+SourceRecord
+→ describes IncidentCase
+→ supportsCandidate SituationCandidate / DefectMechanismCandidate
+IncidentCase
+→ involvedVehicle VehicleOccurrence
+
+SituationCandidate / DefectMechanismCandidate
+→ proposedType OpenXOntologyClass
+
+ReviewDecision(Approved)
+→ produces ApprovedOperationalSituation / ApprovedOntologyInstance
+→ rdf:type OpenXOntologyClass
+SourceRecord
+→ supportsApproved ApprovedOperationalSituation / ApprovedOntologyInstance
+
+PlantModelRevision
+→ targetsVehicleConfiguration PlantModelTargetProfile
+ApprovedOperationalSituation / ApprovedOntologyInstance
+→ hasModelBinding ModelElementBinding
+→ bindsTo PlantModelElement
+```
+
+`EvidenceDiscoveryScope`와 `PlantModelTargetProfile`은 독립 객체입니다. 현재
+NHTSA 차종 API를 위한 연식·제조사·모델은 검색 필터이고 플랜트 모델 차량을
+고정하지 않습니다. 반대로 모델 대상 차량·파워트레인·제동 구성은 검색 계획이나
+후보 인스턴스를 제한하지 않습니다.
+
+`DiscoveryRun`은 scope snapshot·결정적 서명, 정책·registry version, 계획·성공·
+제외·실패 자료원과 사유, 처리 건수를 보존합니다. 현재 정책에서는 구동·제동
+용어와 일치한 관련 레코드만 SourceRecord·후보로 남기며, 정규화 제외·응답
+중복·정책 제외 건수를 분리해 처리 경계를 감사합니다. SourceRecord의 run ID·scope 서명·query
+URI와 후보의 run ID 집합은 이 manifest에 연결되어야 합니다.
+
+자동화는 Candidate graph에 `SituationCandidate` 또는
+`DefectMechanismCandidate` 개체를 만들 수 있습니다. 이 개체는 Application
+Ontology 후보 클래스의 인스턴스이고 OpenXOntology 클래스에는 승인 전
+`proposedType`으로 연결됩니다. 사람 승인 뒤 별도 불변 revision의
+`ApprovedOperationalSituation` 또는 `ApprovedOntologyInstance`를 생성할 때만
+선택한 OpenXOntology 클래스의 승인된 `rdf:type`을 사용합니다.
+
+### 후보 식별과 근거 집약
+
+- SourceRecord identity: `registryEntryId + nativeRecordId`; canonical URI는
+  보조 중복 키이다.
+- Candidate pattern identity: MVP `SituationFrame-v1`의 후보 종류·제안 클래스·
+  상황·제어 요구·관찰 반응·구성품 계열로 만든 결정적 fingerprint이다.
+- 이 identity는 차량 독립 `OperationalSituationPattern` 수준이며 개별 사고
+  occurrence 동일성이나 특정 차종 귀속을 뜻하지 않는다. 검색 차량은
+  SourceRecord의 query provenance에만 남는다.
+- Source-bound identity: 위 frame을 안전하게 채우지 못하거나 메커니즘 후보인
+  경우 source key를 fingerprint에 포함한다.
+- 같은 pattern fingerprint는 다시 만들지 않고 새 SourceRecord에서 기존 후보로
+  `supportsCandidate` 근거를 연결한다. 공식 ID와 SourceRecord 자체는 각각 보존한다.
+- 요약문 유사도만으로 동일 사건·패턴으로 자동 병합하지 않는다. 참여자 역할·
+  환경·시간·적용조건은 후속 frame schema version에서 추가하며 구 version과
+  암묵적으로 병합하지 않는다.
 
 ## E-Level: 외부 자료 이용 수준
 
@@ -64,7 +133,7 @@ E-Level은 신뢰도 순위가 아니라 **허용되는 최대 사용 목적**�
 |---|---|---|
 | `O0` | 자료·출처·권리 | 수집 가능성 |
 | `O1` | 자료가 주장한 내용 | Claim |
-| `O2` | 정규화된 객체·상태·사건 | 후보 사실 |
+| `O2` | 정규화된 객체·상태·사건 | Candidate graph의 후보 사실 |
 | `O3` | 참여자·환경·시간·입력·반응을 갖는 상황 | 승인 운용상황 |
 | `O4` | 물리 현상·고장 메커니즘 | 메커니즘 후보 |
 | `O5` | 모델 요구와 실제 요소 연결 | ModelGap |
@@ -94,8 +163,10 @@ P-Level은 모델 전체가 아니라 `PhysicalPhenomenon` 또는
 ## 승격·금지 규칙
 
 - `O0 → O1`: 이용권, snapshot, 원문 필드 위치가 필요하다.
-- `O1 → O2`: 엔티티·시간·단위 정규화와 사람 검토가 필요하다.
-- `O2 → O3`: 참여자·환경·시간 순서·입력과 반응을 구분해야 한다.
+- `O1 → O2 candidate`: 출처 계보, 엔티티·시간·단위 정규화와 결정적 생성 규칙이
+  있으면 자동 후보 생성이 가능하다.
+- `O2 candidate → approved O2/O3`: 사람 검토가 필요하며 O3에는 참여자·환경·
+  시간 순서·입력과 반응의 구분이 추가로 필요하다.
 - `O3 → O4`: 조사·리콜·기술자료 또는 공학적 분석이 필요하다.
 - `O4 → O5`: 대상 모델 revision과 요소 ID, 모델 소유자 검토가 필요하다.
 - `O5 → O6`: 반드시 `E5 CalibrationEvidence`가 필요하다.

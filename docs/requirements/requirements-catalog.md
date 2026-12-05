@@ -1,4 +1,4 @@
-# 요구사항 카탈로그 v0.3.0
+# 요구사항 카탈로그 v0.4.0
 
 ## ID와 상태 규칙
 
@@ -7,6 +7,7 @@
   `VAL`, `APP`, `SEC`, `EXP`
 - ID는 최초 초안 생성 시 발급하며 삭제·재사용·재번호화하지 않는다.
 - `Approved`는 사용자가 명시적으로 승인한 요구사항이다.
+- `Superseded`는 ID와 이력을 보존하되 명시된 후속 요구사항으로 대체된 상태이다.
 - 요구사항 자체가 승인되어도 기술 제품, 데이터 파일, 임계값처럼 아직 선택되지
   않은 세부 값은 `TBD`로 남을 수 있다.
 
@@ -20,26 +21,33 @@
 | `REQ-GOV-004` | 승인 revision은 불변으로 보존한다. | 변경 시 새 revision을 만들고 이전 revision과 변경 사유를 조회할 수 있다. | Approved |
 | `REQ-SIT-001` | MVP는 종방향 구동·제동 운용상황을 우선한다. | 구동 요구/반응과 제동 요구/반응의 정상·부족·비의도 상황을 표현한다. | Approved |
 | `REQ-SIT-002` | MVP 대상 지역은 한국·미국·유럽이다. | 모든 자료와 상황에 관할 지역과 자료 정의를 보존한다. | Approved |
+| `REQ-SIT-003` | 플랜트 모델 선택과 독립적으로 출처가 보존된 상황 후보 인스턴스를 자동 생성한다. | 권리·기술 gate를 통과한 Complaint 응답 중 구동·제동 정책 용어가 일치하는 관련 레코드마다 결정적 ID의 `SituationCandidate`를 Candidate graph에 생성하고 OpenXOntology 클래스에는 승인 전 제안 관계 `proposedType`으로 연결한다. 비관련 원시 레코드는 SourceRecord나 후보로 보존하지 않고 `DiscoveryRun`의 정규화 제외·응답 중복·정책 제외 건수로 구분해 감사한다. 자동 생성만으로 승인된 `rdf:type` 또는 `ApprovedOperationalSituation`이 되지 않는다. | Implemented |
+| `REQ-SIT-004` | 동일한 상황 패턴의 중복 노드 대신 근거를 집약한다. | 차량 독립 `OperationalSituationPattern` 수준에서 MVP `SituationFrame-v1`의 후보 종류·제안 클래스·상황·요구·반응·구성품 계열이 모두 같은 exact semantic fingerprint일 때만 새 SourceRecord에서 기존 후보로 `supportsCandidate` 근거를 추가한다. 이는 사고 occurrence 동일성 판정이 아니며, 각 공식 레코드는 별도 SourceRecord로 보존하고 불완전 frame은 source-bound로 유지한다. 참여자·환경·시간·적용조건 확장은 후속 schema version으로 관리한다. | Implemented |
 | `REQ-SRC-001` | 자료원 접근권과 사용범위를 Source Registry에서 관리한다. | 저장·AI 처리·표시·내보내기·보존 권한을 확인하기 전 수집기가 실행되지 않는다. | Approved |
 | `REQ-SRC-002` | 허가 기사와 TAAS·NHTSA·유럽 공식자료를 MVP 자료로 사용한다. | 뉴스는 계약 범위만 사용하고 공식자료는 역할·버전·제약을 보존한다. | Approved |
+| `REQ-SRC-003` | 자동 탐색은 Source Registry에서 활성화되고 권리·기술 gate를 통과한 모든 자료원을 실행한다. | 각 자료원에 `enabled`, AI 처리·표시·내보내기·보존 권리, adapter 가용성과 제외 사유를 기록한다. 매 실행의 계획·포함·제외·실패 자료원과 사유, 범위, 정책, raw·정규화·정규화 제외·응답 중복·정책 관련·정책 제외·신규·라이브러리 중복 건수를 `DiscoveryRun` manifest에 보존하고 결과에 표시한다. 현재 live registry는 NHTSA Complaint·Recall 두 자료원만 포함한다. | Implemented |
 | `REQ-EVD-001` | 자료원별 공통 데이터 계약과 증거 역할을 정의한다. | source URL, snapshot, version, unit of analysis, 권리와 제한이 필수로 기록된다. | Approved |
 | `REQ-EVD-002` | Source·Claim·Candidate·Approved를 분리한다. | 주장이나 후보가 검토 없이 승인 사실 그래프에 들어가지 않는다. | Approved |
 | `REQ-EVD-003` | 제어 입력과 관찰된 차량 반응을 분리한다. | 브레이크 요구가 있어도 실제 속도가 감소하지 않으면 `Decelerate`로 단정하지 않는다. | Approved |
-| `REQ-EVD-004` | 허용된 공개 공식자료를 검색해 출처가 보존된 인스턴스 매핑 후보를 제안한다. | 검색 결과마다 안정적인 자료 키, 기관·관할, 레코드 ID·URL, 검색시각, E/O 수준, 요약, 추천 클래스와 추천 이유를 표시한다. 신고 응답의 VIN 필드는 후보로 추출하거나 지속 저장·표시·내보내지 않고 요약의 VIN·이메일·미국 전화번호 패턴을 마스킹하며 자동 위험평가를 수행하지 않는다. | Implemented |
-| `REQ-EVD-005` | 사용자가 공개자료 검색조건을 입력하지 않아도 자동 탐색 에이전트가 허용된 공식자료를 찾아 추천한다. | 플랜트 모델 차량 탐색 프로필로 allowlist 질의 계획을 만들고 현재 온톨로지 의미 범위를 탐색 초점·프로필 서명에 기록하며, 추천 화면 첫 진입 때 프로필별 한 번 NHTSA Complaint와 Recall을 순차 조회한다. 범위 변경 시 이전 요청·후보를 무효화하고 승인 직전에 서명을 재검사한다. 에이전트 정책·실행 ID·추천 이유를 보존하며 자동 승인하지 않는다. | Implemented |
-| `REQ-EVD-006` | 자동 탐색 결과와 소스 자료의 중복을 제거한다. | 한 실행 안에서 같은 질의를 한 번만 수행하고, 응답은 `sourceKey`와 canonical 공식 상세 URI로 중복 제거한다. 최신 결정이 Approved인 활성 자료도 제외하되 서로 다른 공식 레코드 ID는 본문이 유사하다는 이유만으로 합치지 않는다. | Implemented |
+| `REQ-EVD-004` | 허용된 공개자료를 정규화해 출처가 보존된 온톨로지 후보 인스턴스를 제안한다. | 각 `SourceRecord`에는 안정적인 자료 키, 기관·관할, 레코드 ID·공식 URL·query URI, 검색시각, E/O 수준, 요약, 실행·범위·planner·정책·레코드별 일치 용어와 후보 포함 이유를 보존한다. 연결된 후보에는 제안 클래스·매핑 이유·semantic fingerprint·집계 일치 용어·생성 정책과 이유를 보존한다. 신고 응답의 VIN 필드는 후보로 추출하거나 지속 저장·표시·내보내지 않고 요약의 VIN·이메일·미국 전화번호 패턴을 마스킹하며 자동 위험평가를 수행하지 않는다. | Implemented |
+| `REQ-EVD-005` | 사용자가 자료원·검색어를 직접 고르지 않아도 독립된 `EvidenceDiscoveryScope`로 허용된 공개자료를 자동 탐색한다. | 검색 범위는 플랜트 모델과 분리해 저장·검증하고, enabled이며 권리·기술 gate를 통과한 registry 자료원을 모두 실행한다. 현재 NHTSA 차종 API용 연식·제조사·모델은 SourceRecord의 query provenance일 뿐 후보의 고유 차량 속성이나 `PlantModelTargetProfile`이 아니다. 범위 변경 시 진행 중 요청과 반복 실행 서명만 무효화하고 기존 SourceRecord·후보 라이브러리는 보존하며, 정책·실행 ID·범위 서명·query URI를 각 근거에 남긴다. | Implemented |
+| `REQ-EVD-006` | 자동 탐색 결과와 소스 자료의 중복을 제거한다. | 한 실행 안에서 같은 질의를 한 번만 수행하고, 응답은 `sourceKey`와 canonical 공식 상세 URI로 중복 제거한다. 활성 승인 인스턴스와 같은 fingerprint의 결과는 새 후보로 만들지 않고 승인 인스턴스와 일치한 SourceRecord로 보존하며, 서로 다른 공식 레코드 ID는 본문이 유사하다는 이유만으로 합치지 않는다. | Implemented |
+| `REQ-EVD-007` | 정규화된 자료에서 후보 온톨로지 인스턴스를 자동 생성하되 승인 사실로 승격하지 않는다. | 구동·제동 정책에 관련된 Complaint는 `SituationCandidate`, Recall은 `DefectMechanismCandidate`로 자동 생성하고 출처·탐색 실행·제안 클래스·생성 정책을 연결한다. 사용자 승인 전에는 OpenXOntology 클래스의 승인된 `rdf:type`, `ApprovedOperationalSituation` 또는 `ApprovedOntologyInstance`를 생성하지 않는다. | Implemented |
+| `REQ-EVD-008` | 중복 소스와 동일 후보 인스턴스를 결정적 키로 제외한다. | 자료는 registry ID+native ID와 canonical URI로 중복 제거한다. 후보는 versioned 정규화 frame과 제안 클래스의 결정적 fingerprint로 중복 제거하며, exact semantic pattern이 같으면 공식 ID가 다른 SourceRecord를 하나의 후보에 근거로 집약한다. 불완전 frame은 source-bound로 유지하고 유사 문장만으로 공식 레코드나 사건을 병합하지 않는다. | Implemented |
 | `REQ-ONT-001` | 별도 Application Ontology v0.1을 정의한다. | OpenXOntology 원본을 수정하지 않고 Source, Claim, Situation, Review, Model Bridge를 확장한다. | Approved |
 | `REQ-LVL-001` | 모든 항목에 E/O/P 수준 기준을 적용한다. | 자료 이용 수준, 의미 표현 수준, 모델 능력을 독립적으로 표시하고 승격 규칙을 검증한다. | Approved |
 | `REQ-VIS-001` | 현재 온톨로지의 클래스와 상속 관계를 시각적으로 탐색한다. | 클래스 검색, 상·하위 상속 관계 탐색, 상세 설명, 범위 필터가 가능하고 현재 TTL에서 재생성된다. | Implemented |
 | `REQ-VIS-002` | 출처·상황·모델·영향 가시화를 단계적으로 제공한다. | 출처 계보, 상황 시간선, 모델 브리지, 수준 매트릭스, 영향·diff 뷰가 추적 경로를 보인다. | Approved |
 | `REQ-VIS-003` | 관계 그래프를 동적으로 확대·축소하고 이동할 수 있어야 한다. | 포인터 기준 휠 확대·축소, 빈 공간 드래그 이동, 배율 제한, 전체 보기와 선택 중심 조작을 제공한다. | Implemented |
 | `REQ-VIS-004` | 원본 온톨로지와 플랜트 모델 초안의 인스턴스 및 관계를 구분하여 가시화한다. | 명명 인스턴스·타입·객체 관계를 추출하고, 원본이 없으면 빈 상태를 표시하며, 구성 UI에서 만든 초안 요소·클래스 바인딩·요소 관계를 즉시 별도 표기로 보여 준다. 인스턴스 그래프도 선택·확대·축소·이동할 수 있다. | Implemented |
+| `REQ-VIS-005` | 출처에서 후보·승인 인스턴스와 플랜트 모델까지의 계보를 상태별로 가시화한다. | `SourceRecord → SituationCandidate/DefectMechanismCandidate → ApprovedOperationalSituation/ApprovedOntologyInstance → PlantModelElement`를 서로 다른 노드·관계로 표시하고 후보 자동 생성과 승인 승격을 혼동하지 않는다. | Implemented |
 | `REQ-MDL-001` | 대상 플랜트 모델 또는 mock 모델과 안정적인 요소 ID를 선정한다. | 모델 revision과 구동·제동·차체·노면 요소를 고유하게 참조한다. 세부 모델은 TBD이다. | Approved |
 | `REQ-MDL-002` | 승인 상황을 모델 요구·Gap·변경 요청·검증으로 연결한다. | 상황에서 모델 변경 필요성과 검증 결과까지 양방향 추적할 수 있다. | Approved |
 | `REQ-MDL-003` | OpenXOntology 의미 클래스에 바인딩된 플랜트 모델 초안을 구성한다. | Draft 자산, 안정적 요소 ID, 클래스 바인딩, 요소별 P-Level, 모델 경로·인터페이스와 타입 관계를 작성·편집·삭제하고 무결성을 검증하여 JSON으로 가져오거나 내보낸다. 원본 TTL·실제 모델·release는 변경하지 않는다. | Implemented |
-| `REQ-MDL-004` | 플랜트 모델 자산에 공개자료 자동 탐색용 차량 범위를 정의한다. | 미국 관할, 차량 연식·제조사·모델을 하나의 discovery profile로 저장·검증·JSON 교환하며, 일반 모델 초안과 자동 탐색 계획이 같은 범위를 참조한다. | Implemented |
+| `REQ-MDL-004` | 플랜트 모델 차량 범위와 공개자료 검색 범위를 분리한다. | 기존 discovery profile 결합을 폐기하고 검색 조건은 `EvidenceDiscoveryScope`, 모델 대상은 `PlantModelTargetProfile`에서 독립적으로 관리한다. `REQ-EVD-005`, `REQ-MDL-005`로 대체되며 두 범위 사이에는 자동 동기화나 암묵적 제약이 없다. | Superseded |
+| `REQ-MDL-005` | 플랜트 모델의 대상 차량 구성과 승인 인스턴스 바인딩을 독립적으로 관리한다. | `PlantModelAsset`에 모델 revision을, 독립 `PlantModelTargetProfile`에 차량 구성·파워트레인·제동 시스템을 저장하고, 승인된 온톨로지 인스턴스만 명시적 model-element binding으로 연결한다. 대상 프로필은 검색 계획·후보 생성에 영향을 주지 않는다. | Implemented |
 | `REQ-REV-001` | 승인과 모델 변경에는 사람의 명시적 결정이 필요하다. | 자동화는 후보만 제안하고 ReviewDecision만 승인 상태를 변경한다. | Approved |
-| `REQ-REV-002` | 공개자료 추천은 사용자의 명시적 승인 뒤에만 매핑 아티팩트로 추가한다. | 검색이나 추천만으로 매핑을 만들지 않는다. 승인·취소·재승인은 삭제하지 않는 ReviewDecision 사슬과 고유 매핑 revision으로 보존하고 최신 Approved 상태의 자료 키 또는 canonical 상세 URI를 다음 추천에서 제외한다. 승인 매핑의 클래스 연결은 `mapsToClass`이며 자료 내용을 사실, `rdf:type` 도메인 개체 또는 승인 운용상황으로 확정하지 않는다. | Implemented |
+| `REQ-REV-002` | 자동 생성된 후보는 사용자의 명시적 승인 뒤에만 승인 온톨로지 인스턴스로 승격한다. | 검색은 Candidate graph에 `SituationCandidate`/`DefectMechanismCandidate`를 자동 저장할 수 있으나 승인된 `rdf:type`을 만들지 않는다. 승인·취소·재승인은 삭제하지 않는 `ReviewDecision` 사슬과 불변 승인 revision으로 보존하고 `proposedType` 후보 관계와 승인 사실 관계를 구분한다. | Implemented |
 | `REQ-VAL-001` | 출처·승인·단위·E/O/P 전이를 SHACL v0.1로 검증한다. | 출처 없는 Claim, 검토 없는 승인, 잘못된 통계 승격과 단위 누락을 탐지한다. | Approved |
 | `REQ-VAL-002` | 구동·제동 골든셋을 구성한다. | 정상·상충·결측·중복·기각 사례와 기대 매핑·검토 결과를 포함한다. 표본 크기는 TBD이다. | Approved |
 | `REQ-VAL-003` | 자동 위험평가는 MVP에서 제외한다. | 위험점수·ASIL·책임·원인 확정이 자동 산출되지 않는다. | Approved |

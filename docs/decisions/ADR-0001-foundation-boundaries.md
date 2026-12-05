@@ -3,7 +3,8 @@
 - 상태: Accepted
 - 결정일: 2026-12-06
 - 관련 요구사항: `REQ-ONT-001`, `REQ-EVD-002`, `REQ-EVD-003`,
-  `REQ-MDL-002`, `REQ-REV-001`, `REQ-VAL-003`
+  `REQ-EVD-007`, `REQ-EVD-008`, `REQ-MDL-002`, `REQ-MDL-005`,
+  `REQ-REV-001`, `REQ-VAL-003`
 
 ## 배경
 
@@ -22,6 +23,15 @@
 6. 기사나 통계로 플랜트 파라미터를 직접 갱신하지 않는다.
 7. 자동화는 후보만 생성하고 승인·모델 변경·release에는 사람 결정을 요구한다.
 8. 자동 위험평가는 MVP에서 제외한다.
+9. `EvidenceDiscoveryScope`와 `PlantModelTargetProfile`을 독립 객체로 유지하며
+   어느 쪽도 다른 쪽을 암묵적으로 변경하거나 제한하지 않는다.
+10. 자동 후보는 승인 전 제안 관계 `proposedType`을 사용하고 사람 승인 뒤에만
+    OpenXOntology 클래스의 승인된 `rdf:type`을 생성한다.
+11. 자료원 실행은 Source Registry의 enabled·권리·기술 gate로 결정하고
+    포함·제외·실패 사유와 실행 범위·정책·처리 건수를 `DiscoveryRun` 감사
+    계보에 보존한다.
+12. 동일 후보는 결정적 candidate key로 제외하고 exact semantic fingerprint가
+    같은 패턴만 근거를 집약한다. 문장 유사도만으로 사건을 병합하지 않는다.
 
 ## 결과
 

@@ -231,9 +231,12 @@ class VisualizeOntologyTests(unittest.TestCase):
             "instance-zoom-out",
             "instance-zoom-in",
             "asset-id",
-            "asset-vehicle-year",
-            "asset-vehicle-make",
-            "asset-vehicle-model",
+            "evidence-vehicle-year",
+            "evidence-vehicle-make",
+            "evidence-vehicle-model",
+            "plant-target-year",
+            "plant-target-make",
+            "plant-target-model",
             "element-id",
             "element-semantic-class",
             "element-p-level",
@@ -264,26 +267,47 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function validateDraft()", rendered)
         self.assertIn(r"if (/\s/.test(element.id))", rendered)
         self.assertIn("function clippedEndpoints(source, target)", rendered)
-        self.assertIn('value="approved">사용자 승인 매핑', rendered)
+        self.assertIn('value="approved">사용자 승인 인스턴스', rendered)
         self.assertIn("https://api.nhtsa.gov/complaints/complaintsByVehicle", rendered)
         self.assertIn("https://api.nhtsa.gov/recalls/recallsByVehicle", rendered)
         self.assertIn("new AbortController()", rendered)
-        self.assertIn("function discoveryProfileFromDraft", rendered)
+        self.assertIn('schemaVersion: "0.4.0"', rendered)
+        self.assertIn("const PUBLIC_SOURCE_REGISTRY", rendered)
+        self.assertIn("const ALLOWED_USAGE_RIGHTS", rendered)
+        self.assertIn("function sourceRightsGatePassed", rendered)
+        self.assertIn("const INSTANCE_LIBRARY_STORAGE_KEY", rendered)
+        self.assertIn("function blankEvidenceDiscoveryScope", rendered)
+        self.assertIn("function normalizeEvidenceDiscoveryScope", rendered)
+        self.assertIn("function evidenceScopeSignature", rendered)
+        self.assertIn("function eligibleDiscoveryAdapters", rendered)
         self.assertIn("function buildAutonomousDiscoveryPlan", rendered)
         self.assertIn("function dedupeDiscoveryRecords", rendered)
+        self.assertIn("function inferCandidateFrame", rendered)
+        self.assertIn("function semanticFingerprint", rendered)
+        self.assertIn("function stableFingerprintToken", rendered)
+        self.assertIn("function mergeDiscoveredInstances", rendered)
+        self.assertIn("tasksByRegistryId.get(record.registrySourceId)", rendered)
+        self.assertIn("function isValidDiscoveryRun", rendered)
+        self.assertIn("discoveryRuns: instanceLibrary.discoveryRuns", rendered)
+        self.assertIn("incomingRuns.some(run => !isValidDiscoveryRun(run))", rendered)
+        self.assertIn("function refreshPendingCandidates", rendered)
         self.assertIn("function invalidateAutonomousDiscovery", rendered)
         self.assertIn("function startAutonomousDiscovery", rendered)
         self.assertIn("maybeStartAutonomousDiscovery();", rendered)
+        self.assertGreaterEqual(
+            rendered.count("if (requestSequence !== discoverySequence) return false;"),
+            2,
+        )
         self.assertIn('kind: "DeterministicOntologyAwarePlanner"', rendered)
         self.assertIn("discoveryRunId", rendered)
-        self.assertIn("자동 승인·위험평가는 하지 않습니다", rendered)
+        self.assertIn("사용자가 승인해야만 별도 승인 인스턴스와 `rdf:type`이 생성됩니다", rendered)
         self.assertIn('sourceKey: `nhtsa:${complaint ? "complaint" : "recall"}', rendered)
-        self.assertIn("mapping.sourceKey === candidate.sourceKey || canonicalSourceUri(mapping.sourceUri) === canonicalSourceUri(candidate.sourceUri)", rendered)
-        self.assertIn("candidate.discoveryProfileSignature !== currentSignature", rendered)
+        self.assertIn("sourceKeys.has(source.sourceKey) || sourceUris.has(canonicalUri)", rendered)
+        self.assertIn("instance.id === candidateSnapshot.id && instance.semanticFingerprint === candidateSnapshot.semanticFingerprint", rendered)
         self.assertIn("publicCandidates = [];", rendered)
         self.assertIn("if (!response.ok)", rendered)
         self.assertIn("제어 요구와 관찰 반응의 불일치", rendered)
-        self.assertIn("매핑 승인 및 그래프 추가", rendered)
+        self.assertIn("rdf:type과 결정 이력을 그래프에 추가했습니다", rendered)
         self.assertIn("mappingReason: suggestion.reason", rendered)
         self.assertIn("function redactPublicExcerpt(value)", rendered)
         self.assertIn("isValidApprovedMapping(mapping)", rendered)
@@ -291,10 +315,23 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function validateDecisionChain(decisions, mappings)", rendered)
         self.assertIn("approvalDecisionId", rendered)
         self.assertIn("decisions: reviewDecisions", rendered)
-        self.assertIn('label: "mapsToClass", kind: "mapping"', rendered)
+        self.assertIn('label: "supportsCandidate"', rendered)
+        self.assertIn('label: "supportsApproved"', rendered)
+        self.assertIn('label: "proposedType"', rendered)
+        self.assertIn('label: "rdf:type"', rendered)
+        self.assertIn("SituationCandidate", rendered)
+        self.assertIn("DefectMechanismCandidate", rendered)
+        self.assertIn("plantTargetProfile", rendered)
+        self.assertIn("situationBindings", rendered)
+        self.assertIn("draft.situationBindings.forEach", rendered)
+        self.assertIn("label: binding.relationType", rendered)
         self.assertIn("Number.isFinite(Date.parse(mapping.retrievedAt))", rendered)
-        self.assertNotIn("approved rdf:type", rendered)
         self.assertNotIn("raw?.vin", rendered)
+        self.assertNotIn("discoveryProfile:", rendered)
+        self.assertNotIn("slice(0, maxCandidates)", rendered)
+        self.assertNotIn('id="asset-vehicle-year"', rendered)
+        self.assertNotIn('id="asset-vehicle-make"', rendered)
+        self.assertNotIn('id="asset-vehicle-model"', rendered)
         self.assertNotIn("공개 자료 추천에서 검색하고 승인하세요", rendered)
         for removed_id in (
             "public-search-form",
@@ -307,6 +344,20 @@ class VisualizeOntologyTests(unittest.TestCase):
             "public-search-submit",
         ):
             self.assertNotIn('id="{}"'.format(removed_id), rendered)
+
+        plant_target_handlers = rendered[
+            rendered.index("const plantTargetFields =") : rendered.index(
+                "const evidenceScopeFields ="
+            )
+        ]
+        evidence_scope_handlers = rendered[
+            rendered.index("const evidenceScopeFields =") : rendered.index(
+                'document.getElementById("asset-form")'
+            )
+        ]
+        self.assertNotIn("invalidateAutonomousDiscovery", plant_target_handlers)
+        self.assertNotIn("maybeStartAutonomousDiscovery", plant_target_handlers)
+        self.assertIn("invalidateAutonomousDiscovery", evidence_scope_handlers)
 
     def test_current_openxontology_graph_counts(self):
         dataset = extract_dataset(load_graph(DEFAULT_ONTOLOGY))

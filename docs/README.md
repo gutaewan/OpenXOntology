@@ -6,12 +6,12 @@
 
 ## 기준선
 
-- 명세 버전: `0.3.0`
+- 명세 버전: `0.4.0`
 - 기준일: 2026-12-06
 - 기준 OpenXOntology: `1.0.0`
 - 기준 TTL SHA-256: `962a64623e785ad3050ab1c7106e8589127aa9de5cc456b27ab59bd4e1a019b6`
 - 기준 TTL 확인일: 2026-12-06
-- 상태: 플랜트 모델 범위 기반 공개자료 자동 탐색·중복 제외·사용자 승인 매핑과 결정 이력을 반영한 기준선
+- 상태: 독립 검색 범위·registry 전체 자동 탐색·후보 인스턴스 자동 생성·중복 제외·승인 인스턴스와 플랜트 모델 바인딩을 반영한 기준선
 - MVP 초점: 구동·제동, 한국·미국·유럽
 - 최종 목적: 승인 운용상황을 플랜트 모델의 요구사항, Gap, 변경 요청 및
   검증으로 연결
@@ -24,7 +24,7 @@
 | [MVP 논리 아키텍처](application/mvp-architecture.md) | 앱 모듈, 처리 흐름, 역할과 비목표 |
 | [온톨로지·수준·모델 브리지](ontology/architecture-and-levels.md) | Base/Application/Plant 계층과 E/O/P 수준 |
 | [자료원·증거 정책](sources/source-and-evidence-policy.md) | 자료별 역할, 이용권, 승격 금지 규칙 |
-| [온톨로지·플랜트 모델 워크벤치 명세](visualization/ontology-visualization.md) | 구조·AI 공개자료 자동 추천·인스턴스·모델 구성 기능과 단계적 확장 기준 |
+| [온톨로지·플랜트 모델 워크벤치 명세](visualization/ontology-visualization.md) | 구조·AI 공개자료 자동 탐색·후보/승인 인스턴스·모델 구성 기능과 단계적 확장 기준 |
 | [ADR-0001](decisions/ADR-0001-foundation-boundaries.md) | 핵심 경계와 설계 결정 |
 | [변경 이력](changelog.md) | 명세 revision의 변경 내역 |
 

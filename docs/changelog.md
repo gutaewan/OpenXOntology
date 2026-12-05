@@ -1,5 +1,38 @@
 # 명세 변경 이력
 
+## 0.4.0 — 2026-12-06
+
+- `REQ-EVD-005`, `REQ-MDL-004`, `REQ-REV-002`를 revision하여 공개자료 검색
+  범위와 플랜트 모델 대상 차량 구성을 분리하고 후보 자동 생성과 승인 승격의
+  경계를 명확히 함
+- `EvidenceDiscoveryScope`를 플랜트 모델과 독립된 검색 설정으로, 모델의 차량
+  정보는 독립 `PlantModelTargetProfile`로 정의하며 어느 쪽도 다른 쪽을 자동
+  변경하지 않도록 함
+- 탐색 정책을 `OntologyInstanceDiscovery-v2`로 올리고 scope 변경 시 진행 중
+  요청만 중단하며 기존 SourceRecord·후보 라이브러리는 보존·누적하도록 변경
+- `REQ-SRC-003`을 추가해 Source Registry에서 enabled이며 권리·기술 gate를
+  통과한 모든 자료원을 자동 실행하고 포함·제외 사유를 표시하도록 함. 현재
+  live registry는 NHTSA Complaint·Recall 두 자료원만 포함. AI 처리·표시·
+  메타데이터 내보내기·보존 네 권리가 모두 허용된 entry만 실행
+- Complete·Partial·Failed 탐색의 범위·정책·계획·성공·제외·실패 자료원과
+  raw·정규화·정규화 제외·응답 중복·정책 관련·정책 제외·신규·라이브러리 중복·
+  승인제외 건수를 `DiscoveryRun` manifest로 보존하고
+  SourceRecord·후보·승인 이력과 함께 JSON 교환하도록 함
+- `REQ-EVD-007`, `REQ-SIT-003`을 추가해 Complaint에서 `SituationCandidate`,
+  Recall에서 `DefectMechanismCandidate`를 플랜트 모델과 독립적으로 자동 생성.
+  구동·제동 정책 용어와 일치한 관련 레코드만 SourceRecord·후보로 보존
+- 후보는 승인 전 `proposedType`만 가지며 사람 승인 뒤에만 OpenXOntology
+  클래스의 승인된 `rdf:type`, `ApprovedOperationalSituation` 또는
+  `ApprovedOntologyInstance`로 승격
+- `REQ-EVD-008`, `REQ-SIT-004`를 추가해 source key·canonical URI·결정적 후보
+  fingerprint 중복을 제거하고 exact semantic fingerprint가 같은 패턴은 새
+  노드 대신 근거를 집약. 서로 다른 공식 ID는 별도 SourceRecord로 보존하며
+  유사 문장만으로 개별 사건을 자동 병합하지 않음
+- `REQ-VIS-005`를 추가해 SourceRecord→후보→승인 인스턴스→PlantModelElement
+  계보를 상태별로 가시화
+- `REQ-MDL-005`를 추가해 모델 대상 차량 구성과 승인 인스턴스–모델 요소
+  바인딩을 관리하고 검색 범위가 플랜트 모델을 암묵적으로 고정하지 않도록 함
+
 ## 0.3.0 — 2026-12-06
 
 - `REQ-EVD-005`를 추가해 사용자가 자료원·검색어·결과 수를 입력하는 검색 UI를

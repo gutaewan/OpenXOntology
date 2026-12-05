@@ -9,9 +9,9 @@
 | 현재 화면 | 책임 |
 |---|---|
 | 온톨로지 구조 | 클래스 검색, 직접 상속·다중상속, 정의와 IRI 탐색 |
-| 인스턴스 관계 | 원본 명명 인스턴스·타입·객체 관계, 승인 매핑 아티팩트와 플랜트 모델 초안을 구분해 가시화 |
-| AI 자료 추천 | 플랜트 모델 범위에서 NHTSA 공식자료 자동 탐색, 출처·추천 이유 검토, 중복 제외와 사용자 승인 |
-| 플랜트 모델 구성 | Draft 자산·차량 discovery profile·요소·클래스 바인딩·P-Level·요소 관계 작성 및 JSON 교환 |
+| 인스턴스 관계 | 원본 인스턴스, SourceRecord, 자동 후보, 승인 온톨로지 인스턴스와 플랜트 모델 초안·바인딩을 구분해 가시화 |
+| AI 자료 추천 | 독립 `EvidenceDiscoveryScope`에서 registry gate를 통과한 자료원 자동 탐색, 후보 인스턴스 생성·중복 제외와 사용자 승인 |
+| 플랜트 모델 구성 | Draft 자산·독립 `PlantModelTargetProfile`·요소·클래스·P-Level·요소 관계·승인 인스턴스 바인딩 작성 및 JSON 교환 |
 
 현재 기준본에는 URI 클래스 346개(Core 71, Domain 274, 기타 1), 이름이 있는
 `rdfs:subClassOf` 관계 465개와 blank-node restriction 24개가 있습니다. 명명된
@@ -29,26 +29,29 @@
 - `owl:NamedIndividual` 또는 알려진 클래스의 URI 인스턴스와 인스턴스 간
   object-property 관계 추출
 - 원본에 인스턴스가 없을 때 이를 명시하고 플랜트 모델 초안 작성 경로 제공
-- 모델 자산·요소·의미 클래스·P-Level·경로·인터페이스·요소 관계 구성
-- 원본과 초안 인스턴스, 클래스 바인딩과 초안 관계를 별도 표기로 표시
-- 플랜트 모델 차량 범위와 현재 의미 클래스로 NHTSA Complaint·Recall 질의를
-  자동 계획하고 순차 실행
-- 추천 탭 첫 진입 때 프로필별 한 번 자동 탐색하고 같은 프로필의 반복 호출 방지
-- 자료 키·출처 URL·E/O 수준·요약·추천 클래스·추천 이유가 있는 후보 표시
-- 탐색 실행 ID·planner 정책·프로필 서명·자동 자료 선택 이유 표시
-- 중복 질의·`sourceKey`·canonical 상세 URI·활성 승인 자료 단계별 제외
-- 승인 전 후보와 사용자 승인 매핑 아티팩트를 분리하고 활성 승인 자료를 재추천하지 않음
-- 승인 결정·매핑 revision JSON 가져오기·내보내기와 활성 `sourceKey`·canonical URI 중복 방지
+- 모델 자산·독립 대상 차량 프로필·요소·의미 클래스·P-Level·경로·인터페이스·
+  요소 관계와 승인 인스턴스–요소 바인딩 구성
+- 원본, SourceRecord, 후보, 승인 인스턴스와 플랜트 모델 초안을 별도 표기로 표시
+- 플랜트 모델과 독립된 검색 범위로 eligible registry entries를 자동 계획·순차 실행
+- 추천 탭 첫 진입 때 scope별 한 번 자동 탐색하고 같은 scope의 반복 호출 방지
+- Complaint→`SituationCandidate`, Recall→`DefectMechanismCandidate` 자동 생성
+- 자료 키·출처 URL·E/O 수준·제안 클래스·후보 fingerprint·추천 이유 표시
+- 탐색 실행 ID·planner 정책·scope 서명·자료원 포함/제외 사유 표시
+- 중복 query·`sourceKey`·canonical URI·candidate key를 제외하고 exact semantic
+  fingerprint가 같은 패턴은 근거를 집약
+- 후보 `proposedType`과 사용자 승인 뒤 생성된 `rdf:type` 승인 인스턴스를 분리
+- 후보·승인 revision·결정 이력 JSON 가져오기·내보내기와 fingerprint 중복 방지
 - 중복 ID·클래스·P-Level·관계 끝점·자기·중복 관계 검사와 JSON 교환
 - 원본 TTL이 변경되면 동일 명령으로 재생성
 
 클래스·상속 탐색 범위로 `REQ-VIS-001`을, 동적 이동·확대·축소로
 `REQ-VIS-003`을, 원본·초안 인스턴스 관계로 `REQ-VIS-004`를, 플랜트 모델
-초안 구성으로 `REQ-MDL-003`을 구현합니다. 차량 discovery profile로
-`REQ-MDL-004`를, 공개자료 추천·중복 제외·승인으로 `REQ-EVD-004`~
-`REQ-EVD-006`, `REQ-REV-002`를 구현합니다. 출처에서 승인
-운용상황·모델 Gap까지의 전체 계보와 영향은 아직 `REQ-VIS-002`의 다음
-단계입니다.
+초안 구성으로 `REQ-MDL-003`, 검색·모델 범위 분리와 바인딩으로
+`REQ-MDL-004`~`REQ-MDL-005`를 구현합니다. registry 탐색·후보 자동 생성·중복
+제거·승인으로 `REQ-SRC-003`, `REQ-EVD-004`~`REQ-EVD-008`,
+`REQ-SIT-003`~`REQ-SIT-004`, `REQ-REV-002`를 구현합니다. 출처→후보→승인→
+플랜트 모델 가시화는 `REQ-VIS-005`의 현재 범위이며 ModelGap 이후 전체 영향은
+`REQ-VIS-002`의 다음 단계입니다.
 
 ## 사용법
 
@@ -62,18 +65,29 @@ make visualize
 
 온톨로지 구조·로컬 인스턴스·플랜트 모델 구성은 오프라인에서도 동작합니다.
 `AI 자료 추천`의 NHTSA 자동 탐색만 인터넷 연결과 해당 공식 API의 가용성·CORS
-정책이 필요합니다. 플랜트 모델 구성에서 미국 관할 차량의 연식·제조사·모델을
-모델 범위 메타데이터로 설정합니다. 추천 탭에 처음 들어오면 에이전트가
-Complaint와 Recall allowlist 질의를 생성하고 정책에 고정된 구동·제동 용어와
-결과 정렬을 자동 적용해 순차 조회합니다. 현재 의미 클래스는 탐색 초점과
-프로필 서명에 기록합니다.
-사용자는 검색조건을 입력하지 않으며 필요할 때 `AI 다시 탐색`으로 같은 자동
-계획을 재실행할 수 있습니다.
+정책이 필요합니다. 검색용 연식·제조사·모델은 플랜트 모델과 독립된
+`EvidenceDiscoveryScope`입니다. 추천 탭에 처음 들어오면 에이전트가 registry에서
+enabled이고 권리·기술 gate를 통과한 모든 entry를 선택합니다. 현재 live entry는
+NHTSA Complaint와 Recall 두 개이며 정책 용어와 결과 정렬을 적용해 순차
+조회합니다. 구동·제동 정책 초점과 scope version은 scope 서명에 기록합니다.
+사용자는 자료원·검색어·결과 수를 직접 고르지 않으며, 독립 검색 필터를 설정하고
+필요할 때 `AI 다시 탐색`으로 같은 자동 계획을 재실행할 수 있습니다.
+원시 응답 중 정책 용어가 일치하는 관련 레코드만 SourceRecord와 후보로
+보존하고, raw·정규화·정규화 제외·응답 중복·정책 관련·정책 제외·신규·
+라이브러리 중복·승인제외 건수는 `DiscoveryRun`
+manifest에 남깁니다.
+검색 차량은 SourceRecord의 query provenance로 표시하고 차량 독립 상황 패턴
+후보나 플랜트 모델 대상 차량의 고유 속성으로 표시하지 않습니다.
 
 화면의 `AI`는 `DeterministicOntologyAwarePlanner`가
-`OntologyAwareDiscovery-v1` 정책을 실행한다는 뜻입니다. 현재 생성형 모델이나
+`OntologyInstanceDiscovery-v2` 정책을 실행한다는 뜻입니다. 현재 생성형 모델이나
 웹 전체 검색은 사용하지 않으며, 생성형 planner는 API 키와 Source Registry
 권리 gate를 브라우저 밖 보안 backend에 둔 뒤 확장합니다.
+
+플랜트 모델 구성의 `PlantModelTargetProfile`은 모델 revision의 대상 차량
+구성을 설명하며 검색 scope와 자동으로 동기화되지 않습니다. 자동 생성 후보는
+승인 전 `proposedType`으로 표시하고 사람 승인 뒤에만 선택 클래스의 승인된
+`rdf:type`과 모델 요소 바인딩을 표시합니다.
 
 온톨로지 구조와 인스턴스 관계 그래프에서 마우스 휠 또는 트랙패드 스크롤로
 포인터 위치를 기준으로
@@ -92,11 +106,11 @@ Complaint와 Recall allowlist 질의를 생성하고 정책에 고정된 구동�
 |---|---|---|
 | 전체 맵 | OpenX Core/Domain, Application, Evidence, Situation, Plant Model 범위 | Planned |
 | 클래스 계층 | 상속·다중상속·정의·제약 확인 | Implemented(명명 상속) |
-| 인스턴스 관계 | 원본 인스턴스·승인 매핑 아티팩트·모델 초안과 각 클래스·요소 관계 확인 | Implemented |
-| AI 자료 추천 | 모델 범위에서 공식 자료를 자동 탐색하고 출처가 보존된 매핑 후보를 승인·중복 제외 | Implemented(NHTSA) |
+| 인스턴스 관계 | 원본·SourceRecord·후보·승인 인스턴스·모델 초안과 클래스·요소 관계 확인 | Implemented |
+| AI 자료 추천 | 독립 scope에서 eligible registry 자료원을 탐색하고 후보 인스턴스를 자동 생성·중복 제외·승인 | Implemented(NHTSA 2 entries) |
 | 상황 시간선 | 입력·차량 상태·반응·환경의 전개 | Planned |
-| 출처 계보 | Source에서 승인 상황까지 역추적 | Planned |
-| 모델 브리지 | 상황–현상–모델 요소–Gap–검증 연결 | Partial(모델 요소·클래스) |
+| 출처 계보 | SourceRecord에서 후보·승인 인스턴스까지 역추적 | Implemented(current candidates) |
+| 모델 브리지 | 승인 인스턴스–모델 요소–Gap–검증 연결 | Partial(명시적 요소 binding) |
 | 수준 매트릭스 | 현재 E/O/P 수준과 목표·Gap 비교 | Partial(P-Level 입력) |
 | 영향·diff | revision 변경의 상·하류 영향과 stale 항목 | Planned |
 | 검증 오버레이 | SHACL·단위·출처·권리·ModelBinding 오류 | Planned |
@@ -107,20 +121,28 @@ Complaint와 Recall allowlist 질의를 생성하고 정책에 고정된 구동�
 `rdfs:subClassOf` 관계(하위 → 상위)만 뜻합니다. Core/Domain/Other는 색상과
 텍스트 배지를 함께 사용합니다.
 
-인스턴스 관계 화면에서는 원본 TTL 인스턴스, 사용자 승인 매핑 아티팩트,
-플랜트 모델 초안을 텍스트 배지로 구분합니다. 긴 점선은 원본 인스턴스·초안
-요소에서 의미 클래스로 향하는 타입 바인딩이고, 짧은 점선 `mapsToClass`는
-매핑 아티팩트의 대상 클래스입니다. 실선 라벨은 원본 object property 또는
-명시적으로 작성한 초안 요소 관계입니다. 초안 관계는 ASAM 표준 속성으로
-표시하지 않습니다.
+인스턴스 관계 화면에서는 원본 TTL 인스턴스, SourceRecord, 자동 생성
+`SituationCandidate`/`DefectMechanismCandidate`, 사용자 승인
+`ApprovedOperationalSituation`/`ApprovedOntologyInstance`와 플랜트 모델 초안을
+텍스트 배지로 구분합니다. 짧은 점선(mapping)은 승인 전 `proposedType`과
+후보–승인 revision의 `approvedAs`, 타입 점선은 원본·승인 인스턴스의 `rdf:type`과
+초안 요소의 semantic class 연결입니다. 긴 파선(evidence)은 SourceRecord에서
+후보·승인 인스턴스로 향하는 `supportsCandidate`와 `supportsApproved`이고, 실선은 원본 object property, 초안
+구성·요소 관계와 승인 인스턴스–모델 요소의 `coversSituation`,
+`requiresRepresentationOf`, `supportsMechanism`입니다. 이 MVP Application/Model
+bridge 라벨과 초안 관계는 ASAM 원본 표준 속성으로 간주하지 않습니다.
 
 AI 자료 추천 화면은 `설정 필요`, `AI 탐색 중`, `부분 완료`, `완료`, `오류`,
-`추천 후보`, `사용자 승인` 상태를 텍스트로 표시합니다. 자동 탐색 계획에는 모델
-차량 범위, 선택 자료원, 온톨로지 초점과 정책 version을 표시합니다.
-승인 매핑 아티팩트의 상세 정보에는 공식 자료 ID·URL, E/O 수준, 검색시각,
-탐색 실행·정책·추천 근거, 선택 클래스, 승인 결정 ID, 매핑 이유와 승인시각을
-표시합니다. `승인` 표시는 자료의 사실성,
-인과관계 또는 승인 운용상황을 뜻하지 않습니다.
+`자동 생성 후보`, `사용자 승인` 상태를 텍스트로 표시합니다. 자동 탐색 계획에는
+독립 검색 범위, eligible/제외 자료원과 사유, 온톨로지 초점과 정책 version을
+표시합니다. 후보·승인 상세에는 공식 자료 ID·URL, E/O 수준, 검색시각, 탐색
+실행·정책, SourceRecord별 일치 용어·후보 포함 이유, candidate key·semantic
+fingerprint, 제안/승인 클래스, 결정 ID와
+승인시각을 표시합니다. 실행 manifest에는 상태·시각, 범위 snapshot·서명,
+계획·성공·제외·실패 자료원과 사유, raw·정규화·정규화 제외·응답 중복·정책
+관련·정책 제외·신규·라이브러리 중복·승인제외 건수를
+보존하고 JSON 교환에 포함합니다. 후보 자동 생성과 `승인` 표시는 자료의
+사실성·인과·결함을 자동 확정했다는 뜻이 아닙니다.
 
 확장 뷰에서는 다음 표기를 사용합니다.
 
@@ -160,7 +182,7 @@ E/O/P 수준
 - 확대·축소 배율을 제한하고 전체 보기와 선택 중심으로 복구할 수 있다.
 - 외부 CDN이나 서버 없이 생성된 HTML을 열 수 있다.
 
-## 인스턴스·구성 단계 완료 조건 (`REQ-VIS-004`, `REQ-MDL-003`, `REQ-MDL-004`)
+## 인스턴스·구성 단계 완료 조건 (`REQ-VIS-004`~`REQ-VIS-005`, `REQ-MDL-003`~`REQ-MDL-005`)
 
 - 명명 인스턴스는 URI `owl:NamedIndividual` 또는 알려진 OWL 클래스의 URI
   subject로 제한하고, blank node·SWRL variable·클래스·속성을 오인하지 않는다.
@@ -170,40 +192,59 @@ E/O/P 수준
   않는다.
 - 플랜트 모델 초안 요소는 안정적 ID, OpenXOntology 클래스와 요소별 P-Level을
   가지며 작성 즉시 인스턴스 관계 화면에 나타난다.
-- 원본·초안·클래스 참조와 관계 의미를 색상 외 텍스트·선 모양으로도 구분한다.
+- 원본·SourceRecord·후보·승인·초안·클래스 참조와 관계 의미를 색상 외 텍스트·
+  선 모양으로도 구분한다.
+- `supportsCandidate`·`supportsApproved`·`proposedType`·`approvedAs`·`rdf:type`과
+  `coversSituation`·`requiresRepresentationOf`·`supportsMechanism`을 실제 edge
+  라벨로 표시한다.
 - 잘못된 ID·클래스·P-Level·관계 끝점을 검출하고 검증된 JSON 초안을 교환한다.
-- discovery profile은 미국 관할과 차량 연식·제조사·모델을 저장하고, 일부만
-  입력되거나 연식이 1949~2100 범위를 벗어나면 탐색 전에 검출한다.
+- `PlantModelTargetProfile`은 검색 scope와 독립적으로 저장·검증·JSON 교환하고
+  검색 계획이나 후보 중복 판정에 영향을 주지 않는다.
+- 승인된 온톨로지 인스턴스만 명시적 근거와 함께 PlantModelElement에 연결한다.
+- SourceRecord→후보→승인 인스턴스→모델 요소 계보를 그래프에서 추적할 수 있다.
 - 원본 TTL, 실제 플랜트 모델 파일, 파라미터와 release를 자동 변경하지 않는다.
 
-## 공개자료 자동 추천 단계 완료 조건 (`REQ-EVD-004`~`REQ-EVD-006`, `REQ-REV-002`)
+## 공개자료 자동 탐색·후보 생성 단계 완료 조건 (`REQ-SRC-003`, `REQ-EVD-004`~`REQ-EVD-008`, `REQ-SIT-003`~`REQ-SIT-004`, `REQ-REV-002`)
 
-- 사용자 검색폼 없이 플랜트 모델 discovery profile로 allowlist 질의 계획을
-  자동 생성하고 온톨로지 의미 범위를 탐색 초점·프로필 서명에 기록한다.
-- 추천 탭 첫 진입 때 프로필 서명마다 한 번 NHTSA Complaint와 Recall을 순차
-  조회하고, 명시적 재탐색 전에는 같은 범위를 반복 호출하지 않는다.
+- 사용자 자료원·검색어 입력 없이 독립 `EvidenceDiscoveryScope`로 질의 계획을
+  만들고 구동·제동 정책 초점·scope version을 scope 서명에 기록한다.
+- Source Registry에서 enabled이고 권리·기술 gate를 통과한 모든 entry를 실행하고
+  포함·제외 자료원과 사유를 표시한다. 현재 live entry는 NHTSA 두 개이다.
+- 추천 탭 첫 진입 때 scope 서명마다 한 번 Complaint와 Recall을 순차 조회하고,
+  명시적 재탐색 전에는 같은 범위를 반복 호출하지 않는다.
 - Complaint는 E1, Recall은 E4로 표시하고 서로 다른 증거 역할을 유지한다.
-- 후보마다 안정적인 `sourceKey`, 공식 레코드 ID·URL, 검색시각, 공개 요약,
-  추천 클래스와 추천 이유, 탐색 실행·정책·프로필 서명을 확인할 수 있다.
+- 각 SourceRecord에 안정적인 `sourceKey`, 공식 레코드 ID·URL, 검색시각, 공개
+  요약과 탐색 실행을 보존한다.
+- 구동·제동 정책 용어가 일치한 Complaint는 `SituationCandidate`, Recall은
+  `DefectMechanismCandidate`로 자동 생성하며 candidate key·semantic fingerprint·
+  제안 클래스와 이유를 표시한다. 비관련 원시 레코드는 SourceRecord나 후보로
+  저장하지 않고 정규화 제외·응답 중복·정책 제외 건수로 구분해 감사한다.
+- `SituationCandidate` fingerprint는 차량 독립 `OperationalSituationPattern`
+  동일성만 나타내며 개별 사고 occurrence 동일성으로 표시하지 않는다.
 - 신고 응답의 VIN 필드는 후보로 추출하거나 지속 저장·표시·내보내지 않고,
   공개 요약의 VIN 형식·이메일·미국 전화번호 패턴을 마스킹한다. 그 밖의
   개인정보 형식은 승인 전에 검토한다.
 - 제동 요구·제동 실패만으로 실제 `Decelerate`를 추천하지 않고, 추천 클래스는
   사용자가 승인 전에 수정할 수 있다.
-- 검색·추천만으로 아티팩트가 추가되지 않으며 명시적 승인 뒤에만 그래프에
-  `ApprovedMapping`으로 나타난다. 클래스 연결은 `mapsToClass`로 표시하며
-  도메인 개체의 `rdf:type` 주장과 구분한다.
-- 같은 query URI, API 응답의 `sourceKey`, canonical 공식 상세 URI와 활성 승인
-  키·URI를 중복 제거한다. 서로 다른 공식 ID는 유사한 본문만으로 합치지 않는다.
-  같은 키의 과거 revision은 결정 ID별로 보존하되 활성 매핑은 최대 하나이다.
-- 차량 또는 온톨로지 의미 범위가 바뀌면 진행 중 요청과 기존 후보를 무효화하고,
-  승인 직전에 후보 프로필 서명이 현재 범위와 같은지 다시 검사한다.
+- 자동 후보는 Candidate graph에 즉시 나타나되 `proposedType` 제안 관계만 가진다.
+  명시적 승인 뒤에만 별도 승인 인스턴스와 선택 클래스의 승인된 `rdf:type`을
+  만든다.
+- 같은 query URI, `sourceKey`, canonical URI와 candidate key를 중복 제거한다.
+  exact semantic fingerprint가 같은 패턴은 서로 다른 공식 ID의 SourceRecord도
+  근거로 집약하되 각 SourceRecord는 보존하며, 유사 본문만으로 개별 사건을
+  자동 병합하지 않는다.
+- 검색 scope가 바뀌면 진행 중 요청과 같은-scope 반복 실행 서명만 무효화한다.
+  기존 SourceRecord·후보 라이브러리는 보존하고 새 범위의 중복 없는 근거와
+  후보를 누적하며, 승인 시 후보 ID·semantic fingerprint와 활성 승인 중복을
+  다시 검사한다.
 - 한 자료원이 실패하면 성공 자료의 후보는 유지하고 부분 실패를 표시한다.
+  Complete·Partial·Failed 실행 모두 `DiscoveryRun` manifest로 저장하며 실행–
+  SourceRecord–후보 연결과 scope 서명을 가져오기 전에 검증한다.
 - 현재 로컬 결정정책은 생성형 AI나 웹 전체 검색으로 오인되지 않도록 표시한다.
-- 승인·취소·재승인은 append-only `ReviewDecision` 사슬과 고유 매핑 revision으로
+- 승인·취소·재승인은 append-only `ReviewDecision` 사슬과 고유 승인 revision으로
   보존하고, 최신 결정에서 활성 그래프 투영을 계산한다.
-- 승인 결정은 매핑 후보에만 적용되며 자료를 사실·원인·승인 운용상황으로
-  자동 승격하거나 위험점수를 만들지 않는다.
+- 승인 전 후보는 자료를 사실·원인·결함으로 확정하지 않으며 자동 위험점수를
+  만들지 않는다.
 
 ## 확장 단계 완료 조건 (`REQ-VIS-002`)
 

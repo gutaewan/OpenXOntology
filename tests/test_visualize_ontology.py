@@ -21,6 +21,7 @@ TEST_ONTOLOGY = """
 @prefix core: <http://ontology.asam.net/ontologies/Core#> .
 @prefix domain: <http://ontology.asam.net/ontologies/Domain#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
 core:testProperty a owl:ObjectProperty .
@@ -35,6 +36,11 @@ domain:Car rdfs:subClassOf [
     owl:someValuesFrom domain:Vehicle
 ] .
 domain:Truck a owl:Class ; rdfs:subClassOf domain:Vehicle .
+# A schema resource typed as a known class is not an ABox instance in this extractor.
+domain:Car rdf:type domain:Vehicle .
+domain:car01 a owl:NamedIndividual, domain:Car ; rdfs:label "Ego car" ;
+    core:testProperty domain:truck01 .
+domain:truck01 a domain:Truck ; rdfs:label "Lead truck" .
 """
 
 
@@ -49,6 +55,8 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertEqual(self.dataset["stats"]["anonymousRestrictions"], 1)
         self.assertEqual(self.dataset["stats"]["objectProperties"], 1)
         self.assertEqual(self.dataset["stats"]["datatypeProperties"], 0)
+        self.assertEqual(self.dataset["stats"]["namedInstances"], 2)
+        self.assertEqual(self.dataset["stats"]["instanceRelations"], 1)
         self.assertEqual(self.dataset["stats"]["layers"], {"Core": 1, "Domain": 4, "Other": 0})
 
         nodes = {node["label"]: node for node in self.dataset["nodes"]}
@@ -60,6 +68,25 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertEqual(
             nodes["Car"]["parents"],
             ["http://ontology.asam.net/ontologies/Domain#Vehicle"],
+        )
+
+        instances = {instance["label"]: instance for instance in self.dataset["instances"]}
+        self.assertEqual(set(instances), {"Ego car", "Lead truck"})
+        self.assertEqual(
+            instances["Ego car"]["types"],
+            ["http://ontology.asam.net/ontologies/Domain#Car"],
+        )
+        self.assertEqual(
+            self.dataset["instanceEdges"],
+            [
+                {
+                    "source": "http://ontology.asam.net/ontologies/Domain#car01",
+                    "target": "http://ontology.asam.net/ontologies/Domain#truck01",
+                    "property": "http://ontology.asam.net/ontologies/Core#testProperty",
+                    "propertyLabel": "testProperty",
+                    "sourceKind": "base",
+                }
+            ],
         )
 
     def test_focus_resolution_and_neighborhood_limits(self):
@@ -87,6 +114,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn('id="ontology-data"', rendered)
         self.assertIn('id="depth" type="number" min="0"', rendered)
         self.assertIn("A test vehicle.", rendered)
+        self.assertIn("Test 기반 플랜트 모델 워크벤치", rendered)
         self.assertNotIn("https://cdn", rendered)
         self.assertNotIn("</script><script>", json_for_html({"value": "</script><script>"}))
         self.assertIn("\\u003c", json_for_html({"value": "<unsafe>"}))
@@ -106,6 +134,38 @@ class VisualizeOntologyTests(unittest.TestCase):
         )
         self.assertNotIn("</script><script>alert", unsafe_html)
 
+        unsafe_title_html = render_html(
+            self.dataset,
+            focus,
+            depth=2,
+            max_nodes=20,
+            ontology_name='</title><script>alert("title")</script>',
+        )
+        self.assertNotIn('</title><script>alert("title")</script>', unsafe_title_html)
+
+        marker_graph = Graph().parse(
+            data=TEST_ONTOLOGY.replace("A test vehicle.", "@@CONFIG@@"),
+            format="turtle",
+        )
+        marker_dataset = extract_dataset(marker_graph)
+        marker_html = render_html(
+            marker_dataset,
+            resolve_focus(marker_dataset, "Vehicle"),
+            depth=2,
+            max_nodes=20,
+        )
+        marker_payload = marker_html.split(
+            '<script id="ontology-data" type="application/json">', 1
+        )[1].split("</script>", 1)[0]
+        self.assertEqual(
+            next(
+                node["comment"]
+                for node in json.loads(marker_payload)["nodes"]
+                if node["label"] == "Vehicle"
+            ),
+            "@@CONFIG@@",
+        )
+
         depth_zero_html = render_html(
             self.dataset,
             focus,
@@ -117,7 +177,9 @@ class VisualizeOntologyTests(unittest.TestCase):
 
         marker = '<script id="ontology-data" type="application/json">'
         payload = rendered.split(marker, 1)[1].split("</script>", 1)[0]
-        self.assertEqual(json.loads(payload)["stats"]["classes"], 5)
+        embedded = json.loads(payload)
+        self.assertEqual(embedded["stats"]["classes"], 5)
+        self.assertEqual(embedded["stats"]["namedInstances"], 2)
 
         with tempfile.TemporaryDirectory() as temp_dir:
             output = Path(temp_dir) / "nested" / "ontology.html"
@@ -140,7 +202,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn('aria-live="polite"', rendered)
         self.assertIn("const MIN_ZOOM = 0.35", rendered)
         self.assertIn("const MAX_ZOOM = 8", rendered)
-        self.assertIn('graph.addEventListener("wheel"', rendered)
+        self.assertIn('svg.addEventListener("wheel"', rendered)
         self.assertIn("{passive: false}", rendered)
         for event_name in (
             "pointerdown",
@@ -150,11 +212,43 @@ class VisualizeOntologyTests(unittest.TestCase):
             "lostpointercapture",
         ):
             self.assertIn(
-                'graph.addEventListener("{}"'.format(event_name),
+                'svg.addEventListener("{}"'.format(event_name),
                 rendered,
             )
-        self.assertIn("graph.setPointerCapture", rendered)
-        self.assertIn("graph.getScreenCTM()?.inverse()", rendered)
+        self.assertIn("svg.setPointerCapture", rendered)
+        self.assertIn("svg.getScreenCTM()?.inverse()", rendered)
+
+    def test_html_includes_instance_and_plant_model_workbench(self):
+        focus = resolve_focus(self.dataset, "Vehicle")
+        rendered = render_html(self.dataset, focus, depth=2, max_nodes=20)
+
+        for control_id in (
+            "tab-ontology",
+            "tab-instances",
+            "tab-composer",
+            "instance-graph",
+            "instance-zoom-out",
+            "instance-zoom-in",
+            "asset-id",
+            "element-id",
+            "element-semantic-class",
+            "element-p-level",
+            "relation-source",
+            "relation-target",
+            "export-draft",
+            "import-file",
+        ):
+            self.assertIn('id="{}"'.format(control_id), rendered)
+        self.assertIn('role="tablist"', rendered)
+        self.assertIn('role="tabpanel"', rendered)
+        self.assertIn('id="instance-graph" role="group"', rendered)
+        self.assertIn("원본 TTL, 실제 모델 파일, 파라미터 및 release는 자동 변경하지 않습니다.", rendered)
+        self.assertIn("원본 온톨로지에는 명명된 인스턴스가 없습니다", rendered)
+        self.assertIn("localStorage.setItem", rendered)
+        self.assertIn("JSON.stringify(payload, null, 2)", rendered)
+        self.assertIn("function validateDraft()", rendered)
+        self.assertIn(r"if (/\s/.test(element.id))", rendered)
+        self.assertIn("function clippedEndpoints(source, target)", rendered)
 
     def test_current_openxontology_graph_counts(self):
         dataset = extract_dataset(load_graph(DEFAULT_ONTOLOGY))
@@ -163,6 +257,8 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertEqual(dataset["stats"]["anonymousRestrictions"], 24)
         self.assertEqual(dataset["stats"]["objectProperties"], 96)
         self.assertEqual(dataset["stats"]["datatypeProperties"], 2)
+        self.assertEqual(dataset["stats"]["namedInstances"], 0)
+        self.assertEqual(dataset["stats"]["instanceRelations"], 0)
         self.assertEqual(
             dataset["stats"]["layers"],
             {"Core": 71, "Domain": 274, "Other": 1},

@@ -12,10 +12,10 @@ ASAM이 공개한 **OpenXOntology Concept v1.0.0** 배포본과, Turtle/OWL 온�
 - `documentation/html/`: 공식 User Guide 및 Model Reference HTML
 - `documentation/pdf/`: 공식 User Guide 및 Model Reference PDF
 - `tools/openxontology.py`: 메타데이터 확인, 검색, SPARQL 실행 도구
-- `tools/visualize_ontology.py`: 클래스 계층과 다중 상속 HTML 생성기
+- `tools/visualize_ontology.py`: 온톨로지·인스턴스·플랜트 모델 워크벤치 생성기
 - `queries/list_classes.rq`: SPARQL 예제
 - `docs/`: 승인된 MVP 요구사항과 온톨로지·자료원·플랜트 모델 명세
-- `visualization/openxontology.html`: 현재 TTL에서 생성된 자체 포함형 탐색기
+- `visualization/openxontology.html`: 현재 TTL에서 생성된 자체 포함형 플랜트 모델 워크벤치
 - `.venv/`: RDFLib가 설치된 로컬 Python 가상환경
 
 ## 바로 사용하기
@@ -53,20 +53,31 @@ make classes
 `SELECT`와 `ASK` 결과는 터미널에 TSV 형식으로 출력됩니다. `CONSTRUCT`와
 `DESCRIBE` 결과는 기본적으로 Turtle 형식으로 출력됩니다.
 
-## 온톨로지 가시화
+## 온톨로지·플랜트 모델 워크벤치
 
-현재 TTL을 기준으로 외부 CDN이 필요 없는 단일 HTML 탐색기를
+현재 TTL을 기준으로 외부 CDN이 필요 없는 단일 HTML 워크벤치를
 재생성합니다.
 
 ```bash
 make visualize
 ```
 
-생성된 `visualization/openxontology.html`을 브라우저에서 열면 클래스
-이름·IRI·정의를 검색하고, Core/Domain/Other 계층과 상위·하위
-다중 상속 관계를 탐색할 수 있습니다. 그래프 위에서는 마우스 휠로
-확대·축소하고 빈 공간을 드래그해 이동할 수 있으며, 전체 보기와 선택 중심
-조작도 제공됩니다.
+생성된 `visualization/openxontology.html`을 브라우저에서 열면 다음 세 화면을
+사용할 수 있습니다.
+
+- `온톨로지 구조`: 클래스 이름·IRI·정의, Core/Domain/Other 계층과 상위·하위
+  다중 상속 관계 탐색
+- `인스턴스 관계`: 원본 명명 인스턴스와 플랜트 모델 초안 요소·의미 클래스·
+  요소 관계 가시화
+- `플랜트 모델 구성`: Draft 모델 자산과 안정적 요소 ID, OpenXOntology 클래스
+  바인딩, 요소별 P-Level, 모델 경로·인터페이스, 요소 관계 작성·검증 및 JSON
+  가져오기·내보내기
+
+온톨로지 구조와 인스턴스 그래프는 마우스 휠로 확대·축소하고 빈 공간을
+드래그해 이동할 수 있으며, 전체 보기와 선택 중심 조작도 제공합니다. 현재
+기준 TTL에는 명명 인스턴스가 없으므로 인스턴스 화면은 이를 명시하며, 구성
+화면에서 작성한 초안을 원본과 구분해 즉시 표시합니다. 구성 UI는 원본 TTL,
+실제 모델 파일 또는 release를 자동 변경하지 않습니다.
 
 초기 포커스를 바꾸거나 다른 TTL을 사용할 때는 생성기를 직접
 실행할 수 있습니다.

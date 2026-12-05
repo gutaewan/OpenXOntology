@@ -86,6 +86,11 @@ E-Level은 신뢰도 순위가 아니라 **허용되는 최대 사용 목적**�
 P-Level은 모델 전체가 아니라 `PhysicalPhenomenon` 또는
 `PlantModelElement`별로 부여합니다.
 
+현재 워크벤치에서는 이 원칙에 따라 각 플랜트 모델 초안 요소가 하나의 안정적
+요소 ID, OpenXOntology 의미 클래스, 현재 P-Level, 모델 경로·인터페이스와
+검토 메모를 가집니다. 이 바인딩은 `Draft` 후보이며 원본 클래스의 인스턴스나
+승인된 Plant Model Ontology assertion으로 자동 승격되지 않습니다.
+
 ## 승격·금지 규칙
 
 - `O0 → O1`: 이용권, snapshot, 원문 필드 위치가 필요하다.

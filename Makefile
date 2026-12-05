@@ -1,6 +1,7 @@
 PYTHON := .venv/bin/python
+VISUALIZATION := visualization/openxontology.html
 
-.PHONY: setup verify info classes
+.PHONY: setup verify info classes test visualize check
 
 setup:
 	python3 -m venv .venv
@@ -14,3 +15,11 @@ info:
 
 classes:
 	$(PYTHON) tools/openxontology.py query queries/list_classes.rq
+
+test:
+	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
+
+visualize:
+	$(PYTHON) tools/visualize_ontology.py --output $(VISUALIZATION)
+
+check: verify test visualize

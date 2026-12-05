@@ -12,7 +12,10 @@ ASAM이 공개한 **OpenXOntology Concept v1.0.0** 배포본과, Turtle/OWL 온�
 - `documentation/html/`: 공식 User Guide 및 Model Reference HTML
 - `documentation/pdf/`: 공식 User Guide 및 Model Reference PDF
 - `tools/openxontology.py`: 메타데이터 확인, 검색, SPARQL 실행 도구
+- `tools/visualize_ontology.py`: 클래스 계층과 다중 상속 HTML 생성기
 - `queries/list_classes.rq`: SPARQL 예제
+- `docs/`: 승인된 MVP 요구사항과 온톨로지·자료원·플랜트 모델 명세
+- `visualization/openxontology.html`: 현재 TTL에서 생성된 자체 포함형 탐색기
 - `.venv/`: RDFLib가 설치된 로컬 Python 가상환경
 
 ## 바로 사용하기
@@ -49,6 +52,42 @@ make classes
 
 `SELECT`와 `ASK` 결과는 터미널에 TSV 형식으로 출력됩니다. `CONSTRUCT`와
 `DESCRIBE` 결과는 기본적으로 Turtle 형식으로 출력됩니다.
+
+## 온톨로지 가시화
+
+현재 TTL을 기준으로 외부 CDN이 필요 없는 단일 HTML 탐색기를
+재생성합니다.
+
+```bash
+make visualize
+```
+
+생성된 `visualization/openxontology.html`을 브라우저에서 열면 클래스
+이름·IRI·정의를 검색하고, Core/Domain/Other 계층과 상위·하위
+다중 상속 관계를 탐색할 수 있습니다.
+
+초기 포커스를 바꾸거나 다른 TTL을 사용할 때는 생성기를 직접
+실행할 수 있습니다.
+
+```bash
+.venv/bin/python tools/visualize_ontology.py \
+  --input ontology/OpenXOntology.ttl \
+  --output visualization/openxontology.html \
+  --focus Decelerate \
+  --depth 2
+```
+
+## 검증
+
+온톨로지 파싱, 시각화 단위 테스트, HTML 재생성을 한 번에
+확인합니다.
+
+```bash
+make check
+```
+
+MVP의 승인된 요구사항과 현재 미결정 항목은
+[`docs/README.md`](docs/README.md)에서 확인할 수 있습니다.
 
 이 도구는 RDF 파싱·검색·SPARQL 질의용이며 OWL/SWRL 추론기는 아닙니다.
 공식 User Guide도 이 버전의 전체 온톨로지는 누락된 object property와 SWRL

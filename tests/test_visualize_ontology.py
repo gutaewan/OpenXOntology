@@ -231,6 +231,9 @@ class VisualizeOntologyTests(unittest.TestCase):
             "instance-zoom-out",
             "instance-zoom-in",
             "asset-id",
+            "asset-vehicle-year",
+            "asset-vehicle-make",
+            "asset-vehicle-model",
             "element-id",
             "element-semantic-class",
             "element-p-level",
@@ -238,13 +241,12 @@ class VisualizeOntologyTests(unittest.TestCase):
             "relation-target",
             "export-draft",
             "import-file",
-            "public-search-form",
-            "public-source",
-            "public-year",
-            "public-make",
-            "public-model",
-            "public-keywords",
-            "public-search-submit",
+            "agent-discovery-panel",
+            "agent-discovery-start",
+            "agent-discovery-configure",
+            "agent-discovery-status",
+            "agent-discovery-scope",
+            "agent-discovery-plan",
             "recommendation-list",
             "approved-mapping-body",
             "review-decision-count",
@@ -266,8 +268,19 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("https://api.nhtsa.gov/complaints/complaintsByVehicle", rendered)
         self.assertIn("https://api.nhtsa.gov/recalls/recallsByVehicle", rendered)
         self.assertIn("new AbortController()", rendered)
+        self.assertIn("function discoveryProfileFromDraft", rendered)
+        self.assertIn("function buildAutonomousDiscoveryPlan", rendered)
+        self.assertIn("function dedupeDiscoveryRecords", rendered)
+        self.assertIn("function invalidateAutonomousDiscovery", rendered)
+        self.assertIn("function startAutonomousDiscovery", rendered)
+        self.assertIn("maybeStartAutonomousDiscovery();", rendered)
+        self.assertIn('kind: "DeterministicOntologyAwarePlanner"', rendered)
+        self.assertIn("discoveryRunId", rendered)
+        self.assertIn("자동 승인·위험평가는 하지 않습니다", rendered)
         self.assertIn('sourceKey: `nhtsa:${complaint ? "complaint" : "recall"}', rendered)
-        self.assertIn("approvedMappings.some(mapping => mapping.sourceKey === candidate.sourceKey)", rendered)
+        self.assertIn("mapping.sourceKey === candidate.sourceKey || canonicalSourceUri(mapping.sourceUri) === canonicalSourceUri(candidate.sourceUri)", rendered)
+        self.assertIn("candidate.discoveryProfileSignature !== currentSignature", rendered)
+        self.assertIn("publicCandidates = [];", rendered)
         self.assertIn("if (!response.ok)", rendered)
         self.assertIn("제어 요구와 관찰 반응의 불일치", rendered)
         self.assertIn("매핑 승인 및 그래프 추가", rendered)
@@ -282,6 +295,18 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("Number.isFinite(Date.parse(mapping.retrievedAt))", rendered)
         self.assertNotIn("approved rdf:type", rendered)
         self.assertNotIn("raw?.vin", rendered)
+        self.assertNotIn("공개 자료 추천에서 검색하고 승인하세요", rendered)
+        for removed_id in (
+            "public-search-form",
+            "public-source",
+            "public-year",
+            "public-make",
+            "public-model",
+            "public-keywords",
+            "public-limit",
+            "public-search-submit",
+        ):
+            self.assertNotIn('id="{}"'.format(removed_id), rendered)
 
     def test_current_openxontology_graph_counts(self):
         dataset = extract_dataset(load_graph(DEFAULT_ONTOLOGY))

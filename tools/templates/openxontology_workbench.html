@@ -146,7 +146,11 @@
     .validation ul { margin: 6px 0 0; padding-left: 20px; }
     .validation.ok { border-color: var(--candidate-edge); }
     .recommendation-shell { display: grid; gap: 16px; padding: 18px; }
-    .search-grid { display: grid; grid-template-columns: 1.2fr 100px 1fr 1fr 2fr 110px; gap: 10px; align-items: end; }
+    .agent-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .agent-facts { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+    .agent-fact { min-width: 0; padding: 9px 10px; background: var(--panel-alt); border-radius: 6px; }
+    .agent-fact span { display: block; color: var(--muted); font-size: 12px; }
+    .agent-fact strong { display: block; margin-top: 2px; overflow-wrap: anywhere; }
     .candidate-list { display: grid; }
     .candidate-card { display: grid; gap: 9px; padding: 14px 0; border-top: 1px solid var(--border); }
     .candidate-card:first-child { padding-top: 0; border-top: 0; }
@@ -166,7 +170,7 @@
       .instance-details { border-left: 0; border-top: 1px solid var(--border); }
     }
     @media (max-width: 760px) {
-      .controls, .composer-grid, .tables-grid, .form-grid, .ontology-layout, .search-grid, .mapping-row { grid-template-columns: 1fr; }
+      .controls, .composer-grid, .tables-grid, .form-grid, .ontology-layout, .agent-facts, .mapping-row { grid-template-columns: 1fr; }
       .span-2, .composer-grid .relation-panel { grid-column: auto; }
       .results { border-right: 0; border-bottom: 1px solid var(--border); }
       #result-list { max-height: 220px; }
@@ -188,7 +192,7 @@
     <nav class="tabs" role="tablist" aria-label="워크벤치 화면">
       <button class="tab" id="tab-ontology" type="button" role="tab" aria-controls="ontology-panel" aria-selected="true">온톨로지 구조</button>
       <button class="tab" id="tab-instances" type="button" role="tab" aria-controls="instances-panel" aria-selected="false">인스턴스 관계</button>
-      <button class="tab" id="tab-recommendations" type="button" role="tab" aria-controls="recommendations-panel" aria-selected="false">공개 자료 추천</button>
+      <button class="tab" id="tab-recommendations" type="button" role="tab" aria-controls="recommendations-panel" aria-selected="false">AI 자료 추천</button>
       <button class="tab" id="tab-composer" type="button" role="tab" aria-controls="composer-panel" aria-selected="false">플랜트 모델 구성</button>
     </nav>
   </header>
@@ -267,36 +271,40 @@
 
   <section id="recommendations-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-recommendations" hidden>
     <div class="composer-boundary">
-      <strong>증거·승인 경계:</strong> 검색 결과는 공개 자료가 주장하거나 공표한 내용을 바탕으로 한 매핑 후보입니다. `매핑 승인 및 그래프 추가`를 누르기 전에는 승인 매핑 아티팩트가 생성되지 않으며, 승인 후에도 확정 사실·원인·위험점수 또는 승인 운용상황으로 자동 승격되지 않습니다.
+      <strong>증거·승인 경계:</strong> AI 자동 탐색 결과는 공개 자료가 주장하거나 공표한 내용을 바탕으로 한 매핑 후보입니다. `매핑 승인 및 그래프 추가`를 누르기 전에는 승인 매핑 아티팩트가 생성되지 않으며, 승인 후에도 확정 사실·원인·위험점수 또는 승인 운용상황으로 자동 승격되지 않습니다.
     </div>
     <div class="recommendation-shell">
-      <form id="public-search-form" class="form-panel" novalidate>
-        <fieldset>
-          <legend>공개 자료 검색</legend>
-          <div class="search-grid">
-            <label>공식 자료원<select id="public-source"><option value="complaint">NHTSA 차량 신고 · E1</option><option value="recall">NHTSA 안전 리콜 · E4</option></select></label>
-            <label>연식 *<input id="public-year" type="number" min="1949" max="2100" step="1" placeholder="2022"></label>
-            <label>제조사 *<input id="public-make" autocomplete="off" placeholder="예: HYUNDAI"></label>
-            <label>모델 *<input id="public-model" autocomplete="off" placeholder="예: TUCSON"></label>
-            <label>구동·제동 검색어<input id="public-keywords" autocomplete="off" value="brake, braking, accelerate, acceleration, propulsion, power train, engine, stall"></label>
-            <label>최대 추천<select id="public-limit"><option>10</option><option selected>20</option><option>50</option></select></label>
+      <section id="agent-discovery-panel" class="form-panel" aria-labelledby="agent-discovery-title">
+        <div class="agent-panel-head">
+          <div>
+            <h2 id="agent-discovery-title">AI 공개자료 자동 탐색</h2>
+            <p class="muted">로컬 온톨로지 인식 정책 에이전트가 플랜트 모델 차량 범위로 허용된 공식 자료원을 질의하고 정책에 고정된 구동·제동 용어를 자동 적용합니다. 현재 의미 클래스는 탐색 초점과 프로필 서명에 기록합니다. 생성형 AI나 웹 전체 검색은 사용하지 않으며 자동 승인·위험평가는 하지 않습니다.</p>
           </div>
-          <p class="muted">현재 실시간 어댑터는 별도 키가 필요 없는 NHTSA 공식 API입니다. 검색어는 제조사·모델·연식 결과의 구성품과 공개 요약에 적용됩니다. 응답의 VIN 필드는 후보로 추출하거나 지속 저장·표시·내보내지 않고, 요약의 VIN 형식·이메일·미국 전화번호 패턴을 마스킹합니다. 이름·주소·그 밖의 형식은 승인 전에 확인하세요.</p>
-          <div class="form-actions"><button id="public-search-submit" type="submit" class="primary">검색하여 추천</button></div>
-          <p id="public-search-status" class="muted" aria-live="polite"></p>
-        </fieldset>
-      </form>
+          <div class="button-row">
+            <button id="agent-discovery-configure" type="button">차량 범위 설정</button>
+            <button id="agent-discovery-start" type="button" class="primary">AI 다시 탐색</button>
+          </div>
+        </div>
+        <div id="agent-discovery-plan" class="agent-facts" aria-label="AI 자동 탐색 계획">
+          <div class="agent-fact"><span>플랜트 모델 범위</span><strong id="agent-discovery-scope">설정 필요</strong></div>
+          <div class="agent-fact"><span>자동 선택 자료원</span><strong id="agent-discovery-sources">NHTSA Complaint · Recall</strong></div>
+          <div class="agent-fact"><span>온톨로지 초점</span><strong id="agent-discovery-focus">구동·제동</strong></div>
+          <div class="agent-fact"><span>탐색 정책</span><strong id="agent-discovery-policy">OntologyAwareDiscovery v1</strong></div>
+        </div>
+        <p class="muted">추천 화면에 처음 들어오면 유효한 차량 범위마다 한 번 자동 탐색합니다. 동일 범위의 반복 조회는 막고, 필요할 때만 다시 탐색합니다. 응답의 VIN 필드는 후보·저장·표시·내보내기에서 제외하고 요약의 VIN·이메일·미국 전화번호 패턴을 마스킹합니다.</p>
+        <p id="agent-discovery-status" class="muted" aria-live="polite"></p>
+      </section>
 
       <section class="form-panel" aria-labelledby="recommendation-title">
         <h2 id="recommendation-title">검토 대기 추천 <span id="recommendation-count" class="muted">(0)</span></h2>
-        <div id="recommendation-list" class="candidate-list" aria-live="polite"><p class="muted">제조사·모델·연식을 입력하고 검색하세요.</p></div>
+        <div id="recommendation-list" class="candidate-list" aria-live="polite"><p class="muted">플랜트 모델 차량 범위를 설정하면 AI가 공식 자료를 자동 탐색합니다.</p></div>
       </section>
 
       <section class="form-panel" aria-labelledby="approved-mapping-title">
         <div class="approved-toolbar">
           <div>
             <h2 id="approved-mapping-title">사용자 승인 매핑 <span id="approved-mapping-count" class="muted">(0)</span></h2>
-            <p class="muted">활성 매핑과 같은 공식 자료 ID는 추천에서 제외됩니다. 승인·취소 결정 <span id="review-decision-count">0</span>건은 삭제하지 않고 보존합니다. 이 로컬 MVP는 같은 파일의 여러 탭 동시 편집을 지원하지 않습니다.</p>
+            <p class="muted">활성 매핑과 같은 공식 자료 키 또는 canonical 상세 URI는 추천에서 제외됩니다. 승인·취소 결정 <span id="review-decision-count">0</span>건은 삭제하지 않고 보존합니다. 이 로컬 MVP는 같은 파일의 여러 탭 동시 편집을 지원하지 않습니다.</p>
           </div>
           <div class="button-row">
             <label>승인 결정 이력 JSON 가져오기<input id="approved-import-file" type="file" accept="application/json,.json"></label>
@@ -326,10 +334,13 @@
               <label>자산 ID *<input id="asset-id" autocomplete="off" placeholder="예: PM-BRAKE-001"></label>
               <label>Revision *<input id="asset-revision" autocomplete="off" placeholder="예: draft-01"></label>
               <label class="span-2">모델 이름 *<input id="asset-name" autocomplete="off" placeholder="예: 종방향 차량 플랜트 모델"></label>
+              <label>대상 차량 연식<input id="asset-vehicle-year" type="number" min="1949" max="2100" step="1" placeholder="예: 2022"></label>
+              <label>대상 차량 제조사<input id="asset-vehicle-make" autocomplete="off" placeholder="예: HYUNDAI"></label>
+              <label class="span-2">대상 차량 모델<input id="asset-vehicle-model" autocomplete="off" placeholder="예: TUCSON"></label>
               <label class="span-2">대상 도구·저장소<input id="asset-target" autocomplete="off" placeholder="TBD 또는 실제 모델 위치"></label>
               <label class="span-2">설명<textarea id="asset-description" placeholder="모델 범위와 구성 목적"></textarea></label>
             </div>
-            <p class="muted">상태는 항상 <strong>Draft</strong>이며, 승인·release는 이 화면의 범위가 아닙니다.</p>
+            <p class="muted">차량 연식·제조사·모델은 공개자료 검색어가 아니라 플랜트 모델의 탐색 범위 메타데이터입니다. 세 값을 모두 설정하면 AI 에이전트가 미국 NHTSA 공식 자료를 자동 탐색합니다. 상태는 항상 <strong>Draft</strong>이며 승인·release는 이 화면의 범위가 아닙니다.</p>
           </fieldset>
         </form>
 
@@ -419,6 +430,18 @@
     const STORAGE_KEY = "openxontology-plant-model-draft-v1";
     const APPROVED_STORAGE_KEY = "openxontology-approved-instance-mappings-v1";
     const MAX_PUBLIC_EXCERPT = 900;
+    const DISCOVERY_POLICY = Object.freeze({
+      kind: "DeterministicOntologyAwarePlanner",
+      version: "OntologyAwareDiscovery-v1",
+      focus: "longitudinal-drive-brake",
+      jurisdiction: "US",
+      maxCandidates: 40
+    });
+    const DISCOVERY_TERMS = Object.freeze(["brake", "braking", "stop", "decelerate", "accelerate", "acceleration", "propulsion", "power train", "engine", "stall", "throttle", "transmission", "torque", "pedal"]);
+    const DISCOVERY_ADAPTERS = Object.freeze([
+      {id: "nhtsa-complaint", sourceType: "complaint", label: "NHTSA Complaint · E1", endpoint: "https://api.nhtsa.gov/complaints/complaintsByVehicle"},
+      {id: "nhtsa-recall", sourceType: "recall", label: "NHTSA Recall · E4", endpoint: "https://api.nhtsa.gov/recalls/recallsByVehicle"}
+    ]);
     const P_LEVELS = new Set(["P0", "P1", "P2", "P3", "P4", "P5", "P6"]);
     const RELATION_TYPES = new Set(["contains", "feeds", "dependsOn", "coupledWith", "representsPhenomenon", "exposesInterface"]);
 
@@ -567,7 +590,10 @@
       });
       panels.forEach((panel, panelName) => { panel.hidden = panelName !== name; });
       if (name === "instances") drawInstanceGraph();
-      if (name === "recommendations") renderRecommendationWorkspace();
+      if (name === "recommendations") {
+        renderRecommendationWorkspace();
+        maybeStartAutonomousDiscovery();
+      }
     }
     tabs.forEach((tab, index) => {
       tab.addEventListener("click", () => activateTab(tab.id.replace("tab-", "")));
@@ -761,9 +787,10 @@
 
     function blankDraft() {
       return {
-        schemaVersion: "0.2.0",
+        schemaVersion: "0.3.0",
         status: "Draft",
         asset: {id: "", name: "", revision: "", target: "", description: ""},
+        discoveryProfile: {jurisdiction: "US", vehicleYear: "", vehicleMake: "", vehicleModel: ""},
         elements: [],
         relations: []
       };
@@ -798,7 +825,12 @@
         recordDate: textValue(raw.recordDate),
         component: textValue(raw.component),
         vehicle: textValue(raw.vehicle),
-        retrievedAt: textValue(raw.retrievedAt)
+        retrievedAt: textValue(raw.retrievedAt),
+        discoveryRunId: textValue(raw.discoveryRunId),
+        discoveryPlannerKind: textValue(raw.discoveryPlannerKind),
+        discoveryPolicy: textValue(raw.discoveryPolicy),
+        discoveryProfileSignature: textValue(raw.discoveryProfileSignature),
+        discoveryReason: textValue(raw.discoveryReason)
       };
     }
 
@@ -836,6 +868,14 @@
       const evidenceMatches = complaint
         ? mapping?.evidenceLevel === "E1" && mapping?.evidenceRole === "SituationDiscoveryEvidence"
         : mapping?.evidenceLevel === "E4" && mapping?.evidenceRole === "DefectMechanismEvidence";
+      const hasDiscoveryProvenance = Boolean(mapping?.discoveryRunId || mapping?.discoveryPlannerKind || mapping?.discoveryPolicy || mapping?.discoveryProfileSignature || mapping?.discoveryReason);
+      const discoveryMatches = !hasDiscoveryProvenance || Boolean(
+        /^urn:openxontology:discovery-run:[A-Za-z0-9._-]+$/.test(mapping?.discoveryRunId || "") &&
+        mapping?.discoveryPlannerKind === DISCOVERY_POLICY.kind &&
+        mapping?.discoveryPolicy === DISCOVERY_POLICY.version &&
+        mapping?.discoveryProfileSignature &&
+        mapping?.discoveryReason
+      );
       return Boolean(
         mapping &&
         /^urn:openxontology:approved-mapping:[A-Za-z0-9._:%-]+$/.test(mapping.id) &&
@@ -853,6 +893,7 @@
         mapping.ontologyLevel === "O2 candidate" &&
         evidenceMatches &&
         mapping.mappingReason &&
+        discoveryMatches &&
         Number.isFinite(Date.parse(mapping.retrievedAt)) &&
         Number.isFinite(Date.parse(mapping.approvedAt)) &&
         Date.parse(mapping.retrievedAt) <= Date.parse(mapping.approvedAt) &&
@@ -1012,7 +1053,7 @@
     }
 
     function saveApprovalState(mappings, decisions) {
-      const payload = {schemaVersion: "0.2.1", kind: "approved-instance-mappings", instances: mappings, decisions};
+      const payload = {schemaVersion: "0.3.0", kind: "approved-instance-mappings", instances: mappings, decisions};
       localStorage.setItem(APPROVED_STORAGE_KEY, JSON.stringify(payload));
     }
 
@@ -1020,10 +1061,11 @@
       const base = blankDraft();
       if (!raw || typeof raw !== "object") return base;
       const asset = raw.asset && typeof raw.asset === "object" ? raw.asset : {};
+      const discoveryProfile = raw.discoveryProfile && typeof raw.discoveryProfile === "object" ? raw.discoveryProfile : {};
       const elements = Array.isArray(raw.elements) ? raw.elements : [];
       const relations = Array.isArray(raw.relations) ? raw.relations : [];
       return {
-        schemaVersion: "0.2.0",
+        schemaVersion: "0.3.0",
         status: "Draft",
         asset: {
           id: textValue(asset.id),
@@ -1031,6 +1073,12 @@
           revision: textValue(asset.revision),
           target: textValue(asset.target),
           description: textValue(asset.description)
+        },
+        discoveryProfile: {
+          jurisdiction: "US",
+          vehicleYear: textValue(discoveryProfile.vehicleYear),
+          vehicleMake: textValue(discoveryProfile.vehicleMake),
+          vehicleModel: textValue(discoveryProfile.vehicleModel)
         },
         elements: elements.map(element => ({
           id: textValue(element?.id),
@@ -1066,8 +1114,10 @@
     let reviewDecisions = initialApprovalState.decisions;
     let approvedMappings = deriveActiveApprovedMappings(approvedMappingRecords, reviewDecisions);
     let publicCandidates = [];
-    let publicSearchController = null;
-    let publicSearchSequence = 0;
+    let discoveryController = null;
+    let discoverySequence = 0;
+    let lastDiscoverySignature = "";
+    let discoveryPhase = "idle";
     let editingElementId = null;
     let selectedInstanceId = null;
     let instancePositions = new Map();
@@ -1091,6 +1141,22 @@
         renderValidation();
         updateSummary();
         if (!panels.get("instances").hidden) drawInstanceGraph();
+      });
+    });
+    const discoveryProfileFields = {
+      vehicleYear: document.getElementById("asset-vehicle-year"),
+      vehicleMake: document.getElementById("asset-vehicle-make"),
+      vehicleModel: document.getElementById("asset-vehicle-model")
+    };
+    Object.entries(discoveryProfileFields).forEach(([key, input]) => {
+      input.value = draft.discoveryProfile[key];
+      input.addEventListener("input", () => {
+        const previousSignature = discoveryProfileSignature(discoveryProfileFromDraft());
+        draft.discoveryProfile[key] = input.value.trim();
+        if (discoveryProfileSignature(discoveryProfileFromDraft()) !== previousSignature) invalidateAutonomousDiscovery();
+        saveDraft();
+        renderValidation();
+        if (!panels.get("recommendations").hidden) renderDiscoveryAgentState();
       });
     });
     document.getElementById("asset-form").addEventListener("submit", event => event.preventDefault());
@@ -1146,8 +1212,10 @@
 
     function removeElement(id) {
       if (!window.confirm(`${id} 요소와 연결 관계를 초안에서 삭제할까요?`)) return;
+      const previousSignature = discoveryProfileSignature(discoveryProfileFromDraft());
       draft.elements = draft.elements.filter(element => element.id !== id);
       draft.relations = draft.relations.filter(relation => relation.sourceId !== id && relation.targetId !== id);
+      if (discoveryProfileSignature(discoveryProfileFromDraft()) !== previousSignature) invalidateAutonomousDiscovery();
       if (editingElementId === id) clearElementForm();
       saveDraft();
       renderComposer();
@@ -1169,6 +1237,7 @@
         return;
       }
       formError.textContent = "";
+      const previousSignature = discoveryProfileSignature(discoveryProfileFromDraft());
       if (editingElementId) {
         const index = draft.elements.findIndex(item => item.id === editingElementId);
         if (index >= 0) draft.elements[index] = element;
@@ -1176,6 +1245,7 @@
         draft.elements.push(element);
       }
       draft.elements.sort((a, b) => a.id.localeCompare(b.id));
+      if (discoveryProfileSignature(discoveryProfileFromDraft()) !== previousSignature) invalidateAutonomousDiscovery();
       saveDraft();
       clearElementForm();
       renderComposer();
@@ -1219,6 +1289,9 @@
       if (/\s/.test(draft.asset.id)) errors.push("모델 자산 ID에는 공백을 사용할 수 없습니다.");
       if (!draft.asset.name.trim()) errors.push("모델 이름이 필요합니다.");
       if (!draft.asset.revision.trim()) errors.push("모델 revision이 필요합니다.");
+      const discoveryValues = [draft.discoveryProfile.vehicleYear, draft.discoveryProfile.vehicleMake, draft.discoveryProfile.vehicleModel].map(value => value.trim());
+      if (discoveryValues.some(Boolean) && !discoveryValues.every(Boolean)) errors.push("AI 자동 탐색용 차량 연식·제조사·모델은 모두 설정하거나 모두 비워야 합니다.");
+      if (discoveryValues[0] && (!/^\d{4}$/.test(discoveryValues[0]) || Number(discoveryValues[0]) < 1949 || Number(discoveryValues[0]) > 2100)) errors.push("AI 자동 탐색용 차량 연식은 1949~2100 범위의 4자리여야 합니다.");
       const seen = new Set();
       draft.elements.forEach((element, index) => {
         const prefix = `요소 ${index + 1}`;
@@ -1422,8 +1495,11 @@
       const reader = new FileReader();
       reader.addEventListener("load", () => {
         try {
+          const previousSignature = discoveryProfileSignature(discoveryProfileFromDraft());
           draft = normalizeDraft(JSON.parse(String(reader.result)));
           Object.entries(assetFields).forEach(([key, input]) => { input.value = draft.asset[key]; });
+          Object.entries(discoveryProfileFields).forEach(([key, input]) => { input.value = draft.discoveryProfile[key]; });
+          if (discoveryProfileSignature(discoveryProfileFromDraft()) !== previousSignature) invalidateAutonomousDiscovery();
           clearElementForm();
           saveDraft();
           renderComposer();
@@ -1450,10 +1526,6 @@
         .replace(/\b[A-HJ-NPR-Z0-9]{17}\b/gi, "[VIN 제외]")
         .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[이메일 제외]")
         .replace(/(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?){2}\d{4}/g, "[전화번호 제외]");
-    }
-
-    function publicSearchTerms(value) {
-      return value.split(",").map(term => term.trim().toLocaleLowerCase()).filter(Boolean).slice(0, 30);
     }
 
     function normalizePublicRecord(sourceType, raw, searchUri, query, retrievedAt) {
@@ -1538,6 +1610,139 @@
       return terms.filter(term => haystack.includes(term));
     }
 
+    function discoveryProfileFromDraft(modelDraft = draft) {
+      const profile = modelDraft?.discoveryProfile || {};
+      return {
+        jurisdiction: "US",
+        vehicleYear: compactPublicText(profile.vehicleYear),
+        vehicleMake: compactPublicText(profile.vehicleMake).toLocaleUpperCase(),
+        vehicleModel: compactPublicText(profile.vehicleModel).toLocaleUpperCase()
+      };
+    }
+
+    function discoveryProfileErrors(profile) {
+      const errors = [];
+      if (!/^\d{4}$/.test(profile.vehicleYear) || Number(profile.vehicleYear) < 1949 || Number(profile.vehicleYear) > 2100) errors.push("대상 차량 연식");
+      if (!profile.vehicleMake) errors.push("대상 차량 제조사");
+      if (!profile.vehicleModel) errors.push("대상 차량 모델");
+      return errors;
+    }
+
+    function ontologyDiscoveryFocus(modelDraft = draft) {
+      const labels = [...new Set(modelDraft.elements
+        .map(element => byId.get(element.semanticClassIri)?.label)
+        .filter(label => /vehicle|accelerate|decelerate|stop|longitudinal|brake|engine|motor|power/i.test(label || "")))]
+        .sort()
+        .slice(0, 4);
+      return labels.length ? `구동·제동 · ${labels.join(", ")}` : "구동·제동 기본 정책";
+    }
+
+    function discoveryProfileSignature(profile, modelDraft = draft) {
+      const semanticScope = [...new Set(modelDraft.elements.map(element => element.semanticClassIri).filter(Boolean))].sort().join(",");
+      return [profile.jurisdiction, profile.vehicleYear, profile.vehicleMake, profile.vehicleModel, DISCOVERY_POLICY.focus, semanticScope].join("|").toLocaleLowerCase();
+    }
+
+    function buildAutonomousDiscoveryPlan(profile, modelDraft = draft) {
+      if (discoveryProfileErrors(profile).length) return [];
+      const profileSignature = discoveryProfileSignature(profile, modelDraft);
+      const ontologyFocus = ontologyDiscoveryFocus(modelDraft);
+      const planReason = `플랜트 모델 차량 범위로 정책에 고정된 공식 신고·리콜 조회를 생성했습니다. 의미 초점은 ${ontologyFocus}입니다.`;
+      return DISCOVERY_ADAPTERS.map(adapter => {
+        const url = new URL(adapter.endpoint);
+        url.search = new URLSearchParams({make: profile.vehicleMake, model: profile.vehicleModel, modelYear: profile.vehicleYear}).toString();
+        return {
+          ...adapter,
+          searchUri: url.toString(),
+          query: {sourceType: adapter.sourceType, year: profile.vehicleYear, make: profile.vehicleMake, model: profile.vehicleModel},
+          terms: [...DISCOVERY_TERMS],
+          profileSignature,
+          ontologyFocus,
+          planReason
+        };
+      });
+    }
+
+    function canonicalSourceUri(value) {
+      try {
+        const url = new URL(value);
+        if (url.protocol === "https:" && url.hostname === "api.nhtsa.gov" && !url.port) {
+          if (url.pathname === "/complaints/odinumber") {
+            const id = url.searchParams.get("odinumber");
+            if (id) return `https://api.nhtsa.gov/complaints/odinumber?odinumber=${encodeURIComponent(id.toLocaleLowerCase())}`;
+          }
+          if (url.pathname === "/recalls/campaignNumber") {
+            const id = url.searchParams.get("campaignNumber");
+            if (id) return `https://api.nhtsa.gov/recalls/campaignnumber?campaignnumber=${encodeURIComponent(id.toLocaleLowerCase())}`;
+          }
+        }
+        return url.toString().toLocaleLowerCase();
+      } catch (error) {
+        return compactPublicText(value).toLocaleLowerCase();
+      }
+    }
+
+    function dedupeDiscoveryRecords(records, activeMappings = approvedMappings) {
+      const seenKeys = new Set();
+      const seenUris = new Set();
+      const unique = [];
+      let duplicateResults = 0;
+      let duplicateSources = 0;
+      [...records].sort((a, b) => a.sourceKey.localeCompare(b.sourceKey) || a.sourceUri.localeCompare(b.sourceUri)).forEach(record => {
+        const canonicalUri = canonicalSourceUri(record.sourceUri);
+        if (seenKeys.has(record.sourceKey)) {
+          duplicateResults += 1;
+          return;
+        }
+        if (seenUris.has(canonicalUri)) {
+          duplicateSources += 1;
+          return;
+        }
+        seenKeys.add(record.sourceKey);
+        seenUris.add(canonicalUri);
+        unique.push(record);
+      });
+      const activeKeys = new Set(activeMappings.map(mapping => mapping.sourceKey));
+      const activeUris = new Set(activeMappings.map(mapping => canonicalSourceUri(mapping.sourceUri)));
+      let activeExcluded = 0;
+      const available = unique.filter(record => {
+        const excluded = activeKeys.has(record.sourceKey) || activeUris.has(canonicalSourceUri(record.sourceUri));
+        if (excluded) activeExcluded += 1;
+        return !excluded;
+      });
+      return {records: available, duplicateResults, duplicateSources, activeExcluded};
+    }
+
+    function nextDiscoveryRunId() {
+      const token = globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      return `urn:openxontology:discovery-run:${token}`;
+    }
+
+    function buildDiscoveryCandidates(records, plan, discoveryRunId) {
+      const tasksByType = new Map(plan.map(task => [task.sourceType, task]));
+      const relevant = records.map(record => {
+        const task = tasksByType.get(record.sourceType);
+        return {record, task, matchedTerms: candidateMatches(record, task?.terms || [])};
+      }).filter(item => item.matchedTerms.length);
+      const candidates = relevant
+        .map(item => {
+          const suggestion = suggestOntologyClass(item.record);
+          return {
+            ...item.record,
+            suggestedClassIri: suggestion.classIri,
+            mappingReason: suggestion.reason,
+            matchedTerms: item.matchedTerms,
+            discoveryRunId,
+            discoveryPlannerKind: DISCOVERY_POLICY.kind,
+            discoveryPolicy: DISCOVERY_POLICY.version,
+            discoveryProfileSignature: item.task.profileSignature,
+            discoveryReason: `${item.task.planReason} 구동·제동 용어 일치: ${item.matchedTerms.join(", ")}.`
+          };
+        })
+        .sort((a, b) => b.matchedTerms.length - a.matchedTerms.length || (Date.parse(b.recordDate) || 0) - (Date.parse(a.recordDate) || 0) || a.sourceKey.localeCompare(b.sourceKey))
+        .slice(0, DISCOVERY_POLICY.maxCandidates);
+      return {candidates, relevantCount: relevant.length};
+    }
+
     function makeTextElement(tag, text, className = "") {
       const element = document.createElement(tag);
       element.textContent = text;
@@ -1545,11 +1750,150 @@
       return element;
     }
 
+    function invalidateAutonomousDiscovery() {
+      if (discoveryController) {
+        discoverySequence += 1;
+        discoveryController.abort();
+      }
+      discoveryController = null;
+      lastDiscoverySignature = "";
+      discoveryPhase = "idle";
+      publicCandidates = [];
+      const button = document.getElementById("agent-discovery-start");
+      button.disabled = false;
+      button.textContent = "AI 다시 탐색";
+      const status = document.getElementById("agent-discovery-status");
+      status.className = "muted";
+      status.textContent = "차량 또는 온톨로지 의미 범위가 변경되어 이전 추천을 제거했습니다.";
+      renderRecommendationWorkspace();
+    }
+
+    function renderDiscoveryAgentState() {
+      const profile = discoveryProfileFromDraft();
+      const errors = discoveryProfileErrors(profile);
+      document.getElementById("agent-discovery-scope").textContent = errors.length
+        ? "설정 필요"
+        : `${profile.vehicleYear} ${profile.vehicleMake} ${profile.vehicleModel} · ${profile.jurisdiction}`;
+      document.getElementById("agent-discovery-sources").textContent = DISCOVERY_ADAPTERS.map(adapter => adapter.label).join(" · ");
+      document.getElementById("agent-discovery-focus").textContent = ontologyDiscoveryFocus();
+      document.getElementById("agent-discovery-policy").textContent = DISCOVERY_POLICY.version;
+      const button = document.getElementById("agent-discovery-start");
+      button.disabled = discoveryPhase === "running" || Boolean(errors.length);
+      if (discoveryPhase !== "running") button.textContent = "AI 다시 탐색";
+      if (discoveryPhase !== "running" && errors.length) {
+        const status = document.getElementById("agent-discovery-status");
+        status.className = "error-text";
+        status.textContent = `${errors.join(" · ")}을 플랜트 모델 구성에서 설정하면 AI가 자동 탐색합니다.`;
+      }
+      return {profile, errors};
+    }
+
+    async function startAutonomousDiscovery({force = false} = {}) {
+      const status = document.getElementById("agent-discovery-status");
+      const button = document.getElementById("agent-discovery-start");
+      const {profile, errors} = renderDiscoveryAgentState();
+      if (errors.length) return false;
+      const plan = buildAutonomousDiscoveryPlan(profile);
+      const uniquePlan = [...new Map(plan.map(task => [task.searchUri, task])).values()];
+      const signature = discoveryProfileSignature(profile);
+      if (!force && lastDiscoverySignature === signature) return false;
+      if (discoveryController) {
+        discoverySequence += 1;
+        discoveryController.abort();
+        discoveryController = null;
+      }
+      publicCandidates = [];
+      renderRecommendationWorkspace();
+      const controller = new AbortController();
+      discoveryController = controller;
+      const requestSequence = ++discoverySequence;
+      const discoveryRunId = nextDiscoveryRunId();
+      lastDiscoverySignature = signature;
+      discoveryPhase = "running";
+      button.disabled = true;
+      button.textContent = "AI 탐색 중…";
+      status.className = "muted";
+      status.textContent = `AI가 ${uniquePlan.length}개 공식 자료원 탐색 계획을 순차 실행합니다.`;
+      const normalizedRecords = [];
+      const failures = [];
+      let rawRecordCount = 0;
+      try {
+        for (let index = 0; index < uniquePlan.length; index += 1) {
+          const task = uniquePlan[index];
+          if (requestSequence !== discoverySequence) return false;
+          status.textContent = `AI 탐색 ${index + 1}/${uniquePlan.length} · ${task.label} 조회 중`;
+          try {
+            const response = await fetch(task.searchUri, {signal: controller.signal, headers: {Accept: "application/json"}});
+            if (!response.ok) throw new Error(`${task.label} HTTP ${response.status}`);
+            const payload = await response.json();
+            if (!payload || !Array.isArray(payload.results)) throw new Error(`${task.label} 응답 형식을 확인할 수 없습니다.`);
+            rawRecordCount += payload.results.length;
+            const retrievedAt = new Date().toISOString();
+            payload.results.forEach(raw => {
+              const record = normalizePublicRecord(task.sourceType, raw, task.searchUri, task.query, retrievedAt);
+              if (record) normalizedRecords.push(record);
+            });
+          } catch (error) {
+            if (error?.name === "AbortError") throw error;
+            failures.push(`${task.label}: ${error?.message || "조회 실패"}`);
+          }
+        }
+        if (requestSequence !== discoverySequence) return false;
+        if (failures.length === uniquePlan.length) throw new Error(failures.join(" · "));
+        const deduped = dedupeDiscoveryRecords(normalizedRecords, approvedMappings);
+        const built = buildDiscoveryCandidates(deduped.records, uniquePlan, discoveryRunId);
+        publicCandidates = built.candidates;
+        renderRecommendationWorkspace();
+        discoveryPhase = failures.length ? "partial" : "complete";
+        status.className = failures.length ? "error-text" : "muted";
+        const summary = `자료원 ${uniquePlan.length - failures.length}/${uniquePlan.length} · 공식 레코드 ${rawRecordCount}건 · 구동·제동 일치 ${built.relevantCount}건 · 중복 결과 ${deduped.duplicateResults}건 · 중복 소스 ${deduped.duplicateSources}건 · 활성 승인 제외 ${deduped.activeExcluded}건 · 추천 ${publicCandidates.length}건`;
+        status.textContent = failures.length ? `${summary} · 일부 실패: ${failures.join(" · ")}` : summary;
+        return true;
+      } catch (error) {
+        if (error?.name === "AbortError") return false;
+        publicCandidates = [];
+        renderRecommendationWorkspace();
+        discoveryPhase = "error";
+        status.className = "error-text";
+        status.textContent = `AI 공개자료 자동 탐색에 실패했습니다: ${error?.message || "네트워크 또는 API 상태를 확인하세요."}`;
+        return false;
+      } finally {
+        if (requestSequence === discoverySequence) {
+          button.disabled = false;
+          button.textContent = "AI 다시 탐색";
+          discoveryController = null;
+        }
+      }
+    }
+
+    function maybeStartAutonomousDiscovery() {
+      const {profile, errors} = renderDiscoveryAgentState();
+      if (errors.length || discoveryPhase === "running") return;
+      const signature = discoveryProfileSignature(profile);
+      if (signature !== lastDiscoverySignature) startAutonomousDiscovery();
+    }
+
+    document.getElementById("agent-discovery-start").addEventListener("click", () => startAutonomousDiscovery({force: true}));
+    document.getElementById("agent-discovery-configure").addEventListener("click", () => {
+      activateTab("composer");
+      discoveryProfileFields.vehicleYear.focus();
+    });
+
     function approvePublicCandidate(candidate, classIri) {
-      const status = document.getElementById("public-search-status");
-      if (approvedMappings.some(mapping => mapping.sourceKey === candidate.sourceKey)) {
+      const status = document.getElementById("agent-discovery-status");
+      const currentProfile = discoveryProfileFromDraft();
+      const profileErrors = discoveryProfileErrors(currentProfile);
+      const currentSignature = discoveryProfileSignature(currentProfile);
+      if (profileErrors.length || candidate.discoveryProfileSignature !== currentSignature) {
+        publicCandidates = [];
+        status.className = "error-text";
+        status.textContent = "차량 또는 온톨로지 의미 범위가 변경되어 이전 추천을 승인하지 않았습니다. 현재 범위에서 AI 탐색을 다시 실행하세요.";
+        renderRecommendationWorkspace();
+        return;
+      }
+      if (approvedMappings.some(mapping => mapping.sourceKey === candidate.sourceKey || canonicalSourceUri(mapping.sourceUri) === canonicalSourceUri(candidate.sourceUri))) {
         publicCandidates = publicCandidates.filter(item => item.sourceKey !== candidate.sourceKey);
-        status.textContent = `${candidate.sourceLabel}은 이미 활성 승인 매핑에 있어 추천에서 제외했습니다.`;
+        status.textContent = `${candidate.sourceLabel}은 동일한 자료 키 또는 공식 소스가 이미 활성 승인 매핑에 있어 추천에서 제외했습니다.`;
         renderRecommendationWorkspace();
         return;
       }
@@ -1616,7 +1960,7 @@
       list.replaceChildren();
       document.getElementById("recommendation-count").textContent = `(${publicCandidates.length})`;
       if (!publicCandidates.length) {
-        list.append(makeTextElement("p", "현재 검토 대기 추천이 없습니다. 검색 조건을 바꾸거나 활성 승인 매핑을 확인하세요.", "muted"));
+        list.append(makeTextElement("p", "현재 검토 대기 추천이 없습니다. AI 자동 탐색 상태와 활성 승인 매핑을 확인하세요.", "muted"));
         return;
       }
       publicCandidates.forEach(candidate => {
@@ -1635,9 +1979,10 @@
 
         const metadata = document.createElement("div");
         metadata.className = "candidate-meta";
-        [`자료 키 ${candidate.sourceKey}`, `${candidate.provider} · ${candidate.jurisdiction}`, candidate.vehicle || "차량 미상", candidate.recordDate || "날짜 미상", candidate.component || "구성품 미상", `${candidate.evidenceLevel} · ${candidate.ontologyLevel} · ${candidate.evidenceRole}`, `검색 ${candidate.retrievedAt}`].forEach(value => metadata.append(makeTextElement("span", value)));
+        [`자료 키 ${candidate.sourceKey}`, `${candidate.provider} · ${candidate.jurisdiction}`, candidate.vehicle || "차량 미상", candidate.recordDate || "날짜 미상", candidate.component || "구성품 미상", `${candidate.evidenceLevel} · ${candidate.ontologyLevel} · ${candidate.evidenceRole}`, `AI 정책 ${candidate.discoveryPolicy}`, `검색 ${candidate.retrievedAt}`].forEach(value => metadata.append(makeTextElement("span", value)));
         const excerpt = makeTextElement("p", candidate.excerpt || "공개 요약이 없습니다.", "candidate-excerpt");
-        const matches = makeTextElement("p", candidate.matchedTerms.length ? `일치 검색어: ${candidate.matchedTerms.join(", ")}` : "검색어 필터 없음", "muted");
+        const matches = makeTextElement("p", candidate.matchedTerms.length ? `AI 선택 용어 일치: ${candidate.matchedTerms.join(", ")}` : "AI 선택 용어 일치 없음", "muted");
+        const discoveryReason = makeTextElement("p", `자료 추천 이유: ${candidate.discoveryReason}`, "muted");
 
         const mappingRow = document.createElement("div");
         mappingRow.className = "mapping-row";
@@ -1660,14 +2005,14 @@
         approve.textContent = "매핑 승인 및 그래프 추가";
         approve.addEventListener("click", () => approvePublicCandidate(candidate, classSelect.value));
         mappingRow.append(classLabel, reasonLabel, approve);
-        article.append(heading, metadata, excerpt, matches, mappingRow);
+        article.append(heading, metadata, excerpt, matches, discoveryReason, mappingRow);
         list.append(article);
       });
     }
 
     function removeApprovedMapping(sourceKey) {
       const mapping = approvedMappings.find(item => item.sourceKey === sourceKey);
-      if (!mapping || !window.confirm(`${mapping.sourceId} 승인 매핑을 취소할까요? 취소 결정은 이력에 남고 이후 검색에서 다시 추천될 수 있습니다.`)) return;
+      if (!mapping || !window.confirm(`${mapping.sourceId} 승인 매핑을 취소할까요? 취소 결정은 이력에 남고 이후 AI 탐색에서 다시 추천될 수 있습니다.`)) return;
       const previousDecision = latestReviewDecisionMap(reviewDecisions).get(sourceKey);
       if (!previousDecision) return;
       const decision = normalizeReviewDecision({
@@ -1682,7 +2027,7 @@
       });
       const nextDecisions = [...reviewDecisions, decision];
       if (!isValidReviewDecision(decision) || !validateDecisionChain(nextDecisions, approvedMappingRecords)) return;
-      const status = document.getElementById("public-search-status");
+      const status = document.getElementById("agent-discovery-status");
       try {
         saveApprovalState(approvedMappingRecords, nextDecisions);
       } catch (error) {
@@ -1744,84 +2089,9 @@
       renderApprovedMappings();
     }
 
-    document.getElementById("public-search-form").addEventListener("submit", async event => {
-      event.preventDefault();
-      const status = document.getElementById("public-search-status");
-      const button = document.getElementById("public-search-submit");
-      const sourceType = document.getElementById("public-source").value;
-      const year = document.getElementById("public-year").value.trim();
-      const make = document.getElementById("public-make").value.trim();
-      const model = document.getElementById("public-model").value.trim();
-      const yearNumber = Number(year);
-      const terms = publicSearchTerms(document.getElementById("public-keywords").value);
-      const limit = Number(document.getElementById("public-limit").value) || 20;
-      if (publicSearchController) {
-        publicSearchSequence += 1;
-        publicSearchController.abort();
-        publicSearchController = null;
-        button.disabled = false;
-        button.textContent = "검색하여 추천";
-      }
-      if (!/^\d{4}$/.test(year) || yearNumber < 1949 || yearNumber > 2100 || !make || !model) {
-        status.className = "error-text";
-        status.textContent = "1949~2100 범위의 연식 4자리, 제조사와 모델을 모두 입력하세요.";
-        return;
-      }
-      const controller = new AbortController();
-      publicSearchController = controller;
-      const requestSequence = ++publicSearchSequence;
-      const endpoint = sourceType === "complaint" ? "https://api.nhtsa.gov/complaints/complaintsByVehicle" : "https://api.nhtsa.gov/recalls/recallsByVehicle";
-      const url = new URL(endpoint);
-      url.search = new URLSearchParams({make, model, modelYear: year}).toString();
-      button.disabled = true;
-      button.textContent = "검색 중…";
-      status.className = "muted";
-      status.textContent = "NHTSA 공식 공개 API를 조회하고 있습니다.";
-      try {
-        const response = await fetch(url.toString(), {signal: controller.signal, headers: {Accept: "application/json"}});
-        if (!response.ok) throw new Error(`NHTSA API HTTP ${response.status}`);
-        const payload = await response.json();
-        if (requestSequence !== publicSearchSequence) return;
-        if (!payload || !Array.isArray(payload.results)) throw new Error("NHTSA API 응답 형식을 확인할 수 없습니다.");
-        const retrievedAt = new Date().toISOString();
-        const query = {sourceType, year, make, model};
-        const unique = new Map();
-        payload.results.forEach(raw => {
-          const record = normalizePublicRecord(sourceType, raw, url.toString(), query, retrievedAt);
-          if (record && !unique.has(record.sourceKey)) unique.set(record.sourceKey, record);
-        });
-        const relevant = [...unique.values()].map(record => ({record, matchedTerms: candidateMatches(record, terms)})).filter(item => !terms.length || item.matchedTerms.length);
-        const approvedKeys = new Set(approvedMappings.map(mapping => mapping.sourceKey));
-        const excluded = relevant.filter(item => approvedKeys.has(item.record.sourceKey)).length;
-        publicCandidates = relevant
-          .filter(item => !approvedKeys.has(item.record.sourceKey))
-          .sort((a, b) => (Date.parse(b.record.recordDate) || 0) - (Date.parse(a.record.recordDate) || 0) || a.record.sourceKey.localeCompare(b.record.sourceKey))
-          .slice(0, limit)
-          .map(item => {
-            const suggestion = suggestOntologyClass(item.record);
-            return {...item.record, suggestedClassIri: suggestion.classIri, mappingReason: suggestion.reason, matchedTerms: item.matchedTerms};
-          });
-        renderRecommendationWorkspace();
-        const duplicateRows = payload.results.length - unique.size;
-        status.textContent = `공식 레코드 ${payload.results.length}건 · 검색어 일치 ${relevant.length}건 · 활성 승인으로 제외 ${excluded}건 · 중복 응답 ${duplicateRows}건 · 추천 ${publicCandidates.length}건`;
-      } catch (error) {
-        if (error?.name === "AbortError") return;
-        publicCandidates = [];
-        renderRecommendationWorkspace();
-        status.className = "error-text";
-        status.textContent = `공개 자료를 검색하지 못했습니다: ${error?.message || "네트워크 또는 API 상태를 확인하세요."}`;
-      } finally {
-        if (requestSequence === publicSearchSequence) {
-          button.disabled = false;
-          button.textContent = "검색하여 추천";
-          publicSearchController = null;
-        }
-      }
-    });
-
     document.getElementById("approved-export").addEventListener("click", () => {
       const payload = {
-        schemaVersion: "0.2.1",
+        schemaVersion: "0.3.0",
         kind: "approved-instance-mappings",
         exportedAt: new Date().toISOString(),
         instances: approvedMappingRecords,
@@ -1842,10 +2112,10 @@
       if (!file) return;
       const reader = new FileReader();
       reader.addEventListener("load", () => {
-        const status = document.getElementById("public-search-status");
+        const status = document.getElementById("agent-discovery-status");
         try {
           const parsed = JSON.parse(String(reader.result));
-          if (parsed?.schemaVersion !== "0.2.1" || parsed?.kind !== "approved-instance-mappings") throw new Error("지원하는 승인 이력 형식이 아닙니다.");
+          if (!new Set(["0.2.1", "0.3.0"]).has(parsed?.schemaVersion) || parsed?.kind !== "approved-instance-mappings") throw new Error("지원하는 승인 이력 형식이 아닙니다.");
           if (!Array.isArray(parsed.instances) || !Array.isArray(parsed.decisions)) throw new Error("instances와 decisions 배열이 모두 필요합니다.");
           const incomingMappings = parsed.instances.map(normalizeApprovedMapping);
           const incomingDecisions = parsed.decisions.map(normalizeReviewDecision);
@@ -1875,14 +2145,16 @@
           const nextRecords = [...mergedMappings.values()].sort((a, b) => a.approvalDecisionId.localeCompare(b.approvalDecisionId));
           const nextDecisions = [...mergedDecisions.values()].sort(compareReviewDecisions);
           if (!validateDecisionChain(nextDecisions, nextRecords)) throw new Error("승인·취소 결정 사슬 또는 매핑 연결이 일관되지 않습니다.");
-
-          saveApprovalState(nextRecords, nextDecisions);
           const nextActiveMappings = deriveActiveApprovedMappings(nextRecords, nextDecisions);
+          const nextActiveUris = nextActiveMappings.map(mapping => canonicalSourceUri(mapping.sourceUri));
+          if (new Set(nextActiveUris).size !== nextActiveUris.length) throw new Error("동일한 공식 소스의 활성 승인 매핑이 중복됩니다.");
+          saveApprovalState(nextRecords, nextDecisions);
           approvedMappingRecords = nextRecords;
           reviewDecisions = nextDecisions;
           approvedMappings = nextActiveMappings;
           const approvedKeys = new Set(nextActiveMappings.map(mapping => mapping.sourceKey));
-          publicCandidates = publicCandidates.filter(candidate => !approvedKeys.has(candidate.sourceKey));
+          const approvedUris = new Set(nextActiveUris);
+          publicCandidates = publicCandidates.filter(candidate => !approvedKeys.has(candidate.sourceKey) && !approvedUris.has(canonicalSourceUri(candidate.sourceUri)));
           renderRecommendationWorkspace();
           updateSummary();
           status.className = "muted";
@@ -1946,6 +2218,9 @@
             description: mapping.excerpt,
             semanticClassIri: mapping.typeIri,
             mappingReason: mapping.mappingReason,
+            discoveryRunId: mapping.discoveryRunId,
+            discoveryPolicy: mapping.discoveryPolicy,
+            discoveryReason: mapping.discoveryReason,
             ontologyLevel: mapping.ontologyLevel,
             evidenceRole: mapping.evidenceRole,
             approvalDecisionId: mapping.approvalDecisionId,
@@ -1964,7 +2239,9 @@
         let assetKey = null;
         if (draft.asset.id || draft.asset.name) {
           assetKey = `asset:${draft.asset.id || "unidentified"}`;
-          nodes.set(assetKey, {id: assetKey, kind: "asset", label: draft.asset.name || draft.asset.id || "이름 없는 모델 자산", subtitle: "PlantModelAsset · Draft", sourceId: draft.asset.id, description: draft.asset.description, revision: draft.asset.revision, target: draft.asset.target});
+          const profile = discoveryProfileFromDraft();
+          const vehicleScope = discoveryProfileErrors(profile).length ? "미설정" : `${profile.vehicleYear} ${profile.vehicleMake} ${profile.vehicleModel}`;
+          nodes.set(assetKey, {id: assetKey, kind: "asset", label: draft.asset.name || draft.asset.id || "이름 없는 모델 자산", subtitle: "PlantModelAsset · Draft", sourceId: draft.asset.id, description: draft.asset.description, revision: draft.asset.revision, target: draft.asset.target, vehicleScope});
         }
         draft.elements.forEach(element => {
           const key = `draft:${element.id}`;
@@ -1999,8 +2276,11 @@
       const values = [];
       if (node.kind === "class") values.push(["종류", "클래스 참조"], ["IRI", node.iri]);
       if (node.kind === "base") values.push(["출처", "원본 TTL"], ["IRI", node.iri], ["타입", (node.types || []).map(localName).join(", ") || "미지정"]);
-      if (node.kind === "approved") values.push(["출처", `NHTSA ${node.sourceId}`], ["증거 수준", node.subtitle.split(" · ")[0]], ["의미 수준", node.ontologyLevel], ["승인 상태", "ApprovedMapping"], ["의미 클래스(매핑 대상)", byId.get(node.semanticClassIri)?.label || "미지정"], ["승인 결정", node.approvalDecisionId || "미지정"], ["차량", node.vehicle || "미지정"], ["구성품", node.component || "미지정"], ["추천 근거", node.mappingReason || "미지정"], ["검색 시각", node.retrievedAt || "미지정"], ["승인 시각", node.approvedAt || "미지정"]);
-      if (node.kind === "asset") values.push(["출처", "플랜트 모델 초안"], ["자산 ID", node.sourceId || "미지정"], ["Revision", node.revision || "미지정"], ["대상", node.target || "미지정"]);
+      if (node.kind === "approved") {
+        values.push(["출처", `NHTSA ${node.sourceId}`], ["증거 수준", node.subtitle.split(" · ")[0]], ["의미 수준", node.ontologyLevel], ["승인 상태", "ApprovedMapping"], ["의미 클래스(매핑 대상)", byId.get(node.semanticClassIri)?.label || "미지정"], ["승인 결정", node.approvalDecisionId || "미지정"], ["차량", node.vehicle || "미지정"], ["구성품", node.component || "미지정"], ["추천 근거", node.mappingReason || "미지정"], ["검색 시각", node.retrievedAt || "미지정"], ["승인 시각", node.approvedAt || "미지정"]);
+        if (node.discoveryRunId) values.push(["AI 탐색 실행", node.discoveryRunId], ["AI 탐색 정책", node.discoveryPolicy], ["자료 추천 근거", node.discoveryReason]);
+      }
+      if (node.kind === "asset") values.push(["출처", "플랜트 모델 초안"], ["자산 ID", node.sourceId || "미지정"], ["Revision", node.revision || "미지정"], ["차량 탐색 범위", node.vehicleScope || "미설정"], ["대상", node.target || "미지정"]);
       if (node.kind === "draft") values.push(["출처", "플랜트 모델 초안"], ["요소 ID", node.sourceId], ["P-Level", node.subtitle.split(" · ")[0]], ["의미 클래스", byId.get(node.semanticClassIri)?.label || "미지정"], ["모델 경로", node.modelPath || "미지정"], ["인터페이스", node.interfaceRef || "미지정"]);
       values.forEach(([term, value]) => {
         const dt = document.createElement("dt");
@@ -2104,9 +2384,9 @@
       if (!graphData.nodes.length) {
         const empty = svgElement("text", {x: "460", y: "210", "text-anchor": "middle", fill: "var(--muted)"});
         if (instanceFilter.value === "base") empty.textContent = "원본 온톨로지에는 명명된 인스턴스가 없습니다.";
-        else if (instanceFilter.value === "approved") empty.textContent = "사용자 승인 매핑 아티팩트가 없습니다. 공개 자료 추천에서 검색하고 승인하세요.";
+        else if (instanceFilter.value === "approved") empty.textContent = "사용자 승인 매핑 아티팩트가 없습니다. AI 자료 추천에서 후보를 검토하고 승인하세요.";
         else if (instanceFilter.value === "draft") empty.textContent = "플랜트 모델 초안 요소가 없습니다.";
-        else empty.textContent = "원본 온톨로지에는 명명된 인스턴스가 없으며, 승인 매핑과 플랜트 모델 초안도 없습니다. 공개 자료를 검색하거나 모델 초안을 구성하세요.";
+        else empty.textContent = "원본 온톨로지에는 명명된 인스턴스가 없으며, 승인 매핑과 플랜트 모델 초안도 없습니다. AI 추천을 승인하거나 모델 초안을 구성하세요.";
         instanceGraph.append(empty);
       }
       if (selectedInstanceId) {
@@ -2139,6 +2419,7 @@
     drawClassGraph();
     renderComposer();
     renderRecommendationWorkspace();
+    renderDiscoveryAgentState();
   })();
   </script>
 </body>

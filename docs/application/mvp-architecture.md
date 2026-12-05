@@ -23,7 +23,7 @@
 | 모듈 | 책임 |
 |---|---|
 | Source Registry | 자료원·계약·권리·snapshot·보존 정책 |
-| Public Evidence Search | 허용된 공개 공식 API 검색, 공통 레코드 정규화와 안정적 자료 키 생성 |
+| Autonomous Evidence Discovery | 플랜트 모델 범위에서 허용된 공식 API 질의 계획 자동 생성·순차 실행, 레코드 정규화와 중복 제거 |
 | Ingestion | 허용된 자료만 공통 SourceRecord로 변환 |
 | Claim & Incident | 원문 위치를 가진 주장과 동일 사건 묶음 관리 |
 | Ontology Mapping | 기존 엔티티 재사용·신설·관계 후보와 배치 이유 제안 |
@@ -55,23 +55,45 @@
 한국·유럽 자료원 확장 전에는 자료원별 권리·보존·트래픽·version 정책을 registry
 레코드로 고정하고 gate를 통과하도록 연결해야 합니다.
 
-## 공개자료 검색·추천·승인 흐름
+## 공개자료 자동 탐색·추천·승인 흐름
 
-`REQ-EVD-004`, `REQ-REV-002`의 현재 구현은 NHTSA Complaint와 Recall을
-차종별로 검색하고, 현재 OpenXOntology에 배치할 클래스 후보를 사람이 검토할
-수 있도록 제안합니다.
+`REQ-EVD-004`~`REQ-EVD-006`, `REQ-MDL-004`, `REQ-REV-002`의 현재 구현은
+플랜트 모델에 저장된 미국 차량 범위와 현재 OpenXOntology 의미 범위에서
+NHTSA Complaint와 Recall 질의를 자동 계획·실행하고, 사람이 검토할 클래스
+후보를 제안합니다. 사용자는 자료원·검색어·결과 수를 입력하지 않습니다.
 
 ```text
-연식·제조사·모델·키워드 입력
-→ NHTSA 공식 API 조회
+플랜트 모델 discovery profile: 미국 + 연식·제조사·모델
+→ 추천 화면 첫 진입 또는 명시적 재탐색
+→ 차량 범위로 allowlist 질의 생성·정책 고정 구동·제동 용어 적용
+→ 현재 온톨로지 의미 범위를 탐색 초점·프로필 서명에 기록
+→ NHTSA Complaint(E1)·Recall(E4) 순차 조회
 → 공개 필드 정규화·VIN 필드 제외·대표 연락처 패턴 마스킹
-→ sourceKey 중복 제거
+→ 중복 질의·sourceKey·canonical URI·활성 승인 자료 제외
 → 보수적 OpenXOntology 클래스 추천과 이유 표시
 → 사용자가 클래스 확인·수정
 → 명시적 승인
 → ApprovedMapping 검토 아티팩트와 append-only ReviewDecision 보존
 → 인스턴스 관계 그래프 갱신
 ```
+
+UI의 `AI` 자동 탐색은 현재 생성형 모델이나 웹 전체 검색이 아닙니다.
+`DeterministicOntologyAwarePlanner`가 `OntologyAwareDiscovery-v1` 정책으로
+정적 allowlist, 모델 discovery profile, draft 요소의 의미 클래스를 조합하는
+로컬 결정정책입니다. 탐색 실행 ID, planner 종류·version, 프로필 서명, 자동
+자료 선택 이유와 실제 query URI를 후보·승인 매핑에 보존합니다. 생성형 query
+planner 또는 추가 자료원은 API 키와 권리 검사를 브라우저 밖 보안 backend에서
+수행하고 검증된 계획만 이 어댑터 계약에 전달하는 후속 확장입니다.
+
+추천 탭은 유효한 프로필 서명마다 첫 진입 시 한 번 자동 실행합니다. 같은
+프로필·온톨로지 범위는 명시적 `AI 다시 탐색` 전까지 반복하지 않고, 이전
+요청은 `AbortController`와 실행 sequence로 무효화합니다. NHTSA 두 자료원은
+트래픽 급증을 피하도록 순차 호출하며 하나만 실패하면 성공 자료를 유지하고
+부분 실패를 표시합니다.
+
+차량 범위나 draft 요소의 의미 클래스 집합이 바뀌면 진행 중 요청과 기존 후보를
+즉시 무효화합니다. 승인 직전에도 후보가 현재 프로필 서명과 일치하는지 다시
+검사하므로 이전 차량·의미 범위의 후보를 승인할 수 없습니다.
 
 검색 결과와 추천은 브라우저 메모리에만 있는 `Candidate`이며 승인 버튼을 누르기
 전에는 인스턴스 그래프나 승인 저장소를 바꾸지 않습니다. 승인은 신고·리콜의
@@ -82,8 +104,10 @@
 `rdf:type` 사실 주장이 아닙니다.
 
 현재 안정적 키는 `nhtsa:complaint:{ODI number}`와
-`nhtsa:recall:{campaign number}`입니다. 검색 응답 내 중복, 이미 활성 승인된 키,
-승인 버튼을 누르는 사이 발생한 중복을 각각 검사합니다. 승인할 때마다 고유한
+`nhtsa:recall:{campaign number}`입니다. 자동 계획의 query URI, 검색 응답의
+`sourceKey`, canonical 공식 상세 URI, 이미 활성 승인된 키·URI, 승인 버튼을
+누르는 사이 발생한 중복을 각각 검사합니다. 서로 다른 공식 레코드 ID는 본문이
+유사하다는 이유만으로 합치지 않습니다. 승인할 때마다 고유한
 `approvalDecisionId`로 `ApprovedMapping` revision과 `Approved`
 `ReviewDecision`을 연결합니다. 취소는 기존 기록을 삭제하지 않고 `Revoked`
 결정을 추가하며, 재승인은 그 결정을 잇는 새 revision을 만듭니다. 최신 결정이
@@ -98,8 +122,11 @@ transaction을 추가해야 합니다.
 행동이 없으면 `VehicleActivity`를 우선하고, 브레이크 요구나 제동 실패만으로
 `Decelerate`를 생성하지 않습니다. 추천된 클래스는 사용자가 현재
 OpenXOntology 클래스 목록에서 수정할 수 있습니다. 신고 응답의 VIN 필드는
-후보로 추출하거나 지속 저장·표시·내보내지 않고, 공개 요약의 VIN 형식·이메일·미국 전화번호 패턴을 마스킹합니다.
-이름·주소·그 밖의 연락처 형식은 승인 전에 사람이 확인합니다.
+후보로 추출하거나 지속 저장·표시·내보내지 않고, 공개 요약의 VIN 형식·이메일·
+미국 전화번호 패턴을 마스킹합니다. 이름·주소·그 밖의 연락처 형식은 승인 전에
+사람이 확인합니다.
+자동 용어 일치 수와 레코드 날짜는 최대 40개 후보의 검토 순서를 정할 뿐
+위험도·발생빈도·ASIL 점수가 아닙니다.
 
 ## 현재 플랜트 모델 구성 UI
 
@@ -108,11 +135,16 @@ OpenXOntology 클래스 목록에서 수정할 수 있습니다. 신고 응답�
 
 | 영역 | 현재 필드·동작 |
 |---|---|
-| 모델 자산 | 자산 ID, 이름, revision, 대상 도구·저장소, 설명, 고정 상태 `Draft` |
+| 모델 자산 | 자산 ID, 이름, revision, 대상 도구·저장소, 설명, 미국 관할 차량 연식·제조사·모델 discovery profile, 고정 상태 `Draft` |
 | 모델 요소 | 안정적 요소 ID, 이름, OpenXOntology 클래스, 역할·종류, 요소별 P0–P6, 모델 경로, 인터페이스, 검토 메모 |
 | 요소 관계 | 출발·도착 요소, 초안 관계 종류, 도입 이유·영향 메모 |
 | 무결성 | 필수 자산 참조, 중복 요소 ID, 현재 온톨로지에 없는 클래스, P-Level 범위, 없는 관계 끝점, 자기·중복 관계 검사 |
 | 교환 | 브라우저 로컬 임시 저장, 검증된 JSON 내보내기, JSON 초안 가져오기 |
+
+차량 연식·제조사·모델은 공개자료 검색창이 아니라 플랜트 모델 자산의 탐색
+범위 메타데이터입니다. 세 값은 모두 입력하거나 모두 비워야 하며 연식은
+1949~2100 범위의 4자리로 검증합니다. discovery profile이 불완전하면 에이전트는
+네트워크를 호출하지 않고 모델 구성 화면으로 안내합니다.
 
 현재 관계 종류(`contains`, `feeds`, `dependsOn`, `coupledWith`,
 `representsPhenomenon`, `exposesInterface`)는 앱 초안 vocabulary입니다. 이를 ASAM

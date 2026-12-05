@@ -20,9 +20,12 @@ BIGKinds는 별도 계약이나 서면 동의 전 자동 수집·AI 처리 연�
 
 ## 현재 라이브 공개자료 어댑터
 
-`REQ-EVD-004`의 첫 구현은 인증 키 없이 조회할 수 있는 NHTSA 공식 API를
-사용합니다. 사용자가 연식·제조사·모델과 선택적 키워드를 입력하고 `검색`을
-실행한 때에만 요청하며, 검색 결과는 곧바로 온톨로지 인스턴스가 되지 않습니다.
+`REQ-EVD-004`~`REQ-EVD-006`의 현재 구현은 인증 키 없이 조회할 수 있는 NHTSA
+공식 API를 사용합니다. 사용자가 공개자료 검색조건을 입력하지 않고 플랜트
+모델의 미국 차량 discovery profile(연식·제조사·모델)을 설정하면, 추천 화면
+첫 진입 때 로컬 결정정책 에이전트가 Complaint와 Recall을 순차 조회합니다.
+같은 프로필·온톨로지 범위는 명시적 재탐색 전까지 반복 조회하지 않으며 결과는
+곧바로 온톨로지 인스턴스가 되지 않습니다.
 
 | 어댑터 | 공식 API | 안정적인 자료 키 | E-Level | 허용되는 추천 역할 |
 |---|---|---|---|---|
@@ -30,19 +33,29 @@ BIGKinds는 별도 계약이나 서면 동의 전 자동 수집·AI 처리 연�
 | NHTSA Safety Recall | `recalls/recallsByVehicle` | `nhtsa:recall:{campaign number}` | E4 | 결함·시정조치가 관련될 수 있는 클래스 매핑과 메커니즘 검토 후보 |
 
 현재 코드는 `api.nhtsa.gov`의 위 검색·상세 경로만 허용하는 정적 allowlist를
-사용합니다. 목표 아키텍처의 Source Registry 레코드와 런타임 권리 gate는 아직
-구현하지 않았으며 `REQ-SRC-001`은 승인된 후속 요구사항입니다. 이 슬라이스는
-사용자가 누르는 차종 단위 조회만 수행하고 bulk VIN 조회는 제공하지 않습니다.
-NHTSA의 트래픽 제어, API 가용성·응답 필드 변경과 운영 정책은 known limitation
-이며 실제 배포 전 usageRights, policy version·reviewDate, 표시·내보내기·보존
-조건을 Source Registry 레코드로 고정해야 합니다.
+사용합니다. `DeterministicOntologyAwarePlanner`와
+`OntologyAwareDiscovery-v1`은 생성형 AI나 웹 전체 검색이 아니라, 이 allowlist와
+구동·제동 용어를 모델·온톨로지 범위에 적용하는 로컬 결정정책입니다. 목표
+아키텍처의 Source Registry 레코드와 런타임 권리 gate는 아직 구현하지 않았으며
+`REQ-SRC-001`은 승인된 후속 요구사항입니다. 이 슬라이스는 차종 단위 조회만
+수행하고 bulk VIN 조회는 제공하지 않습니다.
+
+한 실행은 Complaint와 Recall 두 요청을 순차 수행합니다. 직접 `file://`로 연
+HTML에서의 호출은 브라우저 CORS 정책과 현재 NHTSA 응답 설정에 의존합니다.
+NHTSA의 자동 traffic rate control, API 가용성·응답 필드·CORS·운영 정책 변경은
+known limitation입니다. 실제 배포 전 usageRights, policy version·reviewDate,
+표시·내보내기·보존 조건을 Source Registry 레코드로 고정해야 합니다. 생성형
+planner를 추가할 때도 API 키를 HTML에 저장하지 않고 보안 backend에서 권리
+gate를 통과한 질의 계획만 반환해야 합니다.
 
 공식 근거: [NHTSA Datasets and APIs](https://www.nhtsa.gov/nhtsa-datasets-and-apis),
 [NHTSA API Use Policy](https://api.nhtsa.gov/)
 
 후보에는 기관·관할, 자료 유형, 레코드 ID, 상세 API URL, 검색시각, 차종,
-발생·접수일 또는 보고일, 구성품, 공개 요약, 일치 키워드, 추천 클래스와 추천
-이유를 보존합니다. NHTSA 신고 응답의 VIN 필드는 후보로 추출하거나 지속
+발생·접수일 또는 보고일, 구성품, 공개 요약, 정책이 자동 적용한 용어, 추천 클래스와
+추천 이유를 보존합니다. 또한 `discoveryRunId`, planner 종류·version, discovery
+profile 서명과 자료 선택 이유를 보존합니다. NHTSA 신고 응답의 VIN 필드는
+후보로 추출하거나 지속
 저장·표시·내보내지 않으며, 공개 요약의 17자리 VIN 형식, 이메일과 미국
 전화번호 패턴을 마스킹합니다. 이름·주소·국제
 전화번호 등 탐지하지 못할 수 있는 형식은 승인 전에 사람이 검토해야 합니다.
@@ -62,22 +75,29 @@ Complaint는 공식 사이트에 수록된 소비자 신고이지만 내용 자�
 않습니다.
 
 한국 TAAS·자동차리콜센터와 EU CARE·Safety Gate는 승인된 MVP 자료원으로
-유지하지만 현재 라이브 검색 어댑터에는 포함하지 않습니다. 각 공식 서비스의
+유지하지만 현재 라이브 자동 탐색 어댑터에는 포함하지 않습니다. 각 공식 서비스의
 API 키·이용 신청, 안정적인 레코드 식별자, 필드 version과 표시·보존 조건을
 Source Registry에서 확정한 뒤 동일한 어댑터 계약으로 추가합니다.
 
 ## 추천 중복 방지와 승인 이력
 
-- API 응답 안의 중복 레코드는 `sourceKey`로 한 번만 후보화한다.
-- 검색 결과를 표시하기 전에 이미 활성 승인된 `sourceKey`를 제외한다.
-- 사용자가 승인 버튼을 누르는 시점에 같은 키를 다시 검사한다.
+- 동일한 query URI의 탐색 계획은 한 실행에서 한 번만 수행한다.
+- API 응답과 두 자료원 작업 전체에서 같은 `sourceKey`는 한 번만 후보화한다.
+- `sourceKey`가 다르더라도 canonical 공식 상세 URI가 같으면 중복 소스로
+  제외한다.
+- 결과를 표시하기 전에 이미 활성 승인된 `sourceKey` 또는 canonical 상세 URI를
+  제외한다.
+- 서로 다른 ODI·campaign ID는 요약문이 유사하다는 이유만으로 합치지 않는다.
+- 사용자가 승인 버튼을 누르는 시점에 같은 `sourceKey` 또는 canonical 상세 URI를
+  다시 검사한다.
 - 승인 시 고유한 `approvalDecisionId`로 `ApprovedMapping` revision과
   `Approved` `ReviewDecision`을 연결하고 승인시각, 선택 클래스와 추천 이유를
   보존한다.
 - 취소는 기존 기록을 삭제하지 않고 이전 결정을 참조하는 `Revoked` 결정을
   추가한다. 재승인은 새 `Approved` 결정과 매핑 revision을 만든다.
-- 최신 결정이 `Approved`인 `sourceKey`만 활성 매핑으로 계산해 검색에서
-  제외한다. 최신 결정이 `Revoked`이면 이후 검색에서 다시 추천될 수 있다.
+- 최신 결정이 `Approved`인 매핑만 활성 상태로 계산하고 해당 `sourceKey` 또는
+  canonical 상세 URI를 추천에서 제외한다. 최신 결정이 `Revoked`이면 이후
+  탐색에서 다시 추천될 수 있다.
 - 결정 이력과 연결된 모든 매핑 revision을 JSON으로 내보낸다. 가져오기는 결정
   ID 충돌, 승인·취소 교대 사슬과 매핑 연결을 검증한 뒤 전체를 원자적으로
   병합한다.

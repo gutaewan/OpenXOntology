@@ -225,6 +225,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         for control_id in (
             "tab-ontology",
             "tab-instances",
+            "tab-recommendations",
             "tab-composer",
             "instance-graph",
             "instance-zoom-out",
@@ -237,6 +238,18 @@ class VisualizeOntologyTests(unittest.TestCase):
             "relation-target",
             "export-draft",
             "import-file",
+            "public-search-form",
+            "public-source",
+            "public-year",
+            "public-make",
+            "public-model",
+            "public-keywords",
+            "public-search-submit",
+            "recommendation-list",
+            "approved-mapping-body",
+            "review-decision-count",
+            "approved-import-file",
+            "approved-export",
         ):
             self.assertIn('id="{}"'.format(control_id), rendered)
         self.assertIn('role="tablist"', rendered)
@@ -249,6 +262,26 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function validateDraft()", rendered)
         self.assertIn(r"if (/\s/.test(element.id))", rendered)
         self.assertIn("function clippedEndpoints(source, target)", rendered)
+        self.assertIn('value="approved">사용자 승인 매핑', rendered)
+        self.assertIn("https://api.nhtsa.gov/complaints/complaintsByVehicle", rendered)
+        self.assertIn("https://api.nhtsa.gov/recalls/recallsByVehicle", rendered)
+        self.assertIn("new AbortController()", rendered)
+        self.assertIn('sourceKey: `nhtsa:${complaint ? "complaint" : "recall"}', rendered)
+        self.assertIn("approvedMappings.some(mapping => mapping.sourceKey === candidate.sourceKey)", rendered)
+        self.assertIn("if (!response.ok)", rendered)
+        self.assertIn("제어 요구와 관찰 반응의 불일치", rendered)
+        self.assertIn("매핑 승인 및 그래프 추가", rendered)
+        self.assertIn("mappingReason: suggestion.reason", rendered)
+        self.assertIn("function redactPublicExcerpt(value)", rendered)
+        self.assertIn("isValidApprovedMapping(mapping)", rendered)
+        self.assertIn("function normalizeReviewDecision(raw)", rendered)
+        self.assertIn("function validateDecisionChain(decisions, mappings)", rendered)
+        self.assertIn("approvalDecisionId", rendered)
+        self.assertIn("decisions: reviewDecisions", rendered)
+        self.assertIn('label: "mapsToClass", kind: "mapping"', rendered)
+        self.assertIn("Number.isFinite(Date.parse(mapping.retrievedAt))", rendered)
+        self.assertNotIn("approved rdf:type", rendered)
+        self.assertNotIn("raw?.vin", rendered)
 
     def test_current_openxontology_graph_counts(self):
         dataset = extract_dataset(load_graph(DEFAULT_ONTOLOGY))

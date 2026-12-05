@@ -22,6 +22,7 @@
       --other: #eee6fa;
       --selected: #fff0bd;
       --draft: #d9f1ec;
+      --approved: #ffe7c2;
       --asset: #eadffa;
       --class-node: #e9edf3;
       --edge: #8290a3;
@@ -44,6 +45,7 @@
         --other: #45335c;
         --selected: #654f16;
         --draft: #21483f;
+        --approved: #5b431f;
         --asset: #45335c;
         --class-node: #2b3442;
         --edge: #8491a4;
@@ -95,6 +97,7 @@
     .Other { background: var(--other); }
     .Draft { background: var(--draft); }
     .Base { background: var(--core); }
+    .Approved { background: var(--approved); }
     .graph-section { overflow: hidden; }
     .graph-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
     .graph-actions, .button-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -110,6 +113,7 @@
     .graph-node text { fill: var(--text); font-size: 12px; pointer-events: none; }
     .instance-edge { stroke: var(--edge); stroke-width: 1.5; marker-end: url(#instance-arrow); }
     .instance-edge.type-edge { stroke-dasharray: 6 5; }
+    .instance-edge.mapping-edge { stroke: var(--candidate-edge); stroke-dasharray: 2 5; }
     .instance-edge.draft-edge { stroke: var(--candidate-edge); }
     .edge-label { fill: var(--muted); font-size: 11px; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
     .instance-node rect { stroke: var(--border); stroke-width: 1.3; rx: 8; }
@@ -141,6 +145,16 @@
     .validation { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
     .validation ul { margin: 6px 0 0; padding-left: 20px; }
     .validation.ok { border-color: var(--candidate-edge); }
+    .recommendation-shell { display: grid; gap: 16px; padding: 18px; }
+    .search-grid { display: grid; grid-template-columns: 1.2fr 100px 1fr 1fr 2fr 110px; gap: 10px; align-items: end; }
+    .candidate-list { display: grid; }
+    .candidate-card { display: grid; gap: 9px; padding: 14px 0; border-top: 1px solid var(--border); }
+    .candidate-card:first-child { padding-top: 0; border-top: 0; }
+    .candidate-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .candidate-meta { display: flex; gap: 10px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+    .candidate-excerpt { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .mapping-row { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(260px, 2fr) auto; gap: 10px; align-items: end; }
+    .approved-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .error-text { color: var(--danger); }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     @media (max-width: 1100px) {
@@ -152,7 +166,7 @@
       .instance-details { border-left: 0; border-top: 1px solid var(--border); }
     }
     @media (max-width: 760px) {
-      .controls, .composer-grid, .tables-grid, .form-grid, .ontology-layout { grid-template-columns: 1fr; }
+      .controls, .composer-grid, .tables-grid, .form-grid, .ontology-layout, .search-grid, .mapping-row { grid-template-columns: 1fr; }
       .span-2, .composer-grid .relation-panel { grid-column: auto; }
       .results { border-right: 0; border-bottom: 1px solid var(--border); }
       #result-list { max-height: 220px; }
@@ -174,6 +188,7 @@
     <nav class="tabs" role="tablist" aria-label="워크벤치 화면">
       <button class="tab" id="tab-ontology" type="button" role="tab" aria-controls="ontology-panel" aria-selected="true">온톨로지 구조</button>
       <button class="tab" id="tab-instances" type="button" role="tab" aria-controls="instances-panel" aria-selected="false">인스턴스 관계</button>
+      <button class="tab" id="tab-recommendations" type="button" role="tab" aria-controls="recommendations-panel" aria-selected="false">공개 자료 추천</button>
       <button class="tab" id="tab-composer" type="button" role="tab" aria-controls="composer-panel" aria-selected="false">플랜트 모델 구성</button>
     </nav>
   </header>
@@ -225,12 +240,12 @@
         <h2>온톨로지·플랜트 모델 인스턴스 관계</h2>
         <p id="instance-summary" class="muted"></p>
       </div>
-      <label class="instance-filter">표시 범위<select id="instance-source-filter"><option value="all">원본 + 초안</option><option value="base">원본 온톨로지</option><option value="draft">플랜트 모델 초안</option></select></label>
+      <label class="instance-filter">표시 범위<select id="instance-source-filter"><option value="all">원본 + 승인 + 초안</option><option value="base">원본 온톨로지</option><option value="approved">사용자 승인 매핑</option><option value="draft">플랜트 모델 초안</option></select></label>
     </div>
     <div class="instance-layout">
-      <section class="graph-section" aria-label="인스턴스 관계 그래프">
+      <section class="graph-section" aria-label="원본 인스턴스·승인 매핑 아티팩트·플랜트 모델 초안 관계 그래프">
         <div class="graph-toolbar">
-          <span class="interaction-hint">점선: 클래스 바인딩 · 실선: 인스턴스 관계 · 초안은 별도 표기</span>
+          <span class="interaction-hint">긴 점선: rdf:type·semantic class · 짧은 점선: mapsToClass · 실선: 명시 관계</span>
           <div class="graph-actions" aria-label="인스턴스 그래프 보기 조작">
             <button id="instance-zoom-out" type="button" aria-label="인스턴스 그래프 축소">− 축소</button>
             <button id="instance-zoom-in" type="button" aria-label="인스턴스 그래프 확대">+ 확대</button>
@@ -239,14 +254,62 @@
             <output id="instance-zoom-status" aria-live="polite" aria-label="현재 인스턴스 그래프 확대 배율">100%</output>
           </div>
         </div>
-        <div class="legend"><span><span class="badge Base">원본</span> TTL에서 추출</span><span><span class="badge Draft">초안</span> 구성 UI에서 작성</span><span id="instance-graph-status"></span></div>
-        <svg id="instance-graph" role="group" aria-label="원본 온톨로지 인스턴스와 플랜트 모델 초안 인스턴스, 클래스 바인딩 및 관계를 보여 주는 상호작용 그래프입니다. 각 노드는 키보드로 선택할 수 있습니다."></svg>
+        <div class="legend"><span><span class="badge Base">원본</span> TTL에서 추출</span><span><span class="badge Approved">승인</span> 공개 자료 매핑</span><span><span class="badge Draft">초안</span> 구성 UI에서 작성</span><span id="instance-graph-status"></span></div>
+        <svg id="instance-graph" role="group" aria-label="원본 온톨로지 인스턴스, 승인 매핑 아티팩트, 플랜트 모델 초안 요소와 각 의미 관계를 보여 주는 상호작용 그래프입니다. 각 노드는 키보드로 선택할 수 있습니다."></svg>
       </section>
       <aside class="instance-details" aria-live="polite">
-        <h2 id="instance-detail-title">인스턴스를 선택하세요</h2>
+        <h2 id="instance-detail-title">노드를 선택하세요</h2>
         <p id="instance-detail-description" class="muted">그래프 노드를 선택하면 출처와 의미 바인딩을 확인할 수 있습니다.</p>
         <dl id="instance-detail-fields"></dl>
       </aside>
+    </div>
+  </section>
+
+  <section id="recommendations-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-recommendations" hidden>
+    <div class="composer-boundary">
+      <strong>증거·승인 경계:</strong> 검색 결과는 공개 자료가 주장하거나 공표한 내용을 바탕으로 한 매핑 후보입니다. `매핑 승인 및 그래프 추가`를 누르기 전에는 승인 매핑 아티팩트가 생성되지 않으며, 승인 후에도 확정 사실·원인·위험점수 또는 승인 운용상황으로 자동 승격되지 않습니다.
+    </div>
+    <div class="recommendation-shell">
+      <form id="public-search-form" class="form-panel" novalidate>
+        <fieldset>
+          <legend>공개 자료 검색</legend>
+          <div class="search-grid">
+            <label>공식 자료원<select id="public-source"><option value="complaint">NHTSA 차량 신고 · E1</option><option value="recall">NHTSA 안전 리콜 · E4</option></select></label>
+            <label>연식 *<input id="public-year" type="number" min="1949" max="2100" step="1" placeholder="2022"></label>
+            <label>제조사 *<input id="public-make" autocomplete="off" placeholder="예: HYUNDAI"></label>
+            <label>모델 *<input id="public-model" autocomplete="off" placeholder="예: TUCSON"></label>
+            <label>구동·제동 검색어<input id="public-keywords" autocomplete="off" value="brake, braking, accelerate, acceleration, propulsion, power train, engine, stall"></label>
+            <label>최대 추천<select id="public-limit"><option>10</option><option selected>20</option><option>50</option></select></label>
+          </div>
+          <p class="muted">현재 실시간 어댑터는 별도 키가 필요 없는 NHTSA 공식 API입니다. 검색어는 제조사·모델·연식 결과의 구성품과 공개 요약에 적용됩니다. 응답의 VIN 필드는 후보로 추출하거나 지속 저장·표시·내보내지 않고, 요약의 VIN 형식·이메일·미국 전화번호 패턴을 마스킹합니다. 이름·주소·그 밖의 형식은 승인 전에 확인하세요.</p>
+          <div class="form-actions"><button id="public-search-submit" type="submit" class="primary">검색하여 추천</button></div>
+          <p id="public-search-status" class="muted" aria-live="polite"></p>
+        </fieldset>
+      </form>
+
+      <section class="form-panel" aria-labelledby="recommendation-title">
+        <h2 id="recommendation-title">검토 대기 추천 <span id="recommendation-count" class="muted">(0)</span></h2>
+        <div id="recommendation-list" class="candidate-list" aria-live="polite"><p class="muted">제조사·모델·연식을 입력하고 검색하세요.</p></div>
+      </section>
+
+      <section class="form-panel" aria-labelledby="approved-mapping-title">
+        <div class="approved-toolbar">
+          <div>
+            <h2 id="approved-mapping-title">사용자 승인 매핑 <span id="approved-mapping-count" class="muted">(0)</span></h2>
+            <p class="muted">활성 매핑과 같은 공식 자료 ID는 추천에서 제외됩니다. 승인·취소 결정 <span id="review-decision-count">0</span>건은 삭제하지 않고 보존합니다. 이 로컬 MVP는 같은 파일의 여러 탭 동시 편집을 지원하지 않습니다.</p>
+          </div>
+          <div class="button-row">
+            <label>승인 결정 이력 JSON 가져오기<input id="approved-import-file" type="file" accept="application/json,.json"></label>
+            <button id="approved-export" type="button">승인 결정 이력 JSON 내보내기</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>공식 자료</th><th>승인 클래스</th><th>증거·상태</th><th>승인 시각</th><th>동작</th></tr></thead>
+            <tbody id="approved-mapping-body"></tbody>
+          </table>
+        </div>
+      </section>
     </div>
   </section>
 
@@ -350,9 +413,12 @@
     const config = JSON.parse(document.getElementById("ontology-config").textContent);
     const byId = new Map(data.nodes.map(node => [node.id, node]));
     const orderedClasses = [...data.nodes].sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
+    const classIriByLabel = new Map(orderedClasses.map(node => [node.label, node.id]));
     const MIN_ZOOM = 0.35;
     const MAX_ZOOM = 8;
     const STORAGE_KEY = "openxontology-plant-model-draft-v1";
+    const APPROVED_STORAGE_KEY = "openxontology-approved-instance-mappings-v1";
+    const MAX_PUBLIC_EXCERPT = 900;
     const P_LEVELS = new Set(["P0", "P1", "P2", "P3", "P4", "P5", "P6"]);
     const RELATION_TYPES = new Set(["contains", "feeds", "dependsOn", "coupledWith", "representsPhenomenon", "exposesInterface"]);
 
@@ -490,6 +556,7 @@
     const panels = new Map([
       ["ontology", document.getElementById("ontology-panel")],
       ["instances", document.getElementById("instances-panel")],
+      ["recommendations", document.getElementById("recommendations-panel")],
       ["composer", document.getElementById("composer-panel")]
     ]);
     const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -500,6 +567,7 @@
       });
       panels.forEach((panel, panelName) => { panel.hidden = panelName !== name; });
       if (name === "instances") drawInstanceGraph();
+      if (name === "recommendations") renderRecommendationWorkspace();
     }
     tabs.forEach((tab, index) => {
       tab.addEventListener("click", () => activateTab(tab.id.replace("tab-", "")));
@@ -705,6 +773,249 @@
       return typeof value === "string" ? value : "";
     }
 
+    function normalizeApprovedMapping(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      return {
+        id: textValue(raw.id),
+        sourceKey: textValue(raw.sourceKey),
+        sourceType: textValue(raw.sourceType),
+        sourceId: textValue(raw.sourceId),
+        sourceUri: textValue(raw.sourceUri),
+        searchUri: textValue(raw.searchUri),
+        provider: textValue(raw.provider),
+        jurisdiction: textValue(raw.jurisdiction),
+        evidenceLevel: textValue(raw.evidenceLevel),
+        ontologyLevel: textValue(raw.ontologyLevel),
+        evidenceRole: textValue(raw.evidenceRole),
+        label: textValue(raw.label),
+        excerpt: redactPublicExcerpt(textValue(raw.excerpt)).slice(0, MAX_PUBLIC_EXCERPT),
+        typeIri: textValue(raw.typeIri),
+        mappingReason: textValue(raw.mappingReason),
+        matchedTerms: Array.isArray(raw.matchedTerms) ? raw.matchedTerms.map(textValue).filter(Boolean).slice(0, 20) : [],
+        decision: textValue(raw.decision),
+        approvalDecisionId: textValue(raw.approvalDecisionId),
+        approvedAt: textValue(raw.approvedAt),
+        recordDate: textValue(raw.recordDate),
+        component: textValue(raw.component),
+        vehicle: textValue(raw.vehicle),
+        retrievedAt: textValue(raw.retrievedAt)
+      };
+    }
+
+    function isValidApprovedMapping(mapping, requireDecisionLink = true) {
+      let officialSource = false;
+      let officialSearch = false;
+      try {
+        const sourceUrl = new URL(mapping?.sourceUri || "");
+        const detailPath = mapping?.sourceType === "complaint" ? "/complaints/odinumber" : "/recalls/campaignNumber";
+        const detailParameter = mapping?.sourceType === "complaint" ? "odinumber" : "campaignNumber";
+        officialSource =
+          sourceUrl.protocol === "https:" &&
+          sourceUrl.hostname === "api.nhtsa.gov" &&
+          !sourceUrl.port &&
+          sourceUrl.pathname === detailPath &&
+          sourceUrl.searchParams.get(detailParameter)?.toLocaleLowerCase() === mapping?.sourceId?.toLocaleLowerCase();
+        const searchUrl = new URL(mapping?.searchUri || "");
+        const searchPath = mapping?.sourceType === "complaint" ? "/complaints/complaintsByVehicle" : "/recalls/recallsByVehicle";
+        officialSearch =
+          searchUrl.protocol === "https:" &&
+          searchUrl.hostname === "api.nhtsa.gov" &&
+          !searchUrl.port &&
+          searchUrl.pathname === searchPath &&
+          Boolean(searchUrl.searchParams.get("make")) &&
+          Boolean(searchUrl.searchParams.get("model")) &&
+          /^\d{4}$/.test(searchUrl.searchParams.get("modelYear") || "");
+      } catch (error) {
+        officialSource = false;
+        officialSearch = false;
+      }
+      const complaint = mapping?.sourceType === "complaint";
+      const sourceIdMatches = complaint
+        ? /^\d{6,12}$/.test(mapping?.sourceId || "")
+        : /^\d{2}[A-Z]\d{6}$/.test(mapping?.sourceId || "");
+      const evidenceMatches = complaint
+        ? mapping?.evidenceLevel === "E1" && mapping?.evidenceRole === "SituationDiscoveryEvidence"
+        : mapping?.evidenceLevel === "E4" && mapping?.evidenceRole === "DefectMechanismEvidence";
+      return Boolean(
+        mapping &&
+        /^urn:openxontology:approved-mapping:[A-Za-z0-9._:%-]+$/.test(mapping.id) &&
+        /^nhtsa:(complaint|recall):[a-z0-9-]+$/.test(mapping.sourceKey) &&
+        (mapping.sourceType === "complaint" || mapping.sourceType === "recall") &&
+        mapping.sourceKey === `nhtsa:${mapping.sourceType}:${mapping.sourceId.toLocaleLowerCase()}` &&
+        mapping.sourceId &&
+        sourceIdMatches &&
+        mapping.provider === "NHTSA" &&
+        mapping.jurisdiction === "US" &&
+        officialSource &&
+        officialSearch &&
+        byId.has(mapping.typeIri) &&
+        mapping.decision === "ApprovedMapping" &&
+        mapping.ontologyLevel === "O2 candidate" &&
+        evidenceMatches &&
+        mapping.mappingReason &&
+        Number.isFinite(Date.parse(mapping.retrievedAt)) &&
+        Number.isFinite(Date.parse(mapping.approvedAt)) &&
+        Date.parse(mapping.retrievedAt) <= Date.parse(mapping.approvedAt) &&
+        (!requireDecisionLink || /^urn:openxontology:review-decision:[A-Za-z0-9._:%-]+$/.test(mapping.approvalDecisionId))
+      );
+    }
+
+    function normalizeReviewDecision(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      return {
+        decisionId: textValue(raw.decisionId),
+        sourceKey: textValue(raw.sourceKey),
+        decision: textValue(raw.decision),
+        decidedAt: textValue(raw.decidedAt),
+        typeIri: textValue(raw.typeIri),
+        reason: textValue(raw.reason),
+        actor: textValue(raw.actor),
+        supersedesDecisionId: textValue(raw.supersedesDecisionId)
+      };
+    }
+
+    function isValidReviewDecision(decision) {
+      return Boolean(
+        decision &&
+        /^urn:openxontology:review-decision:[A-Za-z0-9._:%-]+$/.test(decision.decisionId) &&
+        /^nhtsa:(complaint|recall):[a-z0-9-]+$/.test(decision.sourceKey) &&
+        (decision.decision === "Approved" || decision.decision === "Revoked") &&
+        Number.isFinite(Date.parse(decision.decidedAt)) &&
+        byId.has(decision.typeIri) &&
+        decision.reason &&
+        (decision.actor === "User" || decision.actor === "LegacyMigration") &&
+        (!decision.supersedesDecisionId || /^urn:openxontology:review-decision:[A-Za-z0-9._:%-]+$/.test(decision.supersedesDecisionId)) &&
+        decision.supersedesDecisionId !== decision.decisionId
+      );
+    }
+
+    function compareReviewDecisions(left, right) {
+      return Date.parse(left.decidedAt) - Date.parse(right.decidedAt) || left.decisionId.localeCompare(right.decisionId);
+    }
+
+    function latestReviewDecisionMap(decisions) {
+      const latest = new Map();
+      const supersededIds = new Set(decisions.map(decision => decision.supersedesDecisionId).filter(Boolean));
+      decisions.forEach(decision => {
+        if (!supersededIds.has(decision.decisionId)) latest.set(decision.sourceKey, decision);
+      });
+      return latest;
+    }
+
+    function isDecisionMappingPair(decision, mapping) {
+      return Boolean(
+        decision?.decision === "Approved" &&
+        mapping &&
+        mapping.approvalDecisionId === decision.decisionId &&
+        mapping.sourceKey === decision.sourceKey &&
+        mapping.typeIri === decision.typeIri &&
+        mapping.approvedAt === decision.decidedAt &&
+        mapping.mappingReason === decision.reason
+      );
+    }
+
+    function validateDecisionChain(decisions, mappings) {
+      const decisionsById = new Map(decisions.map(decision => [decision.decisionId, decision]));
+      const mappingsByDecision = new Map(mappings.map(mapping => [mapping.approvalDecisionId, mapping]));
+      const mappingIds = new Set(mappings.map(mapping => mapping.id));
+      if (decisionsById.size !== decisions.length || mappingsByDecision.size !== mappings.length || mappingIds.size !== mappings.length) return false;
+      if (decisions.some(decision => !isValidReviewDecision(decision))) return false;
+      if (mappings.some(mapping => !isValidApprovedMapping(mapping))) return false;
+      if (decisions.some(decision => decision.decision === "Approved" && !isDecisionMappingPair(decision, mappingsByDecision.get(decision.decisionId)))) return false;
+      if (mappings.some(mapping => !isDecisionMappingPair(decisionsById.get(mapping.approvalDecisionId), mapping))) return false;
+
+      const bySource = new Map();
+      decisions.forEach(decision => {
+        if (!bySource.has(decision.sourceKey)) bySource.set(decision.sourceKey, []);
+        bySource.get(decision.sourceKey).push(decision);
+      });
+      for (const history of bySource.values()) {
+        const roots = history.filter(decision => !decision.supersedesDecisionId);
+        if (roots.length !== 1 || roots[0].decision !== "Approved") return false;
+        const nextByPrevious = new Map();
+        for (const decision of history) {
+          if (!decision.supersedesDecisionId) continue;
+          const previous = decisionsById.get(decision.supersedesDecisionId);
+          if (!previous || previous.sourceKey !== decision.sourceKey || nextByPrevious.has(previous.decisionId)) return false;
+          if (decision.decision === previous.decision) return false;
+          if (decision.decision === "Revoked" && decision.typeIri !== previous.typeIri) return false;
+          nextByPrevious.set(previous.decisionId, decision);
+        }
+        let visited = 0;
+        let cursor = roots[0];
+        while (cursor) {
+          visited += 1;
+          cursor = nextByPrevious.get(cursor.decisionId);
+        }
+        if (visited !== history.length) return false;
+      }
+      return true;
+    }
+
+    function deriveActiveApprovedMappings(mappings, decisions) {
+      const mappingsByDecision = new Map(mappings.map(mapping => [mapping.approvalDecisionId, mapping]));
+      return [...latestReviewDecisionMap(decisions).values()]
+        .filter(decision => decision.decision === "Approved")
+        .map(decision => mappingsByDecision.get(decision.decisionId))
+        .filter(mapping => mapping && isValidApprovedMapping(mapping))
+        .sort((a, b) => a.sourceKey.localeCompare(b.sourceKey));
+    }
+
+    function nextReviewDecisionId(prefix = "user") {
+      const token = globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+      return `urn:openxontology:review-decision:${prefix}-${token}`;
+    }
+
+    function migrateLegacyApprovalState(rawMappings) {
+      const mappings = [];
+      const decisions = [];
+      rawMappings.forEach(raw => {
+        const legacy = normalizeApprovedMapping(raw);
+        if (!isValidApprovedMapping(legacy, false)) return;
+        const decisionId = `urn:openxontology:review-decision:legacy-${encodeURIComponent(legacy.sourceKey)}-${encodeURIComponent(legacy.approvedAt)}`;
+        const mapping = {...legacy, approvalDecisionId: decisionId};
+        const decision = normalizeReviewDecision({
+          decisionId,
+          sourceKey: mapping.sourceKey,
+          decision: "Approved",
+          decidedAt: mapping.approvedAt,
+          typeIri: mapping.typeIri,
+          reason: mapping.mappingReason,
+          actor: "LegacyMigration",
+          supersedesDecisionId: ""
+        });
+        if (isValidApprovedMapping(mapping) && isValidReviewDecision(decision)) {
+          mappings.push(mapping);
+          decisions.push(decision);
+        }
+      });
+      return {mappings, decisions};
+    }
+
+    function loadApprovalState() {
+      try {
+        const saved = localStorage.getItem(APPROVED_STORAGE_KEY);
+        if (!saved) return {mappings: [], decisions: []};
+        const parsed = JSON.parse(saved);
+        const rawMappings = Array.isArray(parsed) ? parsed : parsed.instances;
+        if (!Array.isArray(rawMappings)) return {mappings: [], decisions: []};
+        if (!Array.isArray(parsed?.decisions)) {
+          const migrated = migrateLegacyApprovalState(rawMappings);
+          return validateDecisionChain(migrated.decisions, migrated.mappings) ? migrated : {mappings: [], decisions: []};
+        }
+        const mappings = rawMappings.map(normalizeApprovedMapping).filter(Boolean);
+        const decisions = parsed.decisions.map(normalizeReviewDecision).filter(Boolean);
+        return validateDecisionChain(decisions, mappings) ? {mappings, decisions} : {mappings: [], decisions: []};
+      } catch (error) {
+        return {mappings: [], decisions: []};
+      }
+    }
+
+    function saveApprovalState(mappings, decisions) {
+      const payload = {schemaVersion: "0.2.1", kind: "approved-instance-mappings", instances: mappings, decisions};
+      localStorage.setItem(APPROVED_STORAGE_KEY, JSON.stringify(payload));
+    }
+
     function normalizeDraft(raw) {
       const base = blankDraft();
       if (!raw || typeof raw !== "object") return base;
@@ -750,6 +1061,13 @@
     }
 
     let draft = loadDraft();
+    const initialApprovalState = loadApprovalState();
+    let approvedMappingRecords = initialApprovalState.mappings;
+    let reviewDecisions = initialApprovalState.decisions;
+    let approvedMappings = deriveActiveApprovedMappings(approvedMappingRecords, reviewDecisions);
+    let publicCandidates = [];
+    let publicSearchController = null;
+    let publicSearchSequence = 0;
     let editingElementId = null;
     let selectedInstanceId = null;
     let instancePositions = new Map();
@@ -1123,12 +1441,470 @@
       reader.readAsText(file);
     });
 
+    function compactPublicText(value) {
+      return textValue(value).replace(/\s+/g, " ").trim();
+    }
+
+    function redactPublicExcerpt(value) {
+      return compactPublicText(value)
+        .replace(/\b[A-HJ-NPR-Z0-9]{17}\b/gi, "[VIN 제외]")
+        .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[이메일 제외]")
+        .replace(/(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?){2}\d{4}/g, "[전화번호 제외]");
+    }
+
+    function publicSearchTerms(value) {
+      return value.split(",").map(term => term.trim().toLocaleLowerCase()).filter(Boolean).slice(0, 30);
+    }
+
+    function normalizePublicRecord(sourceType, raw, searchUri, query, retrievedAt) {
+      const complaint = sourceType === "complaint";
+      const sourceId = complaint ? String(raw?.odiNumber ?? "").trim() : textValue(raw?.NHTSACampaignNumber).trim().toUpperCase();
+      if (!sourceId) return null;
+      const summary = complaint ? redactPublicExcerpt(raw?.summary) : redactPublicExcerpt([raw?.Summary, raw?.Consequence].filter(Boolean).join(" "));
+      const component = compactPublicText(complaint ? raw?.components : raw?.Component);
+      const product = complaint && Array.isArray(raw?.products) ? raw.products[0] || {} : {};
+      const year = String(complaint ? product.productYear ?? query.year : raw?.ModelYear ?? query.year);
+      const make = compactPublicText(complaint ? product.productMake || query.make : raw?.Make || query.make);
+      const model = compactPublicText(complaint ? product.productModel || query.model : raw?.Model || query.model);
+      const vehicle = [year, make, model].filter(Boolean).join(" ");
+      const detailUrl = new URL(complaint ? "https://api.nhtsa.gov/complaints/odinumber" : "https://api.nhtsa.gov/recalls/campaignNumber");
+      detailUrl.searchParams.set(complaint ? "odinumber" : "campaignNumber", sourceId);
+      return {
+        sourceKey: `nhtsa:${complaint ? "complaint" : "recall"}:${sourceId.toLocaleLowerCase()}`,
+        sourceType,
+        sourceId,
+        sourceLabel: complaint ? `NHTSA Complaint ODI ${sourceId}` : `NHTSA Recall ${sourceId}`,
+        sourceUri: detailUrl.toString(),
+        searchUri,
+        provider: "NHTSA",
+        jurisdiction: "US",
+        evidenceLevel: complaint ? "E1" : "E4",
+        ontologyLevel: "O2 candidate",
+        evidenceRole: complaint ? "SituationDiscoveryEvidence" : "DefectMechanismEvidence",
+        recordDate: compactPublicText(complaint ? raw?.dateOfIncident || raw?.dateComplaintFiled : raw?.ReportReceivedDate),
+        component,
+        vehicle,
+        excerpt: summary.slice(0, MAX_PUBLIC_EXCERPT),
+        retrievedAt
+      };
+    }
+
+    function suggestOntologyClass(record) {
+      const fallback = classIriByLabel.get("VehicleActivity") || classIriByLabel.get("Vehicle") || orderedClasses[0].id;
+      if (record.sourceType === "recall") {
+        return {
+          classIri: fallback,
+          reason: "리콜은 결함·시정 근거(E4)이지만 특정 차량 행동의 발생을 직접 입증하지 않으므로 VehicleActivity 수준의 보수적 매핑을 추천했습니다."
+        };
+      }
+      const text = `${record.component} ${record.excerpt}`.toLocaleLowerCase();
+      const responseFailure = /(fail(?:ed|ure)?|unable|could not|would not|did not|does not)\s+(?:to\s+)?(?:stop|slow|decelerate|accelerate)|brakes?\s+(?:did not|failed|would not|were not)\s+(?:work|engage|stop)|lost power|loss of power|stall(?:ed|ing)?|shut down|hesitat/;
+      if (responseFailure.test(text)) {
+        return {
+          classIri: fallback,
+          reason: "제어 요구와 관찰 반응의 불일치 가능성이 있어 실제 Accelerate 또는 Decelerate를 단정하지 않고 VehicleActivity를 추천했습니다."
+        };
+      }
+      const unintendedAcceleration = /(?:unintended|unexpected|independent|independently|uncommanded|sudden|suddenly)[\w\s-]{0,24}(?:accelerat|surge|lunge)|accelerated\s+(?:on its own|without)/;
+      if (unintendedAcceleration.test(text) && classIriByLabel.has("Accelerate")) {
+        return {
+          classIri: classIriByLabel.get("Accelerate"),
+          reason: "공개 요약에 실제 비의도 가속·급증을 나타내는 표현이 있어 Accelerate를 추천했습니다. 이는 여전히 신고 Claim의 검토 후보입니다."
+        };
+      }
+      const explicitStop = /(?:vehicle|car|suv)\s+(?:suddenly\s+|abruptly\s+)?(?:stopped|came to (?:a )?(?:complete )?stop|became immobile)/;
+      if (explicitStop.test(text) && classIriByLabel.has("Stop")) {
+        return {
+          classIri: classIriByLabel.get("Stop"),
+          reason: "공개 요약에 실제 정지 상태가 명시되어 Stop을 추천했습니다. 제동 입력만으로 정지를 추정하지 않았습니다."
+        };
+      }
+      const explicitDeceleration = /(?:vehicle|car|suv)\s+(?:suddenly\s+|abruptly\s+)?(?:slowed|decelerated|slowed down)/;
+      if (explicitDeceleration.test(text) && classIriByLabel.has("Decelerate")) {
+        return {
+          classIri: classIriByLabel.get("Decelerate"),
+          reason: "공개 요약에 실제 속도 감소가 명시되어 Decelerate를 추천했습니다."
+        };
+      }
+      return {
+        classIri: fallback,
+        reason: "자료에 차량 행동은 나타나지만 특정 Accelerate·Decelerate·Stop을 확정할 표현이 부족하여 VehicleActivity를 추천했습니다."
+      };
+    }
+
+    function candidateMatches(record, terms) {
+      if (!terms.length) return [];
+      const haystack = `${record.component} ${record.excerpt}`.toLocaleLowerCase();
+      return terms.filter(term => haystack.includes(term));
+    }
+
+    function makeTextElement(tag, text, className = "") {
+      const element = document.createElement(tag);
+      element.textContent = text;
+      if (className) element.className = className;
+      return element;
+    }
+
+    function approvePublicCandidate(candidate, classIri) {
+      const status = document.getElementById("public-search-status");
+      if (approvedMappings.some(mapping => mapping.sourceKey === candidate.sourceKey)) {
+        publicCandidates = publicCandidates.filter(item => item.sourceKey !== candidate.sourceKey);
+        status.textContent = `${candidate.sourceLabel}은 이미 활성 승인 매핑에 있어 추천에서 제외했습니다.`;
+        renderRecommendationWorkspace();
+        return;
+      }
+      if (!byId.has(classIri)) {
+        status.textContent = "현재 OpenXOntology에 존재하는 클래스를 선택해야 합니다.";
+        status.className = "error-text";
+        return;
+      }
+      const classNode = byId.get(classIri);
+      const suggestedNode = byId.get(candidate.suggestedClassIri);
+      const finalReason = classIri === candidate.suggestedClassIri
+        ? candidate.mappingReason
+        : `${candidate.mappingReason} 검토자가 추천 클래스 ${suggestedNode?.label || candidate.suggestedClassIri}를 ${classNode.label}로 변경하여 승인했습니다.`;
+      const previousDecision = latestReviewDecisionMap(reviewDecisions).get(candidate.sourceKey);
+      const decidedAt = new Date().toISOString();
+      const decisionId = nextReviewDecisionId();
+      const mapping = normalizeApprovedMapping({
+        id: `urn:openxontology:approved-mapping:${encodeURIComponent(candidate.sourceKey)}:${decisionId.split(":").pop()}`,
+        ...candidate,
+        label: `${candidate.sourceLabel} → ${classNode.label}`,
+        typeIri: classIri,
+        mappingReason: finalReason,
+        decision: "ApprovedMapping",
+        approvalDecisionId: decisionId,
+        approvedAt: decidedAt
+      });
+      const decision = normalizeReviewDecision({
+        decisionId,
+        sourceKey: candidate.sourceKey,
+        decision: "Approved",
+        decidedAt,
+        typeIri: classIri,
+        reason: finalReason,
+        actor: "User",
+        supersedesDecisionId: previousDecision?.decisionId || ""
+      });
+      const nextRecords = [...approvedMappingRecords, mapping];
+      const nextDecisions = [...reviewDecisions, decision];
+      if (!isValidApprovedMapping(mapping) || !isValidReviewDecision(decision) || !validateDecisionChain(nextDecisions, nextRecords)) {
+        status.textContent = "승인 매핑을 저장할 수 없습니다. 출처와 클래스를 확인하세요.";
+        status.className = "error-text";
+        return;
+      }
+      try {
+        saveApprovalState(nextRecords, nextDecisions);
+      } catch (error) {
+        status.textContent = "브라우저 저장소에 승인 결정 이력을 보존하지 못해 승인하지 않았습니다.";
+        status.className = "error-text";
+        return;
+      }
+      approvedMappingRecords = nextRecords;
+      reviewDecisions = nextDecisions;
+      approvedMappings = deriveActiveApprovedMappings(approvedMappingRecords, reviewDecisions);
+      publicCandidates = publicCandidates.filter(item => item.sourceKey !== candidate.sourceKey);
+      status.className = "muted";
+      status.textContent = `${candidate.sourceLabel}의 ${classNode.label} 매핑을 승인하고 결정 이력과 그래프에 추가했습니다.`;
+      renderRecommendationWorkspace();
+      updateSummary();
+      if (!panels.get("instances").hidden) drawInstanceGraph();
+    }
+
+    function renderRecommendationList() {
+      const list = document.getElementById("recommendation-list");
+      list.replaceChildren();
+      document.getElementById("recommendation-count").textContent = `(${publicCandidates.length})`;
+      if (!publicCandidates.length) {
+        list.append(makeTextElement("p", "현재 검토 대기 추천이 없습니다. 검색 조건을 바꾸거나 활성 승인 매핑을 확인하세요.", "muted"));
+        return;
+      }
+      publicCandidates.forEach(candidate => {
+        const article = document.createElement("article");
+        article.className = "candidate-card";
+        const heading = document.createElement("div");
+        heading.className = "candidate-heading";
+        const headingText = document.createElement("div");
+        headingText.append(makeTextElement("h3", candidate.sourceLabel));
+        const sourceLink = document.createElement("a");
+        sourceLink.href = candidate.sourceUri;
+        sourceLink.target = "_blank";
+        sourceLink.rel = "noopener";
+        sourceLink.textContent = "NHTSA 공식 레코드";
+        heading.append(headingText, sourceLink);
+
+        const metadata = document.createElement("div");
+        metadata.className = "candidate-meta";
+        [`자료 키 ${candidate.sourceKey}`, `${candidate.provider} · ${candidate.jurisdiction}`, candidate.vehicle || "차량 미상", candidate.recordDate || "날짜 미상", candidate.component || "구성품 미상", `${candidate.evidenceLevel} · ${candidate.ontologyLevel} · ${candidate.evidenceRole}`, `검색 ${candidate.retrievedAt}`].forEach(value => metadata.append(makeTextElement("span", value)));
+        const excerpt = makeTextElement("p", candidate.excerpt || "공개 요약이 없습니다.", "candidate-excerpt");
+        const matches = makeTextElement("p", candidate.matchedTerms.length ? `일치 검색어: ${candidate.matchedTerms.join(", ")}` : "검색어 필터 없음", "muted");
+
+        const mappingRow = document.createElement("div");
+        mappingRow.className = "mapping-row";
+        const classLabel = document.createElement("label");
+        classLabel.textContent = "추천 클래스(검토자가 변경 가능)";
+        const classSelect = document.createElement("select");
+        orderedClasses.forEach(node => {
+          const option = document.createElement("option");
+          option.value = node.id;
+          option.textContent = `${node.label} — ${node.layer}`;
+          if (node.id === candidate.suggestedClassIri) option.selected = true;
+          classSelect.append(option);
+        });
+        classLabel.append(classSelect);
+        const reasonLabel = document.createElement("div");
+        reasonLabel.append(makeTextElement("span", "추천 이유", "muted"), makeTextElement("p", candidate.mappingReason));
+        const approve = document.createElement("button");
+        approve.type = "button";
+        approve.className = "primary";
+        approve.textContent = "매핑 승인 및 그래프 추가";
+        approve.addEventListener("click", () => approvePublicCandidate(candidate, classSelect.value));
+        mappingRow.append(classLabel, reasonLabel, approve);
+        article.append(heading, metadata, excerpt, matches, mappingRow);
+        list.append(article);
+      });
+    }
+
+    function removeApprovedMapping(sourceKey) {
+      const mapping = approvedMappings.find(item => item.sourceKey === sourceKey);
+      if (!mapping || !window.confirm(`${mapping.sourceId} 승인 매핑을 취소할까요? 취소 결정은 이력에 남고 이후 검색에서 다시 추천될 수 있습니다.`)) return;
+      const previousDecision = latestReviewDecisionMap(reviewDecisions).get(sourceKey);
+      if (!previousDecision) return;
+      const decision = normalizeReviewDecision({
+        decisionId: nextReviewDecisionId(),
+        sourceKey,
+        decision: "Revoked",
+        decidedAt: new Date().toISOString(),
+        typeIri: mapping.typeIri,
+        reason: "사용자가 활성 승인 매핑을 취소했습니다.",
+        actor: "User",
+        supersedesDecisionId: previousDecision.decisionId
+      });
+      const nextDecisions = [...reviewDecisions, decision];
+      if (!isValidReviewDecision(decision) || !validateDecisionChain(nextDecisions, approvedMappingRecords)) return;
+      const status = document.getElementById("public-search-status");
+      try {
+        saveApprovalState(approvedMappingRecords, nextDecisions);
+      } catch (error) {
+        status.textContent = "브라우저 저장소에 취소 결정 이력을 보존하지 못해 승인 상태를 변경하지 않았습니다.";
+        status.className = "error-text";
+        return;
+      }
+      reviewDecisions = nextDecisions;
+      approvedMappings = deriveActiveApprovedMappings(approvedMappingRecords, reviewDecisions);
+      status.className = "muted";
+      status.textContent = `${mapping.sourceId} 승인 취소 결정을 이력에 추가했습니다.`;
+      renderRecommendationWorkspace();
+      updateSummary();
+      if (!panels.get("instances").hidden) drawInstanceGraph();
+    }
+
+    function renderApprovedMappings() {
+      const body = document.getElementById("approved-mapping-body");
+      body.replaceChildren();
+      document.getElementById("approved-mapping-count").textContent = `(${approvedMappings.length})`;
+      document.getElementById("review-decision-count").textContent = reviewDecisions.length.toLocaleString();
+      if (!approvedMappings.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.className = "muted";
+        cell.textContent = "아직 사용자 승인 매핑이 없습니다.";
+        row.append(cell);
+        body.append(row);
+        return;
+      }
+      approvedMappings.forEach(mapping => {
+        const row = document.createElement("tr");
+        const source = document.createElement("td");
+        const link = document.createElement("a");
+        link.href = mapping.sourceUri;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = mapping.sourceId;
+        source.append(link, document.createElement("br"), document.createTextNode(mapping.vehicle || mapping.provider));
+        const semantic = makeTextElement("td", byId.get(mapping.typeIri)?.label || mapping.typeIri);
+        const evidence = makeTextElement("td", `${mapping.evidenceLevel} · ${mapping.ontologyLevel}`);
+        const approvedAt = makeTextElement("td", mapping.approvedAt || "시각 미상");
+        const actions = document.createElement("td");
+        actions.className = "actions";
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "small danger";
+        remove.textContent = "승인 취소";
+        remove.addEventListener("click", () => removeApprovedMapping(mapping.sourceKey));
+        actions.append(remove);
+        row.append(source, semantic, evidence, approvedAt, actions);
+        body.append(row);
+      });
+    }
+
+    function renderRecommendationWorkspace() {
+      renderRecommendationList();
+      renderApprovedMappings();
+    }
+
+    document.getElementById("public-search-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const status = document.getElementById("public-search-status");
+      const button = document.getElementById("public-search-submit");
+      const sourceType = document.getElementById("public-source").value;
+      const year = document.getElementById("public-year").value.trim();
+      const make = document.getElementById("public-make").value.trim();
+      const model = document.getElementById("public-model").value.trim();
+      const yearNumber = Number(year);
+      const terms = publicSearchTerms(document.getElementById("public-keywords").value);
+      const limit = Number(document.getElementById("public-limit").value) || 20;
+      if (publicSearchController) {
+        publicSearchSequence += 1;
+        publicSearchController.abort();
+        publicSearchController = null;
+        button.disabled = false;
+        button.textContent = "검색하여 추천";
+      }
+      if (!/^\d{4}$/.test(year) || yearNumber < 1949 || yearNumber > 2100 || !make || !model) {
+        status.className = "error-text";
+        status.textContent = "1949~2100 범위의 연식 4자리, 제조사와 모델을 모두 입력하세요.";
+        return;
+      }
+      const controller = new AbortController();
+      publicSearchController = controller;
+      const requestSequence = ++publicSearchSequence;
+      const endpoint = sourceType === "complaint" ? "https://api.nhtsa.gov/complaints/complaintsByVehicle" : "https://api.nhtsa.gov/recalls/recallsByVehicle";
+      const url = new URL(endpoint);
+      url.search = new URLSearchParams({make, model, modelYear: year}).toString();
+      button.disabled = true;
+      button.textContent = "검색 중…";
+      status.className = "muted";
+      status.textContent = "NHTSA 공식 공개 API를 조회하고 있습니다.";
+      try {
+        const response = await fetch(url.toString(), {signal: controller.signal, headers: {Accept: "application/json"}});
+        if (!response.ok) throw new Error(`NHTSA API HTTP ${response.status}`);
+        const payload = await response.json();
+        if (requestSequence !== publicSearchSequence) return;
+        if (!payload || !Array.isArray(payload.results)) throw new Error("NHTSA API 응답 형식을 확인할 수 없습니다.");
+        const retrievedAt = new Date().toISOString();
+        const query = {sourceType, year, make, model};
+        const unique = new Map();
+        payload.results.forEach(raw => {
+          const record = normalizePublicRecord(sourceType, raw, url.toString(), query, retrievedAt);
+          if (record && !unique.has(record.sourceKey)) unique.set(record.sourceKey, record);
+        });
+        const relevant = [...unique.values()].map(record => ({record, matchedTerms: candidateMatches(record, terms)})).filter(item => !terms.length || item.matchedTerms.length);
+        const approvedKeys = new Set(approvedMappings.map(mapping => mapping.sourceKey));
+        const excluded = relevant.filter(item => approvedKeys.has(item.record.sourceKey)).length;
+        publicCandidates = relevant
+          .filter(item => !approvedKeys.has(item.record.sourceKey))
+          .sort((a, b) => (Date.parse(b.record.recordDate) || 0) - (Date.parse(a.record.recordDate) || 0) || a.record.sourceKey.localeCompare(b.record.sourceKey))
+          .slice(0, limit)
+          .map(item => {
+            const suggestion = suggestOntologyClass(item.record);
+            return {...item.record, suggestedClassIri: suggestion.classIri, mappingReason: suggestion.reason, matchedTerms: item.matchedTerms};
+          });
+        renderRecommendationWorkspace();
+        const duplicateRows = payload.results.length - unique.size;
+        status.textContent = `공식 레코드 ${payload.results.length}건 · 검색어 일치 ${relevant.length}건 · 활성 승인으로 제외 ${excluded}건 · 중복 응답 ${duplicateRows}건 · 추천 ${publicCandidates.length}건`;
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+        publicCandidates = [];
+        renderRecommendationWorkspace();
+        status.className = "error-text";
+        status.textContent = `공개 자료를 검색하지 못했습니다: ${error?.message || "네트워크 또는 API 상태를 확인하세요."}`;
+      } finally {
+        if (requestSequence === publicSearchSequence) {
+          button.disabled = false;
+          button.textContent = "검색하여 추천";
+          publicSearchController = null;
+        }
+      }
+    });
+
+    document.getElementById("approved-export").addEventListener("click", () => {
+      const payload = {
+        schemaVersion: "0.2.1",
+        kind: "approved-instance-mappings",
+        exportedAt: new Date().toISOString(),
+        instances: approvedMappingRecords,
+        decisions: reviewDecisions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"});
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "openxontology-approval-decision-history.json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+    });
+
+    document.getElementById("approved-import-file").addEventListener("change", event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        const status = document.getElementById("public-search-status");
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (parsed?.schemaVersion !== "0.2.1" || parsed?.kind !== "approved-instance-mappings") throw new Error("지원하는 승인 이력 형식이 아닙니다.");
+          if (!Array.isArray(parsed.instances) || !Array.isArray(parsed.decisions)) throw new Error("instances와 decisions 배열이 모두 필요합니다.");
+          const incomingMappings = parsed.instances.map(normalizeApprovedMapping);
+          const incomingDecisions = parsed.decisions.map(normalizeReviewDecision);
+          if (incomingMappings.some(mapping => !isValidApprovedMapping(mapping))) throw new Error("유효하지 않은 승인 매핑이 포함되어 있습니다.");
+          if (incomingDecisions.some(decision => !isValidReviewDecision(decision))) throw new Error("유효하지 않은 검토 결정이 포함되어 있습니다.");
+
+          const mergedMappings = new Map(approvedMappingRecords.map(mapping => [mapping.approvalDecisionId, mapping]));
+          const mergedDecisions = new Map(reviewDecisions.map(decision => [decision.decisionId, decision]));
+          let addedMappings = 0;
+          let addedDecisions = 0;
+          incomingMappings.forEach(mapping => {
+            const existing = mergedMappings.get(mapping.approvalDecisionId);
+            if (existing && JSON.stringify(existing) !== JSON.stringify(mapping)) throw new Error(`매핑 결정 ID 충돌: ${mapping.approvalDecisionId}`);
+            if (!existing) {
+              mergedMappings.set(mapping.approvalDecisionId, mapping);
+              addedMappings += 1;
+            }
+          });
+          incomingDecisions.forEach(decision => {
+            const existing = mergedDecisions.get(decision.decisionId);
+            if (existing && JSON.stringify(existing) !== JSON.stringify(decision)) throw new Error(`검토 결정 ID 충돌: ${decision.decisionId}`);
+            if (!existing) {
+              mergedDecisions.set(decision.decisionId, decision);
+              addedDecisions += 1;
+            }
+          });
+          const nextRecords = [...mergedMappings.values()].sort((a, b) => a.approvalDecisionId.localeCompare(b.approvalDecisionId));
+          const nextDecisions = [...mergedDecisions.values()].sort(compareReviewDecisions);
+          if (!validateDecisionChain(nextDecisions, nextRecords)) throw new Error("승인·취소 결정 사슬 또는 매핑 연결이 일관되지 않습니다.");
+
+          saveApprovalState(nextRecords, nextDecisions);
+          const nextActiveMappings = deriveActiveApprovedMappings(nextRecords, nextDecisions);
+          approvedMappingRecords = nextRecords;
+          reviewDecisions = nextDecisions;
+          approvedMappings = nextActiveMappings;
+          const approvedKeys = new Set(nextActiveMappings.map(mapping => mapping.sourceKey));
+          publicCandidates = publicCandidates.filter(candidate => !approvedKeys.has(candidate.sourceKey));
+          renderRecommendationWorkspace();
+          updateSummary();
+          status.className = "muted";
+          status.textContent = `승인 매핑 기록 ${addedMappings}건과 검토 결정 ${addedDecisions}건을 원자적으로 병합했습니다.`;
+        } catch (error) {
+          status.className = "error-text";
+          status.textContent = `승인 결정 이력 JSON을 가져오지 못했습니다: ${error?.message || "파일 형식을 확인하세요."}`;
+        }
+        event.target.value = "";
+      });
+      reader.readAsText(file);
+    });
+
     const instanceGraph = document.getElementById("instance-graph");
     const instanceCamera = createGraphCamera(instanceGraph, document.getElementById("instance-zoom-status"));
     const instanceFilter = document.getElementById("instance-source-filter");
 
     function buildInstanceGraph() {
       const filter = instanceFilter.value;
+      const showBase = filter === "all" || filter === "base";
+      const showApproved = filter === "all" || filter === "approved";
+      const showDraft = filter === "all" || filter === "draft";
       const nodes = new Map();
       const edges = [];
       const addClassReference = iri => {
@@ -1140,7 +1916,7 @@
         return key;
       };
 
-      if (filter !== "draft") {
+      if (showBase) {
         data.instances.forEach(instance => {
           const key = `base:${instance.id}`;
           nodes.set(key, {id: key, kind: "base", label: instance.label, subtitle: "원본 인스턴스", sourceId: instance.id, iri: instance.iri, description: instance.comment, types: instance.types});
@@ -1156,7 +1932,35 @@
         });
       }
 
-      if (filter !== "base") {
+      if (showApproved) {
+        approvedMappings.forEach(mapping => {
+          const key = `approved:${mapping.sourceKey}`;
+          nodes.set(key, {
+            id: key,
+            kind: "approved",
+            label: mapping.label || mapping.sourceId,
+            subtitle: `${mapping.evidenceLevel} · 사용자 승인 매핑`,
+            sourceId: mapping.sourceId,
+            sourceKey: mapping.sourceKey,
+            sourceUri: mapping.sourceUri,
+            description: mapping.excerpt,
+            semanticClassIri: mapping.typeIri,
+            mappingReason: mapping.mappingReason,
+            ontologyLevel: mapping.ontologyLevel,
+            evidenceRole: mapping.evidenceRole,
+            approvalDecisionId: mapping.approvalDecisionId,
+            approvedAt: mapping.approvedAt,
+            retrievedAt: mapping.retrievedAt,
+            recordDate: mapping.recordDate,
+            component: mapping.component,
+            vehicle: mapping.vehicle
+          });
+          const classKey = addClassReference(mapping.typeIri);
+          edges.push({source: key, target: classKey, label: "mapsToClass", kind: "mapping"});
+        });
+      }
+
+      if (showDraft) {
         let assetKey = null;
         if (draft.asset.id || draft.asset.name) {
           assetKey = `asset:${draft.asset.id || "unidentified"}`;
@@ -1186,7 +1990,7 @@
       const fields = document.getElementById("instance-detail-fields");
       fields.replaceChildren();
       if (!node) {
-        title.textContent = "인스턴스를 선택하세요";
+        title.textContent = "노드를 선택하세요";
         description.textContent = "그래프 노드를 선택하면 출처와 의미 바인딩을 확인할 수 있습니다.";
         return;
       }
@@ -1195,6 +1999,7 @@
       const values = [];
       if (node.kind === "class") values.push(["종류", "클래스 참조"], ["IRI", node.iri]);
       if (node.kind === "base") values.push(["출처", "원본 TTL"], ["IRI", node.iri], ["타입", (node.types || []).map(localName).join(", ") || "미지정"]);
+      if (node.kind === "approved") values.push(["출처", `NHTSA ${node.sourceId}`], ["증거 수준", node.subtitle.split(" · ")[0]], ["의미 수준", node.ontologyLevel], ["승인 상태", "ApprovedMapping"], ["의미 클래스(매핑 대상)", byId.get(node.semanticClassIri)?.label || "미지정"], ["승인 결정", node.approvalDecisionId || "미지정"], ["차량", node.vehicle || "미지정"], ["구성품", node.component || "미지정"], ["추천 근거", node.mappingReason || "미지정"], ["검색 시각", node.retrievedAt || "미지정"], ["승인 시각", node.approvedAt || "미지정"]);
       if (node.kind === "asset") values.push(["출처", "플랜트 모델 초안"], ["자산 ID", node.sourceId || "미지정"], ["Revision", node.revision || "미지정"], ["대상", node.target || "미지정"]);
       if (node.kind === "draft") values.push(["출처", "플랜트 모델 초안"], ["요소 ID", node.sourceId], ["P-Level", node.subtitle.split(" · ")[0]], ["의미 클래스", byId.get(node.semanticClassIri)?.label || "미지정"], ["모델 경로", node.modelPath || "미지정"], ["인터페이스", node.interfaceRef || "미지정"]);
       values.forEach(([term, value]) => {
@@ -1210,14 +2015,26 @@
         }
         fields.append(dt, dd);
       });
+      if (node.kind === "approved" && node.sourceUri) {
+        const dt = document.createElement("dt");
+        dt.textContent = "공식 레코드";
+        const dd = document.createElement("dd");
+        const link = document.createElement("a");
+        link.href = node.sourceUri;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "NHTSA에서 열기";
+        dd.append(link);
+        fields.append(dt, dd);
+      }
     }
 
     function drawInstanceGraph() {
       const graphData = buildInstanceGraph();
-      const nodesByKind = {asset: [], base: [], draft: [], class: []};
+      const nodesByKind = {asset: [], base: [], approved: [], draft: [], class: []};
       graphData.nodes.forEach(node => nodesByKind[node.kind].push(node));
       Object.values(nodesByKind).forEach(nodes => nodes.sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id)));
-      const instanceNodes = [...nodesByKind.asset, ...nodesByKind.base, ...nodesByKind.draft];
+      const instanceNodes = [...nodesByKind.asset, ...nodesByKind.base, ...nodesByKind.approved, ...nodesByKind.draft];
       const classNodes = nodesByKind.class;
       const maxRows = Math.max(instanceNodes.length, classNodes.length, 1);
       const width = 920;
@@ -1249,7 +2066,7 @@
         const target = positions.get(edge.target);
         if (!source || !target) return;
         const clipped = clippedEndpoints(source, target);
-        const line = svgElement("line", {x1: clipped.start.x, y1: clipped.start.y, x2: clipped.end.x, y2: clipped.end.y, class: `instance-edge ${edge.kind === "type" ? "type-edge" : ""} ${edge.kind === "draft" ? "draft-edge" : ""}`});
+        const line = svgElement("line", {x1: clipped.start.x, y1: clipped.start.y, x2: clipped.end.x, y2: clipped.end.y, class: `instance-edge ${edge.kind === "type" ? "type-edge" : ""} ${edge.kind === "mapping" ? "mapping-edge" : ""} ${edge.kind === "draft" ? "draft-edge" : ""}`});
         instanceGraph.append(line);
         const label = svgElement("text", {x: String((source.x + target.x) / 2), y: String((source.y + target.y) / 2 - 6), class: "edge-label"});
         label.textContent = shortText(edge.label, 22);
@@ -1262,7 +2079,7 @@
         if (node.kind === "class") classes.push("class-reference");
         if (node.id === selectedInstanceId) classes.push("selected");
         const group = svgElement("g", {class: classes.join(" "), transform: `translate(${position.x - 90} ${position.y - 29})`, role: "button", tabindex: "0", "aria-label": `${node.label}, ${node.subtitle}`});
-        const fill = node.kind === "class" ? "var(--class-node)" : node.kind === "asset" ? "var(--asset)" : node.kind === "draft" ? "var(--draft)" : "var(--core)";
+        const fill = node.kind === "class" ? "var(--class-node)" : node.kind === "asset" ? "var(--asset)" : node.kind === "approved" ? "var(--approved)" : node.kind === "draft" ? "var(--draft)" : "var(--core)";
         group.append(svgElement("rect", {width: "180", height: "58", fill}));
         const label = svgElement("text", {x: "90", y: "23", "text-anchor": "middle"});
         label.textContent = shortText(node.label, 25);
@@ -1286,7 +2103,10 @@
 
       if (!graphData.nodes.length) {
         const empty = svgElement("text", {x: "460", y: "210", "text-anchor": "middle", fill: "var(--muted)"});
-        empty.textContent = instanceFilter.value === "base" || instanceFilter.value === "all" ? "원본 온톨로지에는 명명된 인스턴스가 없습니다. 플랜트 모델 구성에서 초안 요소를 추가하세요." : "플랜트 모델 초안 요소가 없습니다.";
+        if (instanceFilter.value === "base") empty.textContent = "원본 온톨로지에는 명명된 인스턴스가 없습니다.";
+        else if (instanceFilter.value === "approved") empty.textContent = "사용자 승인 매핑 아티팩트가 없습니다. 공개 자료 추천에서 검색하고 승인하세요.";
+        else if (instanceFilter.value === "draft") empty.textContent = "플랜트 모델 초안 요소가 없습니다.";
+        else empty.textContent = "원본 온톨로지에는 명명된 인스턴스가 없으며, 승인 매핑과 플랜트 모델 초안도 없습니다. 공개 자료를 검색하거나 모델 초안을 구성하세요.";
         instanceGraph.append(empty);
       }
       if (selectedInstanceId) {
@@ -1300,7 +2120,7 @@
       }
       instancePositions = positions;
       document.getElementById("instance-graph-status").textContent = `· ${graphData.nodes.length}개 노드 · ${graphData.edges.length}개 관계`;
-      document.getElementById("instance-summary").textContent = `원본 명명 인스턴스 ${data.stats.namedInstances.toLocaleString()}개 · 초안 모델 요소 ${draft.elements.length.toLocaleString()}개 · 초안 관계 ${draft.relations.length.toLocaleString()}개`;
+      document.getElementById("instance-summary").textContent = `원본 명명 인스턴스 ${data.stats.namedInstances.toLocaleString()}개 · 사용자 승인 매핑 ${approvedMappings.length.toLocaleString()}개 · 초안 모델 요소 ${draft.elements.length.toLocaleString()}개 · 초안 관계 ${draft.relations.length.toLocaleString()}개`;
       instanceCamera.setBase({x: 0, y: 0, width, height});
     }
 
@@ -1311,13 +2131,14 @@
     document.getElementById("instance-focus-selected").addEventListener("click", () => instanceCamera.focusAt(instancePositions.get(selectedInstanceId)));
 
     function updateSummary() {
-      document.getElementById("summary").textContent = `${data.stats.classes.toLocaleString()}개 클래스 · ${data.stats.namedInstances.toLocaleString()}개 원본 인스턴스 · ${draft.elements.length.toLocaleString()}개 플랜트 모델 초안 요소 · ${data.stats.subClassOf.toLocaleString()}개 직접 상속 관계`;
+      document.getElementById("summary").textContent = `${data.stats.classes.toLocaleString()}개 클래스 · ${data.stats.namedInstances.toLocaleString()}개 원본 인스턴스 · ${approvedMappings.length.toLocaleString()}개 사용자 승인 매핑 · ${draft.elements.length.toLocaleString()}개 플랜트 모델 초안 요소 · ${data.stats.subClassOf.toLocaleString()}개 직접 상속 관계`;
     }
 
     updateClassResults();
     updateClassDetails();
     drawClassGraph();
     renderComposer();
+    renderRecommendationWorkspace();
   })();
   </script>
 </body>

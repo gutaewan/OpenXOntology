@@ -1,4 +1,4 @@
-# 요구사항 카탈로그 v0.2.0
+# 요구사항 카탈로그 v0.2.1
 
 ## ID와 상태 규칙
 
@@ -25,6 +25,7 @@
 | `REQ-EVD-001` | 자료원별 공통 데이터 계약과 증거 역할을 정의한다. | source URL, snapshot, version, unit of analysis, 권리와 제한이 필수로 기록된다. | Approved |
 | `REQ-EVD-002` | Source·Claim·Candidate·Approved를 분리한다. | 주장이나 후보가 검토 없이 승인 사실 그래프에 들어가지 않는다. | Approved |
 | `REQ-EVD-003` | 제어 입력과 관찰된 차량 반응을 분리한다. | 브레이크 요구가 있어도 실제 속도가 감소하지 않으면 `Decelerate`로 단정하지 않는다. | Approved |
+| `REQ-EVD-004` | 허용된 공개 공식자료를 검색해 출처가 보존된 인스턴스 매핑 후보를 제안한다. | 검색 결과마다 안정적인 자료 키, 기관·관할, 레코드 ID·URL, 검색시각, E/O 수준, 요약, 추천 클래스와 추천 이유를 표시한다. 신고 응답의 VIN 필드는 후보로 추출하거나 지속 저장·표시·내보내지 않고 요약의 VIN·이메일·미국 전화번호 패턴을 마스킹하며 자동 위험평가를 수행하지 않는다. | Implemented |
 | `REQ-ONT-001` | 별도 Application Ontology v0.1을 정의한다. | OpenXOntology 원본을 수정하지 않고 Source, Claim, Situation, Review, Model Bridge를 확장한다. | Approved |
 | `REQ-LVL-001` | 모든 항목에 E/O/P 수준 기준을 적용한다. | 자료 이용 수준, 의미 표현 수준, 모델 능력을 독립적으로 표시하고 승격 규칙을 검증한다. | Approved |
 | `REQ-VIS-001` | 현재 온톨로지의 클래스와 상속 관계를 시각적으로 탐색한다. | 클래스 검색, 상·하위 상속 관계 탐색, 상세 설명, 범위 필터가 가능하고 현재 TTL에서 재생성된다. | Implemented |
@@ -35,6 +36,7 @@
 | `REQ-MDL-002` | 승인 상황을 모델 요구·Gap·변경 요청·검증으로 연결한다. | 상황에서 모델 변경 필요성과 검증 결과까지 양방향 추적할 수 있다. | Approved |
 | `REQ-MDL-003` | OpenXOntology 의미 클래스에 바인딩된 플랜트 모델 초안을 구성한다. | Draft 자산, 안정적 요소 ID, 클래스 바인딩, 요소별 P-Level, 모델 경로·인터페이스와 타입 관계를 작성·편집·삭제하고 무결성을 검증하여 JSON으로 가져오거나 내보낸다. 원본 TTL·실제 모델·release는 변경하지 않는다. | Implemented |
 | `REQ-REV-001` | 승인과 모델 변경에는 사람의 명시적 결정이 필요하다. | 자동화는 후보만 제안하고 ReviewDecision만 승인 상태를 변경한다. | Approved |
+| `REQ-REV-002` | 공개자료 추천은 사용자의 명시적 승인 뒤에만 매핑 아티팩트로 추가한다. | 검색이나 추천만으로 매핑을 만들지 않는다. 승인·취소·재승인은 삭제하지 않는 ReviewDecision 사슬과 고유 매핑 revision으로 보존하고 최신 Approved 상태의 자료 키만 다음 추천에서 제외한다. 승인 매핑의 클래스 연결은 `mapsToClass`이며 자료 내용을 사실, `rdf:type` 도메인 개체 또는 승인 운용상황으로 확정하지 않는다. | Implemented |
 | `REQ-VAL-001` | 출처·승인·단위·E/O/P 전이를 SHACL v0.1로 검증한다. | 출처 없는 Claim, 검토 없는 승인, 잘못된 통계 승격과 단위 누락을 탐지한다. | Approved |
 | `REQ-VAL-002` | 구동·제동 골든셋을 구성한다. | 정상·상충·결측·중복·기각 사례와 기대 매핑·검토 결과를 포함한다. 표본 크기는 TBD이다. | Approved |
 | `REQ-VAL-003` | 자동 위험평가는 MVP에서 제외한다. | 위험점수·ASIL·책임·원인 확정이 자동 산출되지 않는다. | Approved |

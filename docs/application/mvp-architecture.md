@@ -23,6 +23,7 @@
 | 모듈 | 책임 |
 |---|---|
 | Source Registry | 자료원·계약·권리·snapshot·보존 정책 |
+| Public Evidence Search | 허용된 공개 공식 API 검색, 공통 레코드 정규화와 안정적 자료 키 생성 |
 | Ingestion | 허용된 자료만 공통 SourceRecord로 변환 |
 | Claim & Incident | 원문 위치를 가진 주장과 동일 사건 묶음 관리 |
 | Ontology Mapping | 기존 엔티티 재사용·신설·관계 후보와 배치 이유 제안 |
@@ -47,6 +48,58 @@
 - Audit graph: 규칙·모델·사용자·출력 이력
 
 자동화 모듈은 Approved graph나 모델 release를 직접 변경할 수 없습니다.
+
+현재 구현된 첫 수직 슬라이스는 NHTSA 공식 host·경로의 정적 allowlist를
+사용합니다. 위 표의 Source Registry와 수집 전 런타임 권리 gate는 목표
+아키텍처이며 아직 구현되지 않았습니다(`REQ-SRC-001`: Approved). 실제 배포와
+한국·유럽 자료원 확장 전에는 자료원별 권리·보존·트래픽·version 정책을 registry
+레코드로 고정하고 gate를 통과하도록 연결해야 합니다.
+
+## 공개자료 검색·추천·승인 흐름
+
+`REQ-EVD-004`, `REQ-REV-002`의 현재 구현은 NHTSA Complaint와 Recall을
+차종별로 검색하고, 현재 OpenXOntology에 배치할 클래스 후보를 사람이 검토할
+수 있도록 제안합니다.
+
+```text
+연식·제조사·모델·키워드 입력
+→ NHTSA 공식 API 조회
+→ 공개 필드 정규화·VIN 필드 제외·대표 연락처 패턴 마스킹
+→ sourceKey 중복 제거
+→ 보수적 OpenXOntology 클래스 추천과 이유 표시
+→ 사용자가 클래스 확인·수정
+→ 명시적 승인
+→ ApprovedMapping 검토 아티팩트와 append-only ReviewDecision 보존
+→ 인스턴스 관계 그래프 갱신
+```
+
+검색 결과와 추천은 브라우저 메모리에만 있는 `Candidate`이며 승인 버튼을 누르기
+전에는 인스턴스 그래프나 승인 저장소를 바꾸지 않습니다. 승인은 신고·리콜의
+사실성이나 원인, `ApprovedOperationalSituation`을 확정하는 결정이 아니라
+`sourceKey`에 고정된 **온톨로지 매핑 후보**에 대한 검토 결정입니다. 승인된
+매핑은 Review graph에 보존하고 인스턴스 관계 화면에 별도 상태로 투영합니다.
+아티팩트와 선택 클래스의 연결은 `mapsToClass`이며 도메인 개체에 대한
+`rdf:type` 사실 주장이 아닙니다.
+
+현재 안정적 키는 `nhtsa:complaint:{ODI number}`와
+`nhtsa:recall:{campaign number}`입니다. 검색 응답 내 중복, 이미 활성 승인된 키,
+승인 버튼을 누르는 사이 발생한 중복을 각각 검사합니다. 승인할 때마다 고유한
+`approvalDecisionId`로 `ApprovedMapping` revision과 `Approved`
+`ReviewDecision`을 연결합니다. 취소는 기존 기록을 삭제하지 않고 `Revoked`
+결정을 추가하며, 재승인은 그 결정을 잇는 새 revision을 만듭니다. 최신 결정이
+`Approved`인 키만 활성 매핑으로 계산합니다. 결정 이력과 매핑 revision은
+브라우저 로컬 저장소 및 별도 JSON으로 교환하고, 가져오기는 결정 ID 충돌과
+결정 사슬·매핑 연결을 모두 검증한 뒤 원자적으로 병합합니다.
+현재 로컬 저장 구현은 단일 탭 편집 경계이며 다중 탭 동시 쓰기 조정이나 CAS를
+제공하지 않습니다. 운영 저장소로 전환할 때 결정 로그의 낙관적 잠금 또는
+transaction을 추가해야 합니다.
+
+클래스 추천은 의미 매핑 보조이며 위험도 평가가 아닙니다. 명시적인 실제 차량
+행동이 없으면 `VehicleActivity`를 우선하고, 브레이크 요구나 제동 실패만으로
+`Decelerate`를 생성하지 않습니다. 추천된 클래스는 사용자가 현재
+OpenXOntology 클래스 목록에서 수정할 수 있습니다. 신고 응답의 VIN 필드는
+후보로 추출하거나 지속 저장·표시·내보내지 않고, 공개 요약의 VIN 형식·이메일·미국 전화번호 패턴을 마스킹합니다.
+이름·주소·그 밖의 연락처 형식은 승인 전에 사람이 확인합니다.
 
 ## 현재 플랜트 모델 구성 UI
 

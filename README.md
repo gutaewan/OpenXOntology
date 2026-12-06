@@ -15,6 +15,7 @@ ASAM이 공개한 **OpenXOntology Concept v1.0.0** 배포본과, Turtle/OWL 온�
 - `data/operational_instance_seed.json`: checksum과 revision이 고정된 최초 분류 개념·관계 규칙·추론 상황·시간 시나리오 작업공간
 - `data/operational_classification_bundle.example.json`: 추가 분류 source 병합 예제
 - `schemas/operational-classification-bundle.schema.json`: 분류 bundle 1.0.0 교환 스키마
+- `ontology-discovery-proposal-batch` 1.0.0: 독립 일일 worker와 정적 검토 UI 사이의 후보 artifact 계약
 - `documentation/html/`: 공식 User Guide 및 Model Reference HTML
 - `documentation/pdf/`: 공식 User Guide 및 Model Reference PDF
 - `tools/openxontology.py`: 메타데이터 확인, 검색, SPARQL 실행 도구
@@ -78,8 +79,8 @@ make visualize
 - `운용상황 인스턴스`: `OPERATIONAL.md` baseline과 추가 `CatalogDesignSource`
   분류 bundle의 개념·관계·규칙을 검토하고 추론 상황, 시간 시나리오와 가능성
   평가를 승인·교환
-- `외부 자료 탐색 · 중지`: 기존 DiscoveryRun·SourceRecord·후보·승인 이력을
-  보존해 표시하되 새 인터넷 요청은 실행하지 않음
+- `독립 Daily Agent 검토함`: 매일 생성된 proposal batch를 가져와 신규·유사 후보,
+  온톨로지 정합성, 출처·제한과 운용상황 전달 가능성을 검토하고 승인·폐기
 - `플랜트 모델 구성`: Draft 모델 자산과 안정적 요소 ID, OpenXOntology 클래스
   바인딩, 독립 `PlantModelTargetProfile`, 요소별 P-Level, 모델 경로·인터페이스,
   요소 관계와 승인 인스턴스 바인딩 작성·검증 및 JSON 교환
@@ -98,7 +99,7 @@ make visualize
 실제 모델 파일 또는 release를 자동 변경하지 않습니다.
 
 초기 운용상황 작업공간은 `OPERATIONAL.md`와 SHA-256으로 고정한
-`data/operational_instance_seed.json`의 schema 2.1.0에서 생성됩니다. 이미 알고
+`data/operational_instance_seed.json`의 현재 schema에서 생성됩니다. 이미 알고
 있는 항목은
 Application Ontology v0.2의 종류·시간 성격·적용 대상·관찰값·포함/제외 기준과
 파라미터 슬롯을 가진 `OperationalClassificationConcept` 분류 인스턴스로 관리하고,
@@ -141,14 +142,50 @@ constraint·checksum·fingerprint는 `자세히 보기` dialog에서 분리해 �
 4. `분류 개념 JSON 병합`으로 파일을 선택하고 추가·중복 제외 건수를 확인한 뒤
    병합을 승인합니다. 반입된 항목은 원자료 상태와 관계없이 `Candidate`입니다.
 
-전체 backup을 복원할 때만 별도의 `작업공간 JSON 교체`를 사용합니다. 인터넷 검색은
-현재 `Paused`이므로 새 분류 source의 선정과 snapshot 작성은 앱 밖에서 수행합니다.
+전체 backup을 복원할 때만 별도의 `작업공간 JSON 교체`를 사용합니다.
 
-인터넷·공개자료 자동 탐색은 현재 `Paused`입니다. 탭 진입, 범위 변경 및 실행
-버튼으로 외부 endpoint를 호출하지 않습니다. 기존 GDELT adapter,
-`EvidenceDiscoveryScope`, DiscoveryRun·SourceRecord·후보·승인 이력은 삭제하지
-않고 재활성화 가능한 capability로 보존합니다. 재활성화에는 사용자 승인과 Source
-Registry의 권리·기술 gate 재검토가 필요합니다. 세부 정책은
+### 독립 일일 외부자료 탐색
+
+독립 worker는 기본적으로 매일 `08:00 Asia/Seoul`에 실행됩니다. 저장소의 GitHub
+Actions cron은 전날 `23:00 UTC`로 설정하지만 GitHub 사정에 따라 실제 시작은
+지연될 수 있습니다. 정적 HTML은 외부 endpoint를 직접 호출하지 않습니다. worker가
+생성한 `ontology-discovery-proposal-batch` artifact를 내려받아 `독립 에이전트 후보
+JSON 가져오기`로 검토 대기열에 병합합니다.
+
+로컬에서 즉시 한 번 실행하려면 다음 명령을 사용합니다. 같은 현지 날짜·scope·정책의
+중복 실행은 state가 차단하며, 명시적으로 다시 시도할 때만 `--force`를 붙입니다.
+
+```bash
+make discovery
+.venv/bin/python tools/discovery_agent.py run --force
+```
+
+결과는 `data/discovery/inbox/`, 중복 제거 state는 `data/discovery/state.json`에
+생성되며 둘 다 Git 추적 대상이 아닙니다. 워크벤치에서 내보낸
+`openxontology-instance-library.json`을 현재 승인 인스턴스 비교 기준으로 사용할
+때는 `--known-library openxontology-instance-library.json`을 추가합니다. 수집 실패도
+제한된 재시도 후 `Failed` manifest artifact로 남고, 수동 재시도 전까지 승인·
+운용상황 작업공간은 바뀌지 않습니다.
+
+현재 live 자료원은 GDELT DOC 2.0 `ArtList`이며 기사 본문·본문 요약·이미지를 가져오지
+않고 title·URL·domain·language·sourcecountry·seendate 메타데이터만 사용합니다.
+NHTSA, EU Safety Gate, TAAS·한국 공공데이터와 CARE는 Source Registry에서 권리,
+인증, parser gate가 충족될 때까지 `Planned/Blocked`로 남습니다. GDELT가 제공한
+메타데이터 권리는 원 출판사 본문의 이용권으로 간주하지 않습니다.
+
+에이전트는 canonical URL·source key와 semantic fingerprint로 exact 중복을 제외하고,
+완전히 같지 않은 유사 후보는 자동 병합하지 않은 채 차이를 표시합니다. 후보를
+보이기 전에 제안 class의 존재·상속, OWL restriction·disjointness·domain/range·
+cardinality, Application relation role과 closed-world profile을 확인합니다. 결과는
+`Eligible`, `NeedsMapping`, `Inconsistent`, `InsufficientEvidence` 중 하나이며
+`Unknown`은 통과로 보지 않습니다.
+
+사용자는 `Eligible` 후보만 승인할 수 있습니다. 승인 전에는 운용상황 작업공간이
+바뀌지 않습니다. 승인 후 `OperationalCandidateTransfer`가 후보·출처·승인 결정·
+ontology snapshot과 factor/relation 제안을 고정하고, 현재 relation subgraph가
+검증될 때만 기존 관계 추론 상황에 연결합니다. 관계 정보가 부족하면 승인 사실은
+보존하되 `NoEligibleRelationSubgraph`로 남기며 임의 상황을 만들지 않습니다.
+세부 정책은
 [`docs/sources/source-and-evidence-policy.md`](docs/sources/source-and-evidence-policy.md)를
 참조하세요.
 

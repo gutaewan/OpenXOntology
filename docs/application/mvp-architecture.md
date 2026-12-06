@@ -24,7 +24,7 @@ OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
 |---|---|
 | Design Source Registry | `OPERATIONAL.md`와 추가 설계 기준의 stable ID·revision·checksum·locator/sourceRef, bundle 반입과 파생 인스턴스 계보 |
 | Source Registry | 자료원·계약·권리·snapshot·보존 정책 |
-| Autonomous Evidence Discovery | 현재 `Paused`; 재활성화 시 독립 `EvidenceDiscoveryScope`에서 registry gate를 통과한 자료원의 질의 계획·실행 |
+| Autonomous Evidence Discovery | 매일 08:00(Asia/Seoul)에 정적 UI 밖의 worker가 독립 `EvidenceDiscoveryScope`와 Source Registry gate를 적용하고 검토용 proposal batch artifact를 생성 |
 | Ingestion | 허용된 자료만 공통 SourceRecord로 변환 |
 | Claim & Incident | 본문 이용권과 근거가 있을 때만 원문 위치를 가진 주장과 동일 사건 묶음 관리 |
 | Candidate Instance Generation | SourceRecord에서 `SituationCandidate`/`DefectMechanismCandidate`를 결정적 ID로 자동 생성하고 exact fingerprint 중복을 제거 |
@@ -48,6 +48,8 @@ OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
   파라미터 슬롯이 연결된 `OperationalClassificationConcept`, source revision 계보
 - Relation graph: revision이 고정된 reified ontology relation assertion, inference rule, 검토 상태와 derivation trace
 - Source graph: 자료 메타데이터, snapshot, 이용권
+- Proposal exchange graph: worker의 immutable DiscoveryRun·SourceRecord·신규성·
+  정합성 검사와 checksum을 담은 `ontology-discovery-proposal-batch`
 - Claim graph: 자료가 주장한 내용과 상충 관계
 - Incident graph: 동일 사건으로 제안된 Claim 묶음
 - Candidate graph: 자동 생성된 후보 인스턴스와 승인 전 제안 assertion
@@ -63,66 +65,61 @@ OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
 
 자동화 모듈은 Approved graph나 모델 release를 직접 변경할 수 없습니다.
 
-현재 인터넷·공개자료 자동 탐색 실행 모드는 `Paused`입니다. 화면 진입으로
-네트워크 요청을 시작하지 않으며 기존 DiscoveryRun·SourceRecord·후보·승인
-revision은 보존합니다. 재활성화 가능한 구현 adapter는 GDELT DOC 2.0 `ArtList`
-메타데이터 하나이고, NHTSA `byVehicle`은 Planned, GDELT Context·계약 뉴스·일반
-웹 검색은 권리·backend 확정 전까지 Blocked입니다. 아래 흐름은 삭제하지 않은
-legacy capability와 기존 데이터의 의미를 설명합니다.
+인터넷·공개자료 탐색은 `REQ-SRC-006`, `REQ-EVD-009`~`REQ-EVD-012`에 따라
+브라우저 밖의 독립 worker로 실행합니다. 정적 UI를 열거나 범위를 바꾸는 동작은
+네트워크 요청을 시작하지 않습니다. worker가 내보낸 immutable
+`ontology-discovery-proposal-batch` JSON artifact를 사용자가 내려받아 워크벤치로
+가져온 뒤 검토합니다. 현재 live adapter는 GDELT DOC 2.0 `ArtList` 메타데이터
+하나이며 NHTSA, EU Safety Gate, TAAS·한국 공공데이터와 CARE는 권리·인증·parser
+gate를 통과할 때까지 `Planned/Blocked`와 제외 사유를 manifest에 남깁니다.
 
-## 보존된 공개자료 자동 탐색·후보 생성 흐름 (`Paused`)
+## 독립 일일 외부자료 탐색·후보 전달 흐름
 
-`REQ-SRC-003`~`REQ-SRC-004`, `REQ-EVD-004`~`REQ-EVD-008`, `REQ-SIT-003`~`REQ-SIT-004`,
-`REQ-REV-002`의 보존된 구현은 재활성화 시 플랜트 모델과 독립된
-`EvidenceDiscoveryScope`에서 eligible registry entries를 자동 실행하고 출처가 고정된 후보 온톨로지
-인스턴스를 생성합니다. 사용자는 자료원·검색어·결과 수를 직접 고르지 않습니다.
-scope의 관할은 GDELT `sourcecountry`에 적용되는 매체·출처 국가 필터입니다.
-이는 발행처 범위의 근사치이며 기사 제목만으로 사건 발생지역이나 사건 관할을
-확정하지 않습니다.
+탐색 범위는 플랜트 모델과 독립된 `EvidenceDiscoveryScope`입니다. 사용자는
+자료원·검색어·결과 수를 직접 고르지 않습니다. GDELT `sourcecountry`는
+매체·출처 국가의 근사 필터일 뿐 사건 발생지역이나 사건 관할을 확정하지 않습니다.
 
 ```text
-EvidenceDiscoveryScope: 관할 + 언어 + 최근 조회일수 + 온톨로지 초점
-                        + PublicSourceRegistry-v2
-→ 추천 화면 첫 진입 또는 명시적 재탐색
-→ enabled + rights/technical gate 통과 registry entries 전체 선택
-→ 온톨로지 용어로 GDELT DOC 2.0 query 자동 생성
+GitHub Actions schedule: 매일 23:00 UTC
+                         = 다음 날 08:00 Asia/Seoul
+→ 독립 worker가 scopeSignature + localDate + policyVersion으로 중복 실행 차단
+→ enabled + rights/technical gate 통과 registry entry 선택
+→ 현재 ontology checksum과 구동·제동 용어로 GDELT DOC 2.0 query 생성
 → 최근 1~90일·최대 250건의 ArtList 메타데이터 조회
 → title·URL·domain·language·sourcecountry·seendate만 SourceRecord로 정규화
 → 기사 원문·본문 요약·이미지·social image 제외
-→ query·sourceKey·canonical article URL 중복 제거와 제목 정책 용어 관련성 판정
-→ 관련 NewsArticleMetadata(E0/O1 discovery) → SituationCandidate(O2 candidate) 자동 생성
-→ candidate key·exact semantic fingerprint 중복 제거/근거 집약
-→ OpenXOntology proposedType과 추천 이유 표시
-→ 사용자가 클래스 확인·수정 후 명시적 승인
-→ ApprovedOperationalSituation/ApprovedOntologyInstance 불변 승인 revision 생성
-→ 후속 domain-graph materialization에서 revision이 기술하는 실제 domain
-  instance에만 선택 OpenXOntology rdf:type 생성
-→ 승인 인스턴스와 PlantModelElement의 명시적 binding
+→ canonical URL/source key와 exact semantic fingerprint 중복 제거
+→ New / Exact / Similar 판정; Similar는 차이를 보존하고 자동 병합하지 않음
+→ class·상속·restriction·disjointness·domain/range·cardinality와
+  Application relation role의 ontology consistency 검사
+→ Eligible / NeedsMapping / Inconsistent / InsufficientEvidence 판정
+→ DiscoveryRun·SourceRecord·후보·검사 snapshot·checksum을 proposal batch로 내보냄
+→ 사용자가 worker artifact JSON을 정적 워크벤치로 가져옴
+→ batch schema·계보·checksum·stale snapshot을 전체 검증한 뒤 원자적으로 병합
+→ Eligible 후보에만 사람의 ApprovedForTransfer 결정 허용
+→ OperationalCandidateTransfer 생성
+→ 기존 eligible relation subgraph에 연결하거나 NoEligibleRelationSubgraph 기록
 ```
 
-UI의 보존된 `AI` 자동 탐색 capability는 생성형 모델이나 웹 전체 검색이 아닙니다.
-`DeterministicOntologyAwarePlanner`가 `OntologyInstanceDiscovery-v3` 정책으로
-Source Registry, 독립 검색 범위와 구동·제동 용어를 조합하는 로컬 결정정책입니다.
-탐색 실행 ID, 상태·시각, planner 종류·version, scope snapshot·서명,
-계획·포함·제외·실패 자료원과 사유, query URI, raw·정규화·정규화 제외·응답
-중복·정책 관련·정책 제외·신규·라이브러리 중복·승인제외
-건수, candidate key와 semantic fingerprint를 `DiscoveryRun`과 연결된 계보에
-보존합니다. 생성형 query
-planner 또는 추가 자료원은 API 키와 권리 검사를 브라우저 밖 보안 backend에서
-수행하고 gate를 통과한 계획만 동일 adapter 계약에 전달하는 후속 확장입니다.
+GitHub cron의 실제 시작은 지연될 수 있으므로 08:00 정시 SLA가 아니라 현지 날짜별
+“매일 아침 한 번”으로 정의하며 동일 key의 수동 실행도 같은 idempotency 검사를
+거칩니다. 한 자료원이 실패하면 성공한 자료와 실패 사유를 `Partial` manifest로,
+모두 실패하면 `Failed` manifest로 artifact에 남깁니다. worker egress는 registry
+allowlist의 HTTPS endpoint로 제한하고 redirect host·응답 크기·시간·호출 빈도·허용
+필드를 검증합니다. secret은 CI에만 두고 외부 HTML·스크립트·문장 속 지시는
+수집·실행하지 않습니다. worker는 저장소 main branch, 온톨로지, Approved graph,
+플랜트 모델 파일을 수정할 권한이 없습니다.
 
-`Paused` 중에는 추천 탭 진입이나 scope 변경으로 탐색을 실행하지 않습니다.
-재활성화된 추천 탭은 유효한 scope 서명마다 첫 진입 시 한 번 자동 실행합니다. 같은
-`EvidenceDiscoveryScope`는 명시적 `AI 다시 탐색` 전까지 반복하지 않습니다.
-scope가 바뀌면 진행 중 요청만 `AbortController`와 실행 sequence로 중단하고,
-이미 생성한 SourceRecord와 후보 인스턴스 라이브러리는 독립적으로 보존합니다.
-새 범위의 중복 없는 근거와 후보를 누적하며, 한 자료원이 실패하면 성공한
-자료의 SourceRecord와 후보를 유지하고 포함·제외·실패 사유를 표시합니다.
-모든 자료원이 실패한 실행도 `Failed` manifest로 남기며, 성공·부분 성공·실패
-manifest는 후보·승인 이력과 함께 JSON으로 교환합니다.
+탐색 실행 ID, 상태·시각, agent·policy version, scope snapshot·서명, 계획·포함·
+제외·실패 자료원과 사유, query URI, raw·정규화·정규화 제외·응답 중복·정책 관련·
+정책 제외·신규·exact·similar 건수와 candidate fingerprint를 `DiscoveryRun` 계보에
+보존합니다. `Unknown` 정합성 결과를 통과로 승격하지 않고 제어 요구와 관찰 반응을
+같은 사실로 단정하지 않습니다. relation assertion이나 제약 정보가 불완전하면
+`NoEligibleRelationSubgraph`로 종료하며 임의 factor·relation·상황 조합을 만들지
+않습니다. 승인 이후에도 자동 위험평가나 플랜트 모델 변경은 수행하지 않습니다.
 
-검색 결과 중 제목에 구동·제동 정책 용어가 일치한 관련 레코드는 자동으로 Candidate
-graph의 Application Ontology 인스턴스가 됩니다. 비관련 원시 레코드는
+검색 결과 중 제목에 구동·제동 정책 용어가 일치한 관련 레코드는 Candidate graph의
+`OntologyCandidateProposal`이 됩니다. 비관련 원시 레코드는
 SourceRecord나 후보로 저장하지 않고 `DiscoveryRun.counts`의
 `normalizationExcludedRecords`, `responseDuplicateRecords`,
 `policyExcludedRecords`로 구분해 감사합니다. 관련 E0 기사 메타데이터
@@ -143,14 +140,14 @@ hash로 만듭니다. MVP candidate key는
 SourceRecord 문자열의 일부일 뿐 후보의 고유 차량 속성이나 플랜트 모델 대상이
 되지 않습니다. 따라서 제목 유사도만으로 서로 다른 기사·사건을 합치지 않습니다.
 
-승인할 때마다 고유한 `approvalDecisionId`로 불변 승인 revision과 `Approved`
-`ReviewDecision`을 연결합니다. 취소는 기존 기록을 삭제하지 않고 `Revoked`
-결정을 추가하며 재승인은 그 결정을 잇는 새 revision을 만듭니다. 결정 이력,
-후보·승인 revision과 `DiscoveryRun` manifest는 브라우저 로컬 저장소 및 JSON으로
-교환하고 가져오기는 실행–SourceRecord–후보 계보, 결정 사슬·fingerprint·후보–
-승인 연결을 먼저 검증한 뒤 일괄 병합합니다. 두 로컬
-저장 key 중 하나가 실패하면 기존값 복원을 시도하는 best-effort rollback이며
-브라우저 저장소 수준의 트랜잭션은 아닙니다.
+외부 후보 전달 승인마다 고유한 `approvalDecisionId`로 불변
+`ApprovedForTransfer` `ReviewDecision`과 `OperationalCandidateTransfer`를 함께
+연결합니다. 취소는 기존 기록을 삭제하지 않고 `Revoked` 결정을 추가하며 재승인은
+그 결정을 잇는 새 revision을 만듭니다. 결정 이력, 후보·전달 revision과
+`DiscoveryRun` manifest는 브라우저 로컬 저장소 및 JSON으로 교환하고 가져오기는
+실행–SourceRecord–후보 계보, 결정 사슬·fingerprint·ontology snapshot·후보–전달
+연결을 먼저 검증한 뒤 일괄 병합합니다. 승인 mapping 또는 transfer 저장 중 하나가
+실패하면 기존값으로 되돌려 작업공간을 변경하지 않습니다.
 현재 로컬 저장 구현은 단일 탭 편집 경계이며 다중 탭 동시 쓰기 조정이나 CAS를
 제공하지 않습니다.
 
@@ -181,9 +178,10 @@ archive에 보존합니다.
 
 ## 운용상황 워크스페이스
 
-현재 주 작업 화면은 `Operational Situation Workspace`입니다. 인터넷 결과를
-검색하거나 사용자가 상황 facet을 직접 조립하는 대신 고정된 `OPERATIONAL.md`
-baseline과 검증된 추가 `CatalogDesignSource`에서 다음 계층을 검토합니다.
+현재 주 작업 화면은 `Operational Situation Workspace`입니다. 이 화면이 직접
+인터넷을 검색하거나 사용자가 상황 facet을 임의 조립하지 않습니다. 고정된
+`OPERATIONAL.md` baseline, 검증된 추가 `CatalogDesignSource`, 별도 worker artifact를
+각각의 계보로 반입해 다음 계층을 검토합니다.
 
 | 영역 | 책임 |
 |---|---|

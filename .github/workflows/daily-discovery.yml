@@ -1,0 +1,66 @@
+name: Daily ontology discovery
+
+on:
+  schedule:
+    # 08:00 Asia/Seoul (UTC+09:00). GitHub Actions cron is UTC.
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openxontology-daily-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the pinned repository revision
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install the locked runtime
+        run: python -m pip install -r requirements.txt
+
+      - name: Restore the independent deduplication state
+        uses: actions/cache@v4
+        with:
+          path: .discovery-state
+          key: discovery-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            discovery-state-v1-
+
+      - name: Prepare output directories
+        run: mkdir -p .discovery-state discovery-output
+
+      - name: Run the guarded scheduled discovery
+        if: github.event_name == 'schedule'
+        run: >-
+          python tools/discovery_agent.py run
+          --state .discovery-state/state.json
+          --output-dir discovery-output
+
+      - name: Run an explicit manual discovery
+        if: github.event_name == 'workflow_dispatch'
+        run: >-
+          python tools/discovery_agent.py run
+          --state .discovery-state/state.json
+          --output-dir discovery-output
+          --force
+
+      - name: Upload proposals for human review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ontology-discovery-proposals-${{ github.run_id }}
+          path: discovery-output/*.json
+          if-no-files-found: warn
+          retention-days: 30

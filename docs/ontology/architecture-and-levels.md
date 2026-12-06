@@ -29,9 +29,10 @@ formalize합니다.
 
 - 탐색·출처·권리: `EvidenceDiscoveryScope`, `DiscoveryRun`,
   `SourceRegistryEntry`, `SourceArtifact`, `SourceRecord`, `NewsArticleMetadata`, `SourceFragment`,
-  `UsageRights`
+  `OntologyDiscoveryProposalBatch`, `UsageRights`
 - 증거: `Claim`, `ReportedClaim`, `OfficialEvidence`, `StatisticalObservation`
 - 사례·상황: `IncidentCase`, `SituationCandidate`, `DefectMechanismCandidate`,
+  `OntologyCandidateProposal`, `OntologyConsistencyCheck`, `OperationalCandidateTransfer`,
   `ApprovedOperationalSituation`, `ApprovedOntologyInstance`
 - 운용상황 확장: `CatalogDesignSource`, `OperationalClassificationConcept`,
   `DomainOccurrence`, `OntologyRelationAssertion`,
@@ -79,6 +80,16 @@ IncidentCase
 
 SituationCandidate / DefectMechanismCandidate
 → proposedType OpenXOntologyClass
+
+DailyAgentRun / DiscoveryRun
+→ emits OntologyDiscoveryProposalBatch
+OntologyDiscoveryProposalBatch
+→ contains SourceRecord / OntologyCandidateProposal / OntologyConsistencyCheck
+ReviewDecision(ApprovedForTransfer)
+→ authorizes OperationalCandidateTransfer
+OperationalCandidateTransfer
+→ linksExistingSituation InferredOperationalSituation
+  | transferStatus NoEligibleRelationSubgraph
 
 ReviewDecision(Approved)
 → approves immutable Classification / Relation / Situation / Scenario revision
@@ -147,30 +158,38 @@ legacy JSON의 `OperationalFactorConcept`, `OperationalSituationPattern`,
 중복·정책 제외 건수를 분리해 처리 경계를 감사합니다. SourceRecord의 run ID·scope 서명·query
 URI와 후보의 run ID 집합은 이 manifest에 연결되어야 합니다.
 
-자동화는 Candidate graph에 `SituationCandidate` 또는
-`DefectMechanismCandidate` 개체를 만들 수 있습니다. 이 개체는 Application
-Ontology 후보 클래스의 인스턴스이고 OpenXOntology 클래스에는 승인 전
-`proposedType`으로 연결됩니다. 사람 승인은 별도 불변 revision의
-`ApprovedOperationalSituation` 또는 `ApprovedOntologyInstance`와 승인된 class
-mapping을 만들지만, 선택 OpenXOntology 클래스의 `rdf:type`은 그 revision이
-기술하는 실제 domain occurrence를 별도로 materialize할 때만 사용합니다.
+자동화는 Candidate graph에 `OntologyCandidateProposal`을 만들 수 있습니다. 이
+개체는 승인 사실이나 실제 occurrence가 아니며 OpenXOntology 클래스에는 승인 전
+`proposedType`으로만 연결됩니다. class·상속·restriction·disjointness·domain/range·
+cardinality와 Application relation role 검사 결과가 `Eligible`이고 snapshot이
+최신일 때만 사람이 `ApprovedForTransfer`를 결정할 수 있습니다. 그 결정은
+`OperationalCandidateTransfer`를 만들지만 `ApprovedOperationalSituation`이나
+실제 domain occurrence를 자동 생성하지 않습니다.
 
 승인 revision과 실제 도메인 인스턴스는 별도 노드입니다. 승인 revision은 대상
 graph, 결정, reviewer와 계보를 기술하고 `Decelerate`, `Vehicle`, `Road` 같은
 OpenXOntology `rdf:type`은 실제 활동·참여자·조건 노드에만 부여합니다. 승인
 기록 자체를 활동이나 물리 객체로 타입화하지 않습니다.
 
-현재 인터넷·공개자료 자동 탐색의 실행 모드는 `Paused`입니다. 기존
-DiscoveryRun·SourceRecord·후보·승인 revision은 삭제하거나 무효화하지 않습니다.
-최초 인스턴스 확장 입력은 revision이 고정된 `OPERATIONAL.md` 설계 자료이며,
-추가 입력은 `operational-classification-bundle` 1.0.0의 revision·SHA-256이 고정된
-별도 `CatalogDesignSource`입니다. 반입 개념은 항상 `Candidate`이고 명시 relation
-assertion이 없으면 관계 추론 상황을 만들지 않습니다.
+인터넷·공개자료 탐색은 매일 08:00(Asia/Seoul)에 정적 UI 밖의 worker가 실행하고
+immutable proposal batch artifact를 만듭니다. 사용자가 artifact JSON을 워크벤치로
+가져오며 UI 자체는 외부 endpoint를 호출하지 않습니다. 현재 live 자료원은 GDELT
+DOC 2.0의 title·URL·domain·language·sourcecountry·seendate E0 메타데이터뿐이고
+기사 본문은 수집하지 않습니다. NHTSA, Safety Gate, TAAS와 CARE는 Source Registry
+gate 전까지 Planned/Blocked입니다. 기존 DiscoveryRun·SourceRecord·후보·승인
+revision은 삭제하지 않고 중복·유사성 비교 기준으로 보존합니다.
+
+분류체계의 최초 입력은 revision이 고정된 `OPERATIONAL.md` 설계 자료이며, 추가
+입력은 `operational-classification-bundle` 1.0.0의 revision·SHA-256이 고정된 별도
+`CatalogDesignSource`입니다. 반입 개념은 항상 `Candidate`이고 명시 relation
+assertion이 없으면 관계 추론 상황을 만들지 않습니다. 외부 proposal도 relation
+profile을 만족하는 기존 subgraph가 없으면 `NoEligibleRelationSubgraph`를 남기고
+임의 relation이나 상황을 생성하지 않습니다.
 
 현재 GDELT E0 `NewsArticleMetadata` SourceRecord의 `ontologyLevel`은 O1
 discovery이고, 이 메타데이터로 생성된 `SituationCandidate`는 O2 candidate입니다.
 O1 discovery는 기사 제목·URL을 발견했다는 의미일 뿐 기사 본문 Claim이나 사건
-사실을 승인했다는 의미가 아닙니다. 따라서 보존된 live adapter 경로는 E0 SourceRecord에서
+사실을 승인했다는 의미가 아닙니다. 따라서 live adapter 경로는 E0 SourceRecord에서
 Claim·IncidentCase를 자동 생성하지 않고 `supportsCandidate`로 후보에 직접
 연결합니다.
 
@@ -187,8 +206,10 @@ Claim·IncidentCase를 자동 생성하지 않고 `supportsCandidate`로 후보�
   경우 source key를 fingerprint에 포함한다.
 - 같은 pattern fingerprint는 다시 만들지 않고 새 SourceRecord에서 기존 후보로
   `supportsCandidate` 근거를 연결한다. 각 source identity와 SourceRecord 자체는 보존한다.
-- 제목·문장 유사도만으로 동일 사건·패턴으로 자동 병합하지 않는다. 보존된
-  공개자료 후보 schema와 관계 추론 상황 schema는 서로 다른 provenance와
+- 완전히 같지는 않지만 class·frame·factor가 유사한 결과는 `Similar`로 별도
+  보존하고 차이와 관련 인스턴스를 표시하며 자동 병합하지 않는다.
+- 제목·문장 유사도만으로 동일 사건·패턴으로 자동 병합하지 않는다. 공개자료
+  후보 schema와 관계 추론 상황 schema는 서로 다른 provenance와
   fingerprint version을 사용하며 암묵적으로 병합하지 않는다.
 
 ## 분류 인스턴스·관계 추론·시간 시나리오

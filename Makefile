@@ -1,7 +1,7 @@
 PYTHON := .venv/bin/python
 VISUALIZATION := visualization/openxontology.html
 
-.PHONY: setup verify info classes test visualize check
+.PHONY: setup verify info classes test discovery visualize check
 
 setup:
 	python3 -m venv .venv
@@ -18,6 +18,9 @@ classes:
 
 test:
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
+
+discovery:
+	$(PYTHON) tools/discovery_agent.py run
 
 visualize:
 	$(PYTHON) tools/visualize_ontology.py --output $(VISUALIZATION)

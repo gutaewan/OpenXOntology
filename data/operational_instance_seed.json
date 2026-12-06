@@ -1,6 +1,6 @@
 {
   "kind": "operational-instance-workspace",
-  "schemaVersion": "2.1.0",
+  "schemaVersion": "2.2.0",
   "designSource": {
     "id": "urn:openxontology:design-source:operational-md",
     "kind": "CatalogDesignSource",
@@ -660,6 +660,7 @@
       "decidedAt": ""
     }
   ],
+  "operationalCandidateTransfers": [],
   "reviewDecisions": [],
   "retiredArtifacts": {
     "plantModelExtensionCases": [],

@@ -2,3 +2,7 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+.discovery-state/
+discovery-output/
+data/discovery/state.json
+data/discovery/inbox/*.json

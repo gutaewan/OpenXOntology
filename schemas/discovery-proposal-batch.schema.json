@@ -1,0 +1,415 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openxontology.local/schemas/discovery-proposal-batch.schema.json",
+  "title": "OpenXOntology daily discovery proposal batch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind", "schemaVersion", "batchId", "createdAt", "generatedAt",
+    "plannerKind", "generationPolicy", "agent", "ontologySnapshot",
+    "discoveryRun", "sourceRecords", "proposals"
+  ],
+  "properties": {
+    "kind": {"const": "ontology-discovery-proposal-batch"},
+    "schemaVersion": {"const": "1.0.0"},
+    "batchId": {"type": "string", "pattern": "^urn:openxontology:discovery-batch:[A-Za-z0-9._-]+$"},
+    "createdAt": {"$ref": "#/$defs/timestamp"},
+    "generatedAt": {"$ref": "#/$defs/timestamp"},
+    "plannerKind": {"const": "IndependentDailyDiscoveryAgent"},
+    "generationPolicy": {"const": "OntologyInstanceDiscovery-v4"},
+    "agent": {"$ref": "#/$defs/agent"},
+    "ontologySnapshot": {"$ref": "#/$defs/ontologySnapshot"},
+    "discoveryRun": {"$ref": "#/$defs/discoveryRun"},
+    "sourceRecords": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/sourceRecord"}
+    },
+    "proposals": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/proposal"}
+    }
+  },
+  "$defs": {
+    "timestamp": {"type": "string", "format": "date-time"},
+    "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "revision"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1}
+      }
+    },
+    "agent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "plannerKind", "policyVersion", "schedule"],
+      "properties": {
+        "id": {"const": "OpenXOntologyDailyDiscoveryAgent"},
+        "version": {"type": "string", "minLength": 1},
+        "plannerKind": {"const": "IndependentDailyDiscoveryAgent"},
+        "policyVersion": {"const": "OntologyInstanceDiscovery-v4"},
+        "schedule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "timezone", "localTime", "catchUpPolicy"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "timezone": {"const": "Asia/Seoul"},
+            "localTime": {"const": "08:00"},
+            "catchUpPolicy": {"const": "OncePerLocalDate"}
+          }
+        }
+      }
+    },
+    "ontologySnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseOntologyPath", "baseOntologySha256", "applicationOntologyPath",
+        "applicationOntologySha256", "operationalDesignSourceRevision",
+        "operationalDesignSourceSha256"
+      ],
+      "properties": {
+        "baseOntologyPath": {"type": "string", "minLength": 1},
+        "baseOntologySha256": {"$ref": "#/$defs/sha256"},
+        "applicationOntologyPath": {"type": "string", "minLength": 1},
+        "applicationOntologySha256": {"$ref": "#/$defs/sha256"},
+        "operationalDesignSourceRevision": {"type": "string", "minLength": 1},
+        "operationalDesignSourceSha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "usageRights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aiProcessing", "displayMetadata", "exportMetadata", "retention"],
+      "properties": {
+        "aiProcessing": {"type": "boolean"},
+        "displayMetadata": {"type": "boolean"},
+        "exportMetadata": {"type": "boolean"},
+        "retention": {"type": "boolean"}
+      }
+    },
+    "registrySource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "label", "endpoint", "jurisdiction", "evidenceLevel", "contentMode",
+        "enabled", "rightsStatus", "adapterStatus", "usageRights", "attribution",
+        "license", "rateLimitPolicy"
+      ],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "endpoint": {"type": "string", "pattern": "^https://"},
+        "jurisdiction": {"type": "string", "minLength": 1},
+        "evidenceLevel": {"type": "string", "minLength": 1},
+        "contentMode": {"type": "string", "minLength": 1},
+        "enabled": {"type": "boolean"},
+        "rightsStatus": {"enum": ["Allowed", "ReviewRequired", "KeyRequired", "Restricted", "ApprovalRequired"]},
+        "adapterStatus": {"enum": ["Live", "Planned", "Blocked"]},
+        "usageRights": {"$ref": "#/$defs/usageRights"},
+        "attribution": {"type": "string", "minLength": 1},
+        "license": {"type": "string", "minLength": 1},
+        "rateLimitPolicy": {"type": "string", "minLength": 1}
+      }
+    },
+    "runSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["registrySourceId", "label"],
+      "properties": {
+        "registrySourceId": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "sourceType": {"type": "string"},
+        "searchUri": {"type": "string", "pattern": "^https://"},
+        "reason": {"type": "string"}
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rawRecords", "normalizedRecords", "normalizationExcludedRecords",
+        "policyExcludedRecords", "relevantRecords", "duplicateSources",
+        "duplicateInstances", "newSources", "newInstances", "newProposals",
+        "similarProposals", "exactExistingEvidence", "eligibleAwaitingReview"
+      ],
+      "properties": {
+        "rawRecords": {"type": "integer", "minimum": 0},
+        "normalizedRecords": {"type": "integer", "minimum": 0},
+        "normalizationExcludedRecords": {"type": "integer", "minimum": 0},
+        "policyExcludedRecords": {"type": "integer", "minimum": 0},
+        "relevantRecords": {"type": "integer", "minimum": 0},
+        "duplicateSources": {"type": "integer", "minimum": 0},
+        "duplicateInstances": {"type": "integer", "minimum": 0},
+        "newSources": {"type": "integer", "minimum": 0},
+        "newInstances": {"type": "integer", "minimum": 0},
+        "newProposals": {"type": "integer", "minimum": 0},
+        "similarProposals": {"type": "integer", "minimum": 0},
+        "exactExistingEvidence": {"type": "integer", "minimum": 0},
+        "eligibleAwaitingReview": {"type": "integer", "minimum": 0}
+      }
+    },
+    "discoveryRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runId", "agentId", "agentVersion", "plannerKind", "generationPolicy",
+        "status", "startedAt", "completedAt", "localDate", "scheduledLocalTime",
+        "timezone", "trigger", "scopeSignature", "scope", "policy", "registryVersion",
+        "sourceRegistry", "plannedSources", "excludedSources", "successfulSourceIds",
+        "failedSources", "counts", "metrics", "diagnostics", "dailyGuard", "query"
+      ],
+      "properties": {
+        "runId": {"type": "string", "pattern": "^urn:openxontology:discovery-run:[A-Za-z0-9._-]+$"},
+        "agentId": {"const": "OpenXOntologyDailyDiscoveryAgent"},
+        "agentVersion": {"type": "string", "minLength": 1},
+        "plannerKind": {"const": "IndependentDailyDiscoveryAgent"},
+        "generationPolicy": {"const": "OntologyInstanceDiscovery-v4"},
+        "status": {"enum": ["Complete", "NoChange", "Partial", "Failed"]},
+        "startedAt": {"$ref": "#/$defs/timestamp"},
+        "completedAt": {"$ref": "#/$defs/timestamp"},
+        "localDate": {"type": "string", "format": "date"},
+        "scheduledLocalTime": {"const": "08:00"},
+        "timezone": {"const": "Asia/Seoul"},
+        "trigger": {"enum": ["Scheduled", "ManualForce", "OfflineFixture"]},
+        "scopeSignature": {"$ref": "#/$defs/sha256"},
+        "scope": {"type": "object"},
+        "policy": {"const": "OntologyInstanceDiscovery-v4"},
+        "registryVersion": {"const": "PublicSourceRegistry-v2"},
+        "sourceRegistry": {"type": "array", "minItems": 5, "items": {"$ref": "#/$defs/registrySource"}},
+        "plannedSources": {"type": "array", "items": {"$ref": "#/$defs/runSource"}},
+        "excludedSources": {"type": "array", "items": {"$ref": "#/$defs/runSource"}},
+        "successfulSourceIds": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "failedSources": {"type": "array", "items": {"$ref": "#/$defs/runSource"}},
+        "counts": {"$ref": "#/$defs/counts"},
+        "metrics": {"$ref": "#/$defs/counts"},
+        "diagnostics": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "dailyGuard": {"enum": ["Executed", "SkippedAlreadyAttempted"]},
+        "query": {"type": "string", "minLength": 1}
+      }
+    },
+    "sourceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceKey", "sourceType", "sourceId", "sourceLabel", "sourceUri",
+        "contentFingerprint", "sourceFingerprint", "searchUri", "provider", "publisher",
+        "language", "sourceCountry", "attribution", "jurisdiction", "evidenceLevel",
+        "ontologyLevel", "evidenceRole", "recordDate", "component", "vehicle", "excerpt",
+        "retrievedAt", "discoveryRunId", "discoveryScopeSignature", "registrySourceId",
+        "discoveryPlannerKind", "discoveryPolicy", "discoveryReason", "matchedTerms",
+        "candidateInclusionReason", "matchedApprovedInstanceId"
+      ],
+      "properties": {
+        "sourceKey": {"type": "string", "pattern": "^gdelt:article:[a-f0-9]{32}$"},
+        "sourceType": {"const": "news"},
+        "sourceId": {"type": "string", "pattern": "^[a-f0-9]{32}$"},
+        "sourceLabel": {"type": "string", "minLength": 1, "maxLength": 900},
+        "sourceUri": {"type": "string", "pattern": "^https://"},
+        "contentFingerprint": {"$ref": "#/$defs/sha256"},
+        "sourceFingerprint": {"$ref": "#/$defs/sha256"},
+        "searchUri": {"type": "string", "pattern": "^https://api\\.gdeltproject\\.org/api/v2/doc/doc\\?"},
+        "provider": {"const": "GDELT Project"},
+        "publisher": {"type": "string", "minLength": 1},
+        "language": {"type": "string"},
+        "sourceCountry": {"type": "string"},
+        "attribution": {"const": "GDELT Project"},
+        "jurisdiction": {"type": "string", "minLength": 1},
+        "evidenceLevel": {"const": "E0"},
+        "ontologyLevel": {"const": "O1 discovery"},
+        "evidenceRole": {"const": "SituationDiscoveryEvidence"},
+        "recordDate": {"type": "string"},
+        "component": {"const": ""},
+        "vehicle": {"const": ""},
+        "excerpt": {"type": "string", "minLength": 1, "maxLength": 900},
+        "retrievedAt": {"$ref": "#/$defs/timestamp"},
+        "discoveryRunId": {"type": "string", "pattern": "^urn:openxontology:discovery-run:[A-Za-z0-9._-]+$"},
+        "discoveryScopeSignature": {"$ref": "#/$defs/sha256"},
+        "registrySourceId": {"const": "gdelt-doc-news"},
+        "discoveryPlannerKind": {"const": "IndependentDailyDiscoveryAgent"},
+        "discoveryPolicy": {"const": "OntologyInstanceDiscovery-v4"},
+        "discoveryReason": {"type": "string", "minLength": 1},
+        "matchedTerms": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "candidateInclusionReason": {"type": "string", "minLength": 1},
+        "matchedApprovedInstanceId": {"type": "string"}
+      }
+    },
+    "classHierarchyItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["iri", "label", "distance"],
+      "properties": {
+        "iri": {"type": "string", "minLength": 1},
+        "label": {"type": "string", "minLength": 1},
+        "distance": {"type": "integer", "minimum": 1}
+      }
+    },
+    "checkStatus": {"enum": ["Pass", "Fail", "Unknown"]},
+    "restrictionCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "restrictionIri", "ownerClassIri", "onProperty", "restrictionKind",
+        "targetIri", "targetLiteral", "status", "diagnostic"
+      ],
+      "properties": {
+        "restrictionIri": {"type": "string", "minLength": 1},
+        "ownerClassIri": {"type": "string", "minLength": 1},
+        "onProperty": {"type": "string"},
+        "restrictionKind": {"type": "string", "minLength": 1},
+        "targetIri": {"type": "string"},
+        "targetLiteral": {"type": "string"},
+        "status": {"$ref": "#/$defs/checkStatus"},
+        "diagnostic": {"type": "string", "minLength": 1}
+      }
+    },
+    "relationCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check", "status", "diagnostic", "checkedVocabulary"],
+      "properties": {
+        "check": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/$defs/checkStatus"},
+        "diagnostic": {"type": "string", "minLength": 1},
+        "checkedVocabulary": {"type": "string", "minLength": 1}
+      }
+    },
+    "disjointnessCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["withClassIri", "status", "diagnostic"],
+      "properties": {
+        "withClassIri": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/$defs/checkStatus"},
+        "diagnostic": {"type": "string", "minLength": 1}
+      }
+    },
+    "ontologyAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision", "eligibilityScope", "proposedClassIri", "classExists", "classLayer",
+        "classHierarchy", "restrictionChecks", "relationChecks", "disjointnessChecks",
+        "limitations", "checkedAt", "checkerVersion", "baseOntologySha256",
+        "applicationOntologySha256", "applicationVocabularyLoaded"
+      ],
+      "properties": {
+        "decision": {"enum": ["Eligible", "NeedsMapping", "Inconsistent", "InsufficientEvidence"]},
+        "eligibilityScope": {"const": "ClassCandidateNotOccurrenceMaterialization"},
+        "proposedClassIri": {"type": "string", "minLength": 1},
+        "classExists": {"type": "boolean"},
+        "classLayer": {"enum": ["Core", "Domain", "Other"]},
+        "classHierarchy": {"type": "array", "items": {"$ref": "#/$defs/classHierarchyItem"}},
+        "restrictionChecks": {"type": "array", "items": {"$ref": "#/$defs/restrictionCheck"}},
+        "relationChecks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/relationCheck"}},
+        "disjointnessChecks": {"type": "array", "items": {"$ref": "#/$defs/disjointnessCheck"}},
+        "limitations": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "checkedAt": {"$ref": "#/$defs/timestamp"},
+        "checkerVersion": {"const": "OpenXOntologyConsistencyChecker-v1"},
+        "baseOntologySha256": {"$ref": "#/$defs/sha256"},
+        "applicationOntologySha256": {"$ref": "#/$defs/sha256"},
+        "applicationVocabularyLoaded": {"type": "boolean"}
+      }
+    },
+    "similarReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "revision", "kind", "similarity", "reasons"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "revision": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["CandidateInstance", "OperationalClassificationConcept"]},
+        "similarity": {"type": "number", "minimum": 0, "maximum": 1},
+        "reasons": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "factorReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["factorId", "factorRevision", "role"],
+      "properties": {
+        "factorId": {"type": "string", "minLength": 1},
+        "factorRevision": {"type": "string", "minLength": 1},
+        "role": {"type": "string", "minLength": 1}
+      }
+    },
+    "operationalTransfer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["factorRefs", "proposedRelationAssertions", "matchedSituationRefs", "status", "diagnostic"],
+      "properties": {
+        "factorRefs": {"type": "array", "items": {"$ref": "#/$defs/factorReference"}},
+        "proposedRelationAssertions": {"type": "array", "maxItems": 0},
+        "matchedSituationRefs": {"type": "array", "maxItems": 0, "items": {"$ref": "#/$defs/reference"}},
+        "status": {"enum": ["Ready", "NeedsRelationCompletion"]},
+        "diagnostic": {"type": "string", "minLength": 1}
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "instanceKey", "candidateKind", "status", "label", "description",
+        "proposedTypeIri", "mappingReason", "semanticFingerprint", "fingerprintVersion",
+        "identityScope", "situationKind", "demandKind", "responseKind", "componentFamily",
+        "mergeable", "supportingSources", "matchedTerms", "discoveryRunIds", "plannerKind",
+        "generationPolicy", "generationReason", "createdAt", "updatedAt"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^urn:openxontology:situation-candidate:[a-f0-9]{32}$"},
+        "instanceKey": {"type": "string", "pattern": "^openxontology:situation:[a-f0-9]{32}$"},
+        "candidateKind": {"const": "SituationCandidate"},
+        "status": {"const": "Candidate"},
+        "label": {"type": "string", "minLength": 1},
+        "description": {"type": "string", "minLength": 1, "maxLength": 900},
+        "proposedTypeIri": {"type": "string", "minLength": 1},
+        "mappingReason": {"type": "string", "minLength": 1},
+        "semanticFingerprint": {"type": "string", "pattern": "^SituationFrame-v1\\|"},
+        "fingerprintVersion": {"const": "SituationFrame-v1"},
+        "identityScope": {"const": "OperationalSituationPattern"},
+        "situationKind": {"type": "string", "minLength": 1},
+        "demandKind": {"type": "string", "minLength": 1},
+        "responseKind": {"type": "string", "minLength": 1},
+        "componentFamily": {"type": "string", "minLength": 1},
+        "mergeable": {"type": "boolean"},
+        "supportingSources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sourceRecord"}},
+        "matchedTerms": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "discoveryRunIds": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "plannerKind": {"const": "IndependentDailyDiscoveryAgent"},
+        "generationPolicy": {"const": "OntologyInstanceDiscovery-v4"},
+        "generationReason": {"type": "string", "minLength": 1},
+        "createdAt": {"$ref": "#/$defs/timestamp"},
+        "updatedAt": {"$ref": "#/$defs/timestamp"}
+      }
+    },
+    "proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposalId", "revision", "proposalFingerprint", "proposalStatus", "reviewable",
+        "novelty", "similarInstanceRefs", "ontologyAssessment", "operationalTransfer", "candidate"
+      ],
+      "properties": {
+        "proposalId": {"type": "string", "pattern": "^urn:openxontology:discovery-proposal:[a-f0-9]{32}$"},
+        "revision": {"type": "string", "minLength": 1},
+        "proposalFingerprint": {"$ref": "#/$defs/sha256"},
+        "proposalStatus": {"enum": ["AwaitingReview", "SuppressedExactExisting"]},
+        "reviewable": {"type": "boolean"},
+        "novelty": {"enum": ["New", "Similar", "ExactExistingEvidence"]},
+        "similarInstanceRefs": {"type": "array", "items": {"$ref": "#/$defs/similarReference"}},
+        "ontologyAssessment": {"$ref": "#/$defs/ontologyAssessment"},
+        "operationalTransfer": {"$ref": "#/$defs/operationalTransfer"},
+        "candidate": {"$ref": "#/$defs/candidate"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"novelty": {"const": "ExactExistingEvidence"}}, "required": ["novelty"]},
+          "then": {"properties": {"proposalStatus": {"const": "SuppressedExactExisting"}, "reviewable": {"const": false}}}
+        }
+      ]
+    }
+  }
+}

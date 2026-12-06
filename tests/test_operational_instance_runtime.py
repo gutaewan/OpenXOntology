@@ -61,7 +61,7 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
         seed_json = json.dumps(self.seed, ensure_ascii=False)
         script = textwrap.dedent(
             f"""
-            const OPERATIONAL_SCHEMA_VERSION = "2.1.0";
+            const OPERATIONAL_SCHEMA_VERSION = "2.2.0";
             const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";
             const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
             const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
@@ -109,18 +109,33 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
               return explicitDecision(targetKind, target, targetRevision, "Approved", reason);
             }}
 
-            assert(operationalImportEnvelopeErrors(operationalSeed).length === 0, "schema 2.1 seed import envelope is valid: " + operationalImportEnvelopeErrors(operationalSeed).join(" | "));
+            assert(operationalImportEnvelopeErrors(operationalSeed).length === 0, "schema 2.2 seed import envelope is valid: " + operationalImportEnvelopeErrors(operationalSeed).join(" | "));
             const base = normalizeOperationalWorkspace(operationalSeed);
-            assert(base.schemaVersion === "2.1.0", "normalized workspace remains schema 2.1");
+            assert(base.schemaVersion === "2.2.0", "normalized workspace remains schema 2.2");
+            assert(Array.isArray(base.operationalCandidateTransfers) && base.operationalCandidateTransfers.length === 0, "schema 2.2 initializes candidate transfer receipts");
             assert(base.catalogSources.length >= 1, "workspace has a catalog source registry");
             const baselineCatalogSource = base.catalogSources[0];
             assert(baselineCatalogSource.id === base.designSource.id && baselineCatalogSource.revision === base.designSource.revision, "baseline catalog source aliases designSource identity");
             assert(base.factors.every(factor => factor.catalogSourceId === baselineCatalogSource.id && factor.catalogSourceRevision === baselineCatalogSource.revision && factor.sourceRef), "every baseline factor retains a resolvable catalog source and sourceRef");
             assert(base.relationAssertions.every(assertion => assertion.catalogSourceId === baselineCatalogSource.id && assertion.catalogSourceRevision === baselineCatalogSource.revision && assertion.sourceRef), "every baseline assertion retains a resolvable catalog source and sourceRef");
             assert(Array.isArray(base.retiredArtifacts.plantModelExtensionCases), "retired extension cases have an explicit archive collection");
-            assert(!Object.prototype.hasOwnProperty.call(base, "extensionCases"), "schema 2.1 has no active extension-case collection");
+            assert(!Object.prototype.hasOwnProperty.call(base, "extensionCases"), "schema 2.2 has no active extension-case collection");
             assert(base.situationPatterns.length === 5, "five relation-inferred situations are available");
             assert(base.factors.every(factor => factor.details.profile === "OperationalConceptDetail-v1" && factor.details.parameterSlots.length), "all classification concepts have structured detail profiles");
+            const linkedSituation = base.situationPatterns[0];
+            const transferReceipt = {{
+              id: "urn:openxontology:operational-candidate-transfer:test", idempotencyKey: "candidate|fingerprint|decision",
+              candidateId: "urn:candidate:test", approvedInstanceId: "urn:approved:test", approvalDecisionId: "urn:decision:test", decision: "Approved",
+              sourceRefs: ["gdelt:article:test"], factorRefs: [{{factorId: base.factors[0].id, factorRevision: base.factors[0].revision, role: "evidenceContext"}}],
+              proposedRelationAssertionsSnapshot: [], matchedSituationRefs: [{{id: linkedSituation.id, revision: linkedSituation.revision}}],
+              ontologySnapshot: {{baseOntologyVersion: base.inferenceProfile.baseOntologyVersion, baseOntologySha256: base.inferenceProfile.baseOntologySha256, applicationOntologyVersion: base.inferenceProfile.applicationOntologyVersion, applicationOntologySha256: base.inferenceProfile.applicationOntologySha256}},
+              status: "LinkedExistingSituation", diagnostic: "기존 관계 추론 상황에 근거만 연결하고 새 factor·assertion·situation은 만들지 않았습니다.", transferredAt: "2026-12-06T00:00:00.000Z"
+            }};
+            const transferred = normalizeOperationalWorkspace({{...operationalSeed, operationalCandidateTransfers: [transferReceipt]}});
+            assert(validateOperationalWorkspace(transferred).length === 0, "linked operational candidate transfer receipt validates");
+            assert(transferred.factors.length === base.factors.length && transferred.relationAssertions.length === base.relationAssertions.length && transferred.situationPatterns.length === base.situationPatterns.length, "transfer receipt creates no arbitrary operational entity");
+            const duplicateTransfer = normalizeOperationalWorkspace({{...operationalSeed, operationalCandidateTransfers: [transferReceipt, {{...transferReceipt, id: transferReceipt.id + ":duplicate"}}]}});
+            assert(validateOperationalWorkspace(duplicateTransfer).some(error => error.indexOf("멱등키") >= 0), "duplicate transfer idempotency key is rejected");
             const reviewTarget = base.factors[0];
             operationalWorkspace = base;
             storageFailure = true;
@@ -193,7 +208,7 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
             const approvedScenario = approvedWorkspace.scenarioPatterns.find(item => item.id === scenario.id);
             const approvedInitial = approvedWorkspace.situationPatterns.find(item => item.id === initial.id);
             assert(approvedAssessment.reviewStatus === "Approved" && approvedScenario.reviewStatus === "Approved" && approvedInitial.reviewStatus === "Approved", "RIS, temporal scenario, and assessment approval decisions are applied");
-            assert(validateOperationalWorkspace(approvedWorkspace).length === 0, "approved schema 2.1 workspace validates: " + validateOperationalWorkspace(approvedWorkspace).join(" | "));
+            assert(validateOperationalWorkspace(approvedWorkspace).length === 0, "approved schema 2.2 workspace validates: " + validateOperationalWorkspace(approvedWorkspace).join(" | "));
             const invalidApprovalOrder = [situationDecision, ...factorDecisions, scenarioDecision, assessmentDecision].map((decision, index) => ({{
               ...decision,
               decidedAt: "2026-12-06T00:01:" + String(index).padStart(2, "0") + ".000Z"
@@ -230,6 +245,14 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
             }};
             assert(validateOperationalWorkspace(detailMutation).some(error => error.indexOf("fingerprint") >= 0), "structured concept detail changes invalidate an approval fingerprint");
 
+            const legacy21 = JSON.parse(JSON.stringify(operationalSeed));
+            legacy21.schemaVersion = "2.1.0";
+            delete legacy21.operationalCandidateTransfers;
+            assert(operationalImportEnvelopeErrors(legacy21).length === 0, "schema 2.1 workspace is accepted as a migration input");
+            const migrated21 = migrateOperationalWorkspaceV21(legacy21);
+            assert(migrated21.schemaVersion === "2.2.0" && migrated21.operationalCandidateTransfers.length === 0, "schema 2.1 migrates to empty 2.2 transfer receipts");
+            assert(validateOperationalWorkspace(migrated21).length === 0, "migrated schema 2.1 workspace validates as schema 2.2");
+
             const legacy20 = JSON.parse(JSON.stringify(operationalSeed));
             legacy20.schemaVersion = "2.0.0";
             delete legacy20.catalogSources;
@@ -257,14 +280,14 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
             }});
             assert(operationalImportEnvelopeErrors(legacy20).length === 0, "schema 2.0 workspace is accepted only as a migration input: " + operationalImportEnvelopeErrors(legacy20).join(" | "));
             const migrated20 = migrateOperationalWorkspaceV2(legacy20);
-            assert(migrated20.schemaVersion === "2.1.0", "schema 2.0 workspace migrates to schema 2.1");
+            assert(migrated20.schemaVersion === "2.2.0", "schema 2.0 workspace migrates to schema 2.2");
             assert(!Object.prototype.hasOwnProperty.call(migrated20, "extensionCases"), "migration does not revive the removed active extension-case collection");
             assert(migrated20.retiredArtifacts.plantModelExtensionCases.some(item => item.id === "PMX-LEGACY-001"), "legacy extension case is archived without loss");
             assert(migrated20.retiredArtifacts.reviewDecisions.some(item => item.id === "OP-REVIEW-LEGACY-EXTENSION"), "legacy extension review history is archived with its target");
             assert(migrated20.factors.length === base.factors.length && migrated20.relationAssertions.length === base.relationAssertions.length, "migration preserves active classification content");
             assert(migrated20.factors.every(factor => factor.catalogSourceId === baselineCatalogSource.id && factor.catalogSourceRevision === baselineCatalogSource.revision && factor.sourceRef), "migration backfills factor catalog provenance without losing sourceRef");
             assert(migrated20.relationAssertions.every(assertion => assertion.catalogSourceId === baselineCatalogSource.id && assertion.catalogSourceRevision === baselineCatalogSource.revision && assertion.sourceRef), "migration backfills assertion catalog provenance without losing sourceRef");
-            assert(validateOperationalWorkspace(migrated20).length === 0, "migrated schema 2.0 workspace validates as schema 2.1: " + validateOperationalWorkspace(migrated20).join(" | "));
+            assert(validateOperationalWorkspace(migrated20).length === 0, "migrated schema 2.0 workspace validates as schema 2.2: " + validateOperationalWorkspace(migrated20).join(" | "));
 
             JSON.stringify({{
               inferred: base.situationPatterns.length,
@@ -298,7 +321,7 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
         seed_json = json.dumps(self.seed, ensure_ascii=False)
         script = textwrap.dedent(
             f"""
-            const OPERATIONAL_SCHEMA_VERSION = "2.1.0";
+            const OPERATIONAL_SCHEMA_VERSION = "2.2.0";
             const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";
             const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
             const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
@@ -453,7 +476,7 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
         self.assertTrue(result["conflictRejected"])
         self.assertTrue(result["atomicConflict"])
 
-    def test_manual_and_automatic_discovery_are_paused_before_fetch(self):
+    def test_browser_discovery_is_disabled_before_fetch(self):
         agent_functions = section(
             self.source,
             "    function invalidateAutonomousDiscovery()",
@@ -469,14 +492,16 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
         )
         script = textwrap.dedent(
             f"""
-            const DISCOVERY_MODE = "Paused";
+            const DISCOVERY_MODE = "ExternalDailyAgent";
             const PUBLIC_SOURCE_REGISTRY = [{{id: "gdelt-doc-news", label: "GDELT"}}];
             const DISCOVERY_POLICY = {{version: "OntologyInstanceDiscovery-v3", focus: "longitudinal-drive-brake"}};
+            const DAILY_AGENT_POLICY = {{version: "OntologyInstanceDiscovery-v4", kind: "IndependentDailyDiscoveryAgent", schedule: "08:00", timezone: "Asia/Seoul"}};
             let evidenceScope = {{jurisdiction: "ALL", language: "ALL", lookbackDays: 30}};
             let discoveryController = null;
             let discoverySequence = 0;
             let lastDiscoverySignature = "";
             let discoveryPhase = "idle";
+            let lastImportedAgentRun = null;
             function normalizeEvidenceDiscoveryScope(value) {{ return value; }}
             function evidenceScopeErrors() {{ return []; }}
             function discoveryRegistryCoverage() {{ return {{eligible: PUBLIC_SOURCE_REGISTRY, excluded: []}}; }}
@@ -506,17 +531,17 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
 
             function assert(condition, message) {{ if (!condition) throw new Error(message); }}
             const manualResult = startAutonomousDiscovery({{force: true}});
-            assert(manualResult === false, "manual discovery exits synchronously while paused");
+            assert(manualResult === false, "browser discovery exits synchronously in external-agent mode");
             assert(fetchCalls === 0, "manual path performs no fetch");
             assert(elements["agent-discovery-start"].disabled, "manual start button remains disabled");
-            assert(elements["agent-discovery-status"].textContent.indexOf("Paused") >= 0, "manual pause reason is visible");
+            assert(elements["agent-discovery-status"].textContent.indexOf("외부 독립 에이전트") >= 0, "external-agent boundary is visible");
 
             const automaticResult = maybeStartAutonomousDiscovery();
-            assert(automaticResult === false, "automatic discovery exits while paused");
+            assert(automaticResult === false, "automatic browser discovery exits in external-agent mode");
             assert(fetchCalls === 0, "automatic path performs no fetch");
             assert(elements["agent-discovery-start"].disabled, "automatic state disables start");
-            assert(elements["agent-discovery-configure"].disabled, "paused state disables configuration");
-            assert(elements["evidence-scope-fields"].disabled, "paused state disables scope fields");
+            assert(elements["agent-discovery-configure"].disabled, "external-agent state disables browser configuration");
+            assert(elements["evidence-scope-fields"].disabled, "external-agent state disables browser scope fields");
 
             JSON.stringify({{
               fetchCalls,
@@ -534,7 +559,7 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
         self.assertFalse(result["automaticResult"])
         self.assertTrue(result["startDisabled"])
         self.assertTrue(result["configureDisabled"])
-        self.assertIn("Paused", result["status"])
+        self.assertIn("외부 독립 에이전트", result["status"])
 
 
 if __name__ == "__main__":

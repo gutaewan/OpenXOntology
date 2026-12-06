@@ -1,11 +1,12 @@
 # ADR-0001: 온톨로지·증거·플랜트 모델의 경계
 
-- 상태: Accepted, 0.9.0 amendment 적용
+- 상태: Accepted, 1.0.0 amendment 적용
 - 결정일: 2026-12-06
 - 관련 요구사항: `REQ-ONT-001`, `REQ-EVD-002`, `REQ-EVD-003`,
-  `REQ-EVD-007`, `REQ-EVD-008`, `REQ-MDL-002`, `REQ-MDL-005`,
-  `REQ-MDL-006`~`007`, `REQ-SRC-004`, `REQ-SRC-005`, `REQ-OPS-001`~`011`,
-  `REQ-REV-001`, `REQ-REV-004`, `REQ-APP-004`, `REQ-VAL-003`,
+  `REQ-EVD-007`~`012`, `REQ-MDL-002`, `REQ-MDL-005`,
+  `REQ-MDL-006`~`007`, `REQ-SRC-004`~`006`, `REQ-OPS-001`~`012`,
+  `REQ-REV-001`, `REQ-REV-004`~`005`, `REQ-APP-004`~`005`, `REQ-SEC-001`,
+  `REQ-VAL-003`~`004`,
   `REQ-VIS-006`, `REQ-VIS-009`
 
 ## 0.9.0 대체 메모
@@ -16,6 +17,15 @@
 구버전 확장 사례와 관련 결정은 삭제하지 않고 작업공간 2.1.0의 읽기 전용
 `retiredArtifacts`로 이전합니다. 이 메모는 아래 역사적 결정문을 삭제하지 않고
 현재 적용 범위만 한정합니다.
+
+## 1.0.0 대체 메모
+
+결정 16의 `Paused` 운영 모드는 `REQ-SRC-006`과 `REQ-EVD-009`~`012`에 의해
+대체되었습니다. 인터넷·공개자료 탐색은 정적 UI와 분리된 독립 worker가 매일
+08:00(Asia/Seoul)에 수행하고 immutable proposal batch artifact만 생성합니다.
+사용자가 artifact JSON을 워크벤치로 가져오며 사람의 명시적 승인 전에는 운용상황
+작업공간이 바뀌지 않습니다. `REQ-SRC-005`와 `REQ-APP-004`는 이력 보존 상태의
+`Superseded`입니다. 아래 결정 13과 16은 당시 기준선의 역사 기록입니다.
 
 ## 배경
 
@@ -46,7 +56,7 @@
     계보에 보존한다.
 12. 동일 후보는 결정적 candidate key로 제외하고 exact semantic fingerprint가
     같은 패턴만 근거를 집약한다. 문장 유사도만으로 사건을 병합하지 않는다.
-13. `Paused` 이전에 구현된 live 일반 뉴스 capability는 GDELT DOC 2.0의 E0
+13. (1.0.0에서 대체된 역사적 경계) `Paused` 이전에 구현된 live 일반 뉴스 capability는 GDELT DOC 2.0의 E0
     메타데이터로 제한하고
     title·URL·domain·language·sourcecountry·seendate만 저장한다. 기사 원문·본문
     요약·이미지는 저장하지 않으며 GDELT 제공 사실과 원 출판사 권리의 별도 경계를
@@ -58,7 +68,7 @@
     발행처 범위의 근사치이며 기사 제목만으로 사건 발생지역·관할을 확정하지 않는다.
     `EU`는 EU-27 매체국가 OR 필터로 확장하고 UK는 제외하며 token 매핑은 registry
     query version으로 관리한다.
-16. 인터넷·공개자료 자동 탐색은 현재 `Paused` 운영 모드로 전환한다. 탐색 코드와
+16. (1.0.0에서 대체됨) 인터넷·공개자료 자동 탐색은 `Paused` 운영 모드로 전환한다. 탐색 코드와
     기존 DiscoveryRun·SourceRecord·후보·승인 revision은 보존하고, 재활성화에는
     사용자 승인과 Source Registry gate 재검토를 요구한다.
 17. 최초 인스턴스 확장 입력은 revision과 checksum을 고정한 `OPERATIONAL.md`
@@ -103,6 +113,31 @@
     `ontology/OpenXApplicationOntology.ttl`이다. JSON seed의 `app:*` IRI는 TTL에
     선언된 class/property를 참조해야 하며 문자열만으로 formal ontology 정의를
     대체하지 않는다. 실제 occurrence materialization SHACL은 후속 범위다.
+28. 독립 worker는 기본적으로 매일 08:00(Asia/Seoul), GitHub cron 23:00 UTC에
+    실행한다. cron 지연 가능성을 인정하고 정시 SLA 대신 현지 날짜별 한 번을
+    `scopeSignature + localDate + policyVersion` idempotency key로 보장한다. 정적
+    UI는 네트워크를 호출하지 않고 사용자가 내려받은
+    `ontology-discovery-proposal-batch` JSON만 가져온다.
+29. 현재 live 자료원은 GDELT DOC 2.0 ArtList이며 title·URL·domain·language·
+    sourcecountry·seendate만 수집한다. 기사 본문·본문 요약·이미지는 수집하지
+    않는다. NHTSA, Safety Gate, TAAS·한국 공공데이터와 CARE는 권리·인증·parser
+    gate를 통과할 때까지 Planned/Blocked로 추적한다.
+30. canonical URL/source key 중복은 새 SourceRecord를 만들지 않고 exact semantic
+    fingerprint는 새 후보를 만들지 않는다. 완전히 같지 않은 class·frame·factor
+    유사 결과는 `Similar`로 차이와 관련 인스턴스를 보존하며 자동 병합하지 않는다.
+31. worker는 제안 전에 class 존재·상속, OWL restriction·disjointness·domain/range·
+    cardinality와 Application relation role를 검사하고
+    `Eligible/NeedsMapping/Inconsistent/InsufficientEvidence`로 판정한다. `Unknown`은
+    통과로 승격하지 않는다.
+32. `Eligible`이며 최신 fingerprint·ontology snapshot을 가진 후보에만 사람이
+    `ApprovedForTransfer`를 결정할 수 있다. 승인 mapping과
+    `OperationalCandidateTransfer`는 원자적으로 저장하고, 기존 eligible relation
+    subgraph가 없으면 `NoEligibleRelationSubgraph`를 기록한다. 임의 factor·relation·
+    상황 조합, 자동 위험평가와 플랜트 모델 변경은 금지한다.
+33. worker egress는 Source Registry allowlist의 HTTPS endpoint로 제한하고 redirect
+    host·응답 크기·시간·빈도·허용 필드를 검증한다. secret은 CI에만 두며 외부
+    HTML·스크립트·명령·문장 속 지시를 실행하지 않는다. worker는 main branch,
+    온톨로지·Approved graph·플랜트 모델 파일을 수정하지 않는다.
 
 ## 결과
 
@@ -112,6 +147,10 @@
 - 승인 전 후보의 OWL 추론이 승인 그래프를 오염시키지 않는다.
 - 수동 상황 작성과 무근거 조합을 제거하고 결과마다 사용한 node·edge·rule을
   설명할 수 있다.
+- 일일 외부 탐색의 네트워크·secret 경계를 정적 워크벤치와 분리하면서도 artifact
+  계보로 실행부터 사람 승인 transfer까지 재현할 수 있다.
+- 중복·유사 후보와 온톨로지 부적합을 승인 전에 구분하고 relation 정보가
+  부족한 후보를 억지로 상황화하지 않는다.
 - Application Ontology, SHACL, 검토 UI와 모델 registry가 추가로 필요하다.
 
 ## 재검토 조건

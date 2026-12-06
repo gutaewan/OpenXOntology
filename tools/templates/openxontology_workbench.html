@@ -236,7 +236,7 @@
       <button class="tab" id="tab-ontology" type="button" role="tab" aria-controls="ontology-panel" aria-selected="true">온톨로지 구조</button>
       <button class="tab" id="tab-instances" type="button" role="tab" aria-controls="instances-panel" aria-selected="false">인스턴스 관계</button>
       <button class="tab" id="tab-operational" type="button" role="tab" aria-controls="operational-workspace-panel" aria-selected="false">운용상황 인스턴스</button>
-      <button class="tab" id="tab-recommendations" type="button" role="tab" aria-controls="recommendations-panel" aria-selected="false">외부 자료 탐색 · 중지</button>
+      <button class="tab" id="tab-recommendations" type="button" role="tab" aria-controls="recommendations-panel" aria-selected="false">독립 Daily Agent 검토함</button>
       <button class="tab" id="tab-composer" type="button" role="tab" aria-controls="composer-panel" aria-selected="false">플랜트 모델 구성</button>
     </nav>
   </header>
@@ -417,27 +417,28 @@
 
   <section id="recommendations-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-recommendations" hidden>
     <div class="composer-boundary">
-      <strong>탐색 상태:</strong> 인터넷 공개자료 자동 탐색은 현재 <span class="status-chip status-Paused">Paused</span>입니다. 기존 SourceRecord·후보·승인 이력은 보존되며 새 네트워크 조회는 수행하지 않습니다. 현재 인스턴스 확장은 <code>OPERATIONAL.md</code> 설계 기준을 사용합니다.
+      <strong>탐색 상태:</strong> 외부 <span class="status-chip status-Candidate">IndependentDailyDiscoveryAgent</span>가 매일 08:00 KST에 자료를 탐색합니다. 이 브라우저는 네트워크를 조회하지 않고 제안 batch의 검토·승인만 수행합니다.
     </div>
     <div class="recommendation-shell">
       <section id="agent-discovery-panel" class="form-panel" aria-labelledby="agent-discovery-title">
         <div class="agent-panel-head">
           <div>
-            <h2 id="agent-discovery-title">외부 공개자료 탐색 · Paused</h2>
-            <p class="muted">기존 Source Registry와 감사 이력은 보존하지만 전략 변경에 따라 자동·수동 네트워크 조회를 모두 중지했습니다. 재개 결정 전에는 새 공개자료 후보가 생성되지 않습니다.</p>
+            <h2 id="agent-discovery-title">독립 Daily Agent 검토함</h2>
+            <p class="muted">외부 worker가 생성한 온톨로지 정합성 검토 완료 batch만 가져옵니다. 브라우저는 외부 자료를 직접 검색하거나 자동 병합하지 않습니다.</p>
           </div>
           <div class="button-row">
-            <button id="agent-discovery-configure" type="button">탐색 범위 설정</button>
-            <button id="agent-discovery-start" type="button" class="primary">AI 다시 탐색</button>
+            <label>독립 에이전트 후보 JSON 가져오기<input id="agent-proposal-import" type="file" accept="application/json,.json"></label>
+            <button id="agent-discovery-configure" type="button" hidden disabled>외부 worker에서 범위 설정</button>
+            <button id="agent-discovery-start" type="button" hidden disabled>브라우저 탐색 비활성</button>
           </div>
         </div>
         <div id="agent-discovery-plan" class="agent-facts" aria-label="AI 자동 탐색 계획">
-          <div class="agent-fact"><span>독립 자료 탐색 범위</span><strong id="agent-discovery-scope">설정 필요</strong></div>
-          <div class="agent-fact"><span>활성/등록 자료원</span><strong id="agent-discovery-sources">확인 중</strong></div>
+          <div class="agent-fact"><span>실행 일정</span><strong id="agent-discovery-scope">매일 08:00 KST</strong></div>
+          <div class="agent-fact"><span>최근 batch</span><strong id="agent-discovery-sources">가져온 실행 없음</strong></div>
           <div class="agent-fact"><span>온톨로지 초점</span><strong id="agent-discovery-focus">구동·제동</strong></div>
-          <div class="agent-fact"><span>탐색 정책</span><strong id="agent-discovery-policy">OntologyInstanceDiscovery-v3</strong></div>
+          <div class="agent-fact"><span>탐색 정책</span><strong id="agent-discovery-policy">OntologyInstanceDiscovery-v4</strong></div>
         </div>
-        <fieldset id="evidence-scope-fields" class="form-grid">
+        <fieldset id="evidence-scope-fields" class="form-grid" disabled hidden>
           <legend class="span-2">자료 탐색 범위</legend>
           <label>매체 관할<select id="evidence-jurisdiction"><option value="ALL">전체 · ALL</option><option value="KR">한국 · KR</option><option value="US">미국 · US</option><option value="EU">유럽 · EU</option></select></label>
           <label>기사 언어<select id="evidence-language"><option value="ALL">모든 언어 · ALL</option><option value="KO">한국어 · KO</option><option value="EN">영어 · EN</option></select></label>
@@ -445,13 +446,13 @@
           <p id="evidence-scope-note" class="muted span-2">차량 연식·제조사·모델은 자료 탐색 조건이나 운용상황 후보의 정체성에 포함하지 않습니다. 기사에 차종이 언급되어도 플랜트 모델 대상 차량으로 복사하지 않습니다.</p>
         </fieldset>
         <p id="agent-source-coverage" class="muted"></p>
-        <p class="muted">유효한 탐색 범위마다 한 번 자동 실행하고 동일 범위는 명시적 재탐색 때만 다시 조회합니다. 구동·제동 정책 용어가 제목에 명시된 기사만 후보화하며 실행·제외·실패·처리 건수는 감사 manifest로 보존합니다. 기사 본문·이미지·차량 식별정보는 수집·저장·표시·내보내기하지 않습니다.</p>
+        <p class="muted">제안 batch 전체가 현재 base/application ontology SHA, 클래스 존재성, 정합성 판정과 출처 계보를 통과해야 원자적으로 병합됩니다. 정확히 같은 출처·후보는 제외하고, 유사 후보는 자동으로 합치지 않습니다.</p>
         <p id="agent-discovery-status" class="muted" aria-live="polite"></p>
       </section>
 
       <section class="form-panel" aria-labelledby="recommendation-title">
         <h2 id="recommendation-title">자동 생성 후보 인스턴스 <span id="recommendation-count" class="muted">(0)</span></h2>
-        <div id="recommendation-list" class="candidate-list" aria-live="polite"><p class="muted">독립 자료 탐색 범위를 설정하면 허용된 공개자료에서 후보 인스턴스를 자동 생성합니다.</p></div>
+        <div id="recommendation-list" class="candidate-list" aria-live="polite"><p class="muted">독립 에이전트가 생성한 제안 batch를 가져오면 신규·유사 후보를 검토할 수 있습니다.</p></div>
       </section>
 
       <section class="form-panel" aria-labelledby="approved-mapping-title">
@@ -612,10 +613,10 @@
     const STORAGE_KEY = "openxontology-plant-model-draft-v1";
     const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
     const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
-    const OPERATIONAL_SCHEMA_VERSION = "2.1.0";
+    const OPERATIONAL_SCHEMA_VERSION = "2.2.0";
     const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";
     const OPERATIONAL_REVIEW_KINDS = Object.freeze({factor: "ClassificationConcept", situation: "InferredSituation", scenario: "TemporalScenario"});
-    const DISCOVERY_MODE = "Paused";
+    const DISCOVERY_MODE = "ExternalDailyAgent";
     const APPROVED_STORAGE_KEY = "openxontology-approved-instance-mappings-v1";
     const EVIDENCE_SCOPE_STORAGE_KEY = "openxontology-evidence-discovery-scope-v1";
     const INSTANCE_LIBRARY_STORAGE_KEY = "openxontology-instance-candidate-library-v1";
@@ -632,6 +633,18 @@
       focus: "longitudinal-drive-brake",
       batchMode: "all-relevant-records"
     });
+    const DAILY_AGENT_POLICY = Object.freeze({
+      batchKind: "ontology-discovery-proposal-batch",
+      batchSchemaVersion: "1.0.0",
+      kind: "IndependentDailyDiscoveryAgent",
+      version: "OntologyInstanceDiscovery-v4",
+      schedule: "08:00",
+      timezone: "Asia/Seoul"
+    });
+    const DISCOVERY_PLANNER_KINDS = new Set([DISCOVERY_POLICY.kind, DAILY_AGENT_POLICY.kind]);
+    const DISCOVERY_POLICY_VERSIONS = new Set([DAILY_AGENT_POLICY.version, DISCOVERY_POLICY.version, "OntologyInstanceDiscovery-v2", "OntologyAwareDiscovery-v1"]);
+    const ONTOLOGY_ASSESSMENT_DECISIONS = new Set(["Eligible", "NeedsMapping", "Inconsistent", "InsufficientEvidence"]);
+    const CANDIDATE_NOVELTY_VALUES = new Set(["New", "Similar", "ExactExistingEvidence"]);
     const DISCOVERY_TERMS = Object.freeze(["brake failure", "brakes failed", "braking failure", "failed to stop", "unable to stop", "unintended acceleration", "sudden acceleration", "loss of power", "loss of propulsion", "engine stalled", "vehicle stalled", "제동 실패", "브레이크 고장", "브레이크 작동하지", "멈추지", "정지 실패", "급발진", "비의도 가속", "구동력 상실", "동력 상실", "시동 꺼짐", "엔진 정지"]);
     const GDELT_NEWS_QUERY = '("brake failure" OR "brakes failed" OR "failed to stop" OR "unable to stop" OR "unintended acceleration" OR "sudden acceleration" OR "loss of propulsion" OR "loss of power" OR "vehicle stalled" OR "engine stalled" OR 브레이크 OR 제동 OR 급발진 OR "구동력 상실" OR "동력 상실" OR "시동 꺼짐") (vehicle OR car OR automobile OR truck OR bus OR 차량 OR 자동차)';
     const EU_SOURCE_COUNTRIES = Object.freeze(["austria", "belgium", "bulgaria", "croatia", "cyprus", "czechrepublic", "denmark", "estonia", "finland", "france", "germany", "greece", "hungary", "ireland", "italy", "latvia", "lithuania", "luxembourg", "malta", "netherlands", "poland", "portugal", "romania", "slovakia", "slovenia", "spain", "sweden"]);
@@ -654,7 +667,7 @@
     const P_LEVELS = new Set(["P0", "P1", "P2", "P3", "P4", "P5", "P6"]);
     const RELATION_TYPES = new Set(["contains", "feeds", "dependsOn", "coupledWith", "representsPhenomenon", "exposesInterface"]);
     const SITUATION_BINDING_TYPES = new Set(["coversSituation", "requiresRepresentationOf", "supportsMechanism"]);
-    const DISCOVERY_RUN_STATUSES = new Set(["Complete", "Partial", "Failed"]);
+    const DISCOVERY_RUN_STATUSES = new Set(["Complete", "NoChange", "Partial", "Failed"]);
     const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ExtensionNeeded", "Rejected"]);
     const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Discarded"]);
     const CONCEPT_KINDS = new Set(["Activity", "Condition", "Role", "Event", "Demand", "Pattern", "FunctionState"]);
@@ -1781,6 +1794,68 @@
       return {situations, diagnostics};
     }
 
+    function normalizeOperationalFactorRef(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      return {
+        factorId: textValue(raw.factorId || raw.id),
+        factorRevision: textValue(raw.factorRevision || raw.revision),
+        role: textValue(raw.role)
+      };
+    }
+
+    function normalizeOperationalSituationRef(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      return {
+        id: textValue(raw.id || raw.situationId),
+        revision: textValue(raw.revision || raw.situationRevision)
+      };
+    }
+
+    function normalizeProposedAssertionSnapshot(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      return {
+        id: textValue(raw.id),
+        revision: textValue(raw.revision),
+        subjectFactorId: textValue(raw.subjectFactorId),
+        subjectFactorRevision: textValue(raw.subjectFactorRevision),
+        subjectRole: textValue(raw.subjectRole),
+        predicateIri: textValue(raw.predicateIri),
+        objectFactorId: textValue(raw.objectFactorId),
+        objectFactorRevision: textValue(raw.objectFactorRevision),
+        objectRole: textValue(raw.objectRole),
+        rationale: textValue(raw.rationale || raw.reason)
+      };
+    }
+
+    function normalizeOperationalCandidateTransfer(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const snapshot = raw.ontologySnapshot && typeof raw.ontologySnapshot === "object" ? raw.ontologySnapshot : {};
+      const assertionInputs = Array.isArray(raw.proposedRelationAssertionsSnapshot)
+        ? raw.proposedRelationAssertionsSnapshot
+        : Array.isArray(raw.proposedRelationAssertions) ? raw.proposedRelationAssertions : [];
+      return {
+        id: textValue(raw.id),
+        idempotencyKey: textValue(raw.idempotencyKey),
+        candidateId: textValue(raw.candidateId),
+        approvedInstanceId: textValue(raw.approvedInstanceId),
+        approvalDecisionId: textValue(raw.approvalDecisionId),
+        decision: textValue(raw.decision) === "Approved" ? "ApprovedForTransfer" : textValue(raw.decision),
+        sourceRefs: textArray(raw.sourceRefs),
+        factorRefs: (Array.isArray(raw.factorRefs) ? raw.factorRefs : []).map(normalizeOperationalFactorRef).filter(Boolean),
+        proposedRelationAssertionsSnapshot: assertionInputs.map(normalizeProposedAssertionSnapshot).filter(Boolean),
+        matchedSituationRefs: (Array.isArray(raw.matchedSituationRefs) ? raw.matchedSituationRefs : []).map(normalizeOperationalSituationRef).filter(Boolean),
+        ontologySnapshot: {
+          baseOntologyVersion: textValue(snapshot.baseOntologyVersion),
+          baseOntologySha256: textValue(snapshot.baseOntologySha256).toLocaleLowerCase(),
+          applicationOntologyVersion: textValue(snapshot.applicationOntologyVersion),
+          applicationOntologySha256: textValue(snapshot.applicationOntologySha256).toLocaleLowerCase()
+        },
+        status: textValue(raw.status),
+        diagnostic: textValue(raw.diagnostic),
+        transferredAt: textValue(raw.transferredAt)
+      };
+    }
+
     function normalizeOperationalWorkspace(raw) {
       const value = raw && typeof raw === "object" ? raw : {};
       const source = value.designSource && typeof value.designSource === "object" ? value.designSource : {};
@@ -1797,6 +1872,7 @@
       const relationInferenceRules = (Array.isArray(value.relationInferenceRules) ? value.relationInferenceRules : []).map(normalizeRelationInferenceRule);
       const scenarioPatterns = Array.isArray(value.scenarioPatterns) ? value.scenarioPatterns : [];
       const assessments = Array.isArray(value.assessments) ? value.assessments : [];
+      const operationalCandidateTransfers = (Array.isArray(value.operationalCandidateTransfers) ? value.operationalCandidateTransfers : []).map(normalizeOperationalCandidateTransfer).filter(Boolean);
       const reviewDecisions = (Array.isArray(value.reviewDecisions) ? value.reviewDecisions : []).filter(decision => decision?.targetKind !== "PlantModelExtensionCase");
       const retiredArtifacts = value.retiredArtifacts && typeof value.retiredArtifacts === "object" ? value.retiredArtifacts : {};
       const retiredExtensionCases = [
@@ -1912,6 +1988,7 @@
           reviewStatus: normalizeOperationalReviewStatus(assessment?.reviewStatus),
           decidedAt: textValue(assessment?.decidedAt)
         })),
+        operationalCandidateTransfers,
         reviewDecisions: reviewDecisions.map(decision => ({
           id: textValue(decision?.id),
           targetKind: textValue(decision?.targetKind),
@@ -2014,6 +2091,21 @@
       return normalizeOperationalWorkspace(migrated);
     }
 
+    function migrateOperationalWorkspaceV21(raw) {
+      const legacy = raw && typeof raw === "object" ? safeJsonClone(raw, {}) : {};
+      return normalizeOperationalWorkspace({
+        ...legacy,
+        schemaVersion: OPERATIONAL_SCHEMA_VERSION,
+        operationalCandidateTransfers: [],
+        migration: {
+          status: "OperationalCandidateTransferReceiptsEnabled",
+          sourceSchemaVersion: "2.1.0",
+          approvalTransfer: "ActiveNonExtensionOnly",
+          note: "외부 후보 승인과 기존 관계 추론 상황 연결을 append-only receipt로 기록하도록 갱신했습니다."
+        }
+      });
+    }
+
     function operationalImportEnvelopeErrors(raw) {
       const errors = [];
       if (!raw || typeof raw !== "object") return ["JSON 객체가 필요합니다."];
@@ -2026,10 +2118,14 @@
         for (const key of ["factors", "relationAssertions", "relationRoleSchemas", "compatibilityConstraints", "relationInferenceRules", "situationPatterns", "scenarioPatterns", "assessments", "reviewDecisions", "extensionCases"]) if (!Array.isArray(raw[key])) errors.push(`legacy ${key} 배열을 명시해야 합니다.`);
         return errors;
       }
-      if (raw.schemaVersion !== OPERATIONAL_SCHEMA_VERSION) errors.push(`schemaVersion ${OPERATIONAL_SCHEMA_VERSION} 또는 archive migration 대상 1.0.0/2.0.0이어야 합니다.`);
+      if (raw.schemaVersion === "2.1.0") {
+        for (const key of ["factors", "relationAssertions", "relationRoleSchemas", "compatibilityConstraints", "relationInferenceRules", "situationPatterns", "scenarioPatterns", "assessments", "reviewDecisions"]) if (!Array.isArray(raw[key])) errors.push(`legacy ${key} 배열을 명시해야 합니다.`);
+        return errors;
+      }
+      if (raw.schemaVersion !== OPERATIONAL_SCHEMA_VERSION) errors.push(`schemaVersion ${OPERATIONAL_SCHEMA_VERSION} 또는 archive migration 대상 1.0.0/2.0.0/2.1.0이어야 합니다.`);
       if (!raw.designSource || !textValue(raw.designSource.revision) || !textValue(raw.designSource.sha256)) errors.push("designSource revision과 SHA-256을 명시해야 합니다.");
       if (!Array.isArray(raw.catalogSources)) errors.push("catalogSources 배열을 명시해야 합니다.");
-      for (const key of ["factors", "relationAssertions", "relationRoleSchemas", "compatibilityConstraints", "relationInferenceRules", "situationPatterns", "scenarioPatterns", "assessments", "reviewDecisions"]) if (!Array.isArray(raw[key])) errors.push(`${key} 배열을 명시해야 합니다.`);
+      for (const key of ["factors", "relationAssertions", "relationRoleSchemas", "compatibilityConstraints", "relationInferenceRules", "situationPatterns", "scenarioPatterns", "assessments", "operationalCandidateTransfers", "reviewDecisions"]) if (!Array.isArray(raw[key])) errors.push(`${key} 배열을 명시해야 합니다.`);
       if (!raw.retiredArtifacts || !Array.isArray(raw.retiredArtifacts.plantModelExtensionCases) || !Array.isArray(raw.retiredArtifacts.reviewDecisions)) errors.push("retiredArtifacts의 plantModelExtensionCases와 reviewDecisions 배열을 명시해야 합니다.");
       (Array.isArray(raw.factors) ? raw.factors : []).forEach((factor, index) => { if (!textValue(factor?.revision)) errors.push(`분류 개념 ${index + 1}: revision을 명시해야 합니다.`); });
       (Array.isArray(raw.relationAssertions) ? raw.relationAssertions : []).forEach((assertion, index) => { if (!textValue(assertion?.revision) || !textValue(assertion?.subjectFactorRevision) || !textValue(assertion?.objectFactorRevision)) errors.push(`관계 assertion ${index + 1}: assertion과 양 endpoint revision을 명시해야 합니다.`); });
@@ -2415,6 +2511,43 @@
         if (assessment.reviewStatus === "Approved" && assessment.status === "Infeasible" && ![assessment.gateResults.semantic, assessment.gateResults.temporal, assessment.gateResults.physical].includes("Fail")) errors.push(`${prefix}: 승인된 Infeasible 판정에는 의미·시간·물리 Gate 중 하나 이상의 Fail이 필요합니다.`);
       });
 
+      const transferIds = new Set();
+      const transferIdempotencyKeys = new Set();
+      value.operationalCandidateTransfers.forEach((transfer, index) => {
+        const prefix = `운용상황 후보 전달 ${index + 1}`;
+        if (!transfer.id || !transfer.idempotencyKey || !transfer.candidateId || !transfer.approvedInstanceId || !transfer.approvalDecisionId || transfer.decision !== "ApprovedForTransfer") errors.push(`${prefix}: receipt ID·멱등키·후보·승인 인스턴스·ApprovedForTransfer 결정이 필요합니다.`);
+        if (transferIds.has(transfer.id)) errors.push(`${prefix}: receipt ID ${transfer.id}가 중복됩니다.`);
+        if (transferIdempotencyKeys.has(transfer.idempotencyKey)) errors.push(`${prefix}: 멱등키 ${transfer.idempotencyKey}가 중복됩니다.`);
+        transferIds.add(transfer.id);
+        transferIdempotencyKeys.add(transfer.idempotencyKey);
+        if (!transfer.sourceRefs.length || transfer.sourceRefs.some(ref => !ref)) errors.push(`${prefix}: 하나 이상의 source ref가 필요합니다.`);
+        const transferFactorKeys = new Set();
+        transfer.factorRefs.forEach(ref => {
+          const refKey = `${ref.factorId}@${ref.factorRevision}|${ref.role}`;
+          if (transferFactorKeys.has(refKey)) errors.push(`${prefix}: factor ref가 중복됩니다.`);
+          transferFactorKeys.add(refKey);
+          if (!ref.factorId || !ref.factorRevision || !factorKeys.has(`${ref.factorId}@${ref.factorRevision}`)) errors.push(`${prefix}: 기존 factor revision만 참조할 수 있습니다.`);
+        });
+        transfer.proposedRelationAssertionsSnapshot.forEach(assertion => {
+          if (!assertion.predicateIri || !APPLICATION_RELATION_PREDICATES.has(assertion.predicateIri)) errors.push(`${prefix}: 제안 relation snapshot은 허용 predicate를 사용해야 합니다.`);
+          if (assertion.subjectFactorId && !factorKeys.has(`${assertion.subjectFactorId}@${assertion.subjectFactorRevision}`)) errors.push(`${prefix}: relation snapshot subject는 기존 factor revision이어야 합니다.`);
+          if (assertion.objectFactorId && !factorKeys.has(`${assertion.objectFactorId}@${assertion.objectFactorRevision}`)) errors.push(`${prefix}: relation snapshot object는 기존 factor revision이어야 합니다.`);
+        });
+        const transferSituationKeys = new Set();
+        transfer.matchedSituationRefs.forEach(ref => {
+          const refKey = `${ref.id}@${ref.revision}`;
+          if (transferSituationKeys.has(refKey)) errors.push(`${prefix}: 추론 상황 ref가 중복됩니다.`);
+          transferSituationKeys.add(refKey);
+          if (!ref.id || !ref.revision || !value.situationPatterns.some(pattern => pattern.id === ref.id && pattern.revision === ref.revision)) errors.push(`${prefix}: 기존 추론 상황 revision만 연결할 수 있습니다.`);
+        });
+        if (!new Set(["LinkedExistingSituation", "NoEligibleRelationSubgraph"]).has(transfer.status)) errors.push(`${prefix}: 전달 상태가 유효하지 않습니다.`);
+        if (transfer.status === "LinkedExistingSituation" && !transfer.matchedSituationRefs.length) errors.push(`${prefix}: 연결 상태에는 기존 추론 상황 참조가 필요합니다.`);
+        if (transfer.status === "NoEligibleRelationSubgraph" && transfer.matchedSituationRefs.length) errors.push(`${prefix}: 미연결 상태에는 상황 참조가 없어야 합니다.`);
+        if (!transfer.diagnostic || !Number.isFinite(Date.parse(transfer.transferredAt))) errors.push(`${prefix}: 진단과 전달 시각이 필요합니다.`);
+        const profile = value.inferenceProfile;
+        if (transfer.ontologySnapshot.baseOntologySha256 !== profile.baseOntologySha256 || transfer.ontologySnapshot.applicationOntologySha256 !== profile.applicationOntologySha256) errors.push(`${prefix}: ontology snapshot SHA가 현재 추론 profile과 일치해야 합니다.`);
+      });
+
       const reviewTargets = new Map([
         ...value.factors.map(item => [`${OPERATIONAL_REVIEW_KINDS.factor}|${item.id}|${item.revision}`, item]),
         ...value.situationPatterns.map(item => [`${OPERATIONAL_REVIEW_KINDS.situation}|${item.id}|${item.revision}`, item]),
@@ -2521,6 +2654,7 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed?.schemaVersion === "2.0.0") return migrateOperationalWorkspaceV2(parsed);
+          if (parsed?.schemaVersion === "2.1.0") return migrateOperationalWorkspaceV21(parsed);
           if (parsed?.schemaVersion === "1.0.0") return migrateLegacyOperationalWorkspace(parsed, operationalSeed);
           return normalizeOperationalWorkspace(parsed);
         }
@@ -2669,7 +2803,7 @@
     }
 
     function isValidOfficialSourceContract(source, validationContext = "source") {
-      if (source?.sourceType === "news" || source?.registrySourceId === "gdelt-doc-news") {
+      if (source?.sourceType === "news" || new Set(["gdelt-doc-news", "GLOBAL-GDELT-DOC"]).has(source?.registrySourceId)) {
         let sourceUrl;
         let searchUrl;
         try {
@@ -2683,7 +2817,7 @@
         const timespan = searchUrl.searchParams.get("timespan") || "";
         const lookback = Number.parseInt(timespan, 10);
         return Boolean(
-          source.sourceType === "news" && source.registrySourceId === "gdelt-doc-news" &&
+          source.sourceType === "news" && new Set(["gdelt-doc-news", "GLOBAL-GDELT-DOC"]).has(source.registrySourceId) &&
           /^[a-f0-9]{32}$/.test(source.sourceId || "") && source.sourceId === expectedSourceId &&
           source.sourceKey === `gdelt:article:${source.sourceId}` &&
           sourceUrl.protocol === "https:" && !sourceUrl.port && !sourceUrl.username && !sourceUrl.password && source.sourceUri === canonicalUri &&
@@ -2750,11 +2884,11 @@
       const hasDiscoveryProvenance = Boolean(mapping?.discoveryRunId || mapping?.discoveryPlannerKind || mapping?.discoveryPolicy || mapping?.discoveryScopeSignature || mapping?.discoveryProfileSignature || mapping?.discoveryReason);
       const legacyDiscovery = !mapping?.discoveryRunId && mapping?.discoveryPolicy === "OntologyAwareDiscovery-v1";
       const discoveryMatches = !hasDiscoveryProvenance || (legacyDiscovery
-        ? Boolean(mapping?.discoveryPlannerKind === DISCOVERY_POLICY.kind && mapping?.discoveryPolicy === "OntologyAwareDiscovery-v1" && mapping?.discoveryReason)
+        ? Boolean(DISCOVERY_PLANNER_KINDS.has(mapping?.discoveryPlannerKind) && mapping?.discoveryPolicy === "OntologyAwareDiscovery-v1" && mapping?.discoveryReason)
         : Boolean(
           /^urn:openxontology:discovery-run:[A-Za-z0-9._-]+$/.test(mapping?.discoveryRunId || "") &&
-          mapping?.discoveryPlannerKind === DISCOVERY_POLICY.kind &&
-          new Set([DISCOVERY_POLICY.version, "OntologyInstanceDiscovery-v2", "OntologyAwareDiscovery-v1"]).has(mapping?.discoveryPolicy) &&
+          DISCOVERY_PLANNER_KINDS.has(mapping?.discoveryPlannerKind) &&
+          DISCOVERY_POLICY_VERSIONS.has(mapping?.discoveryPolicy) &&
           (mapping?.discoveryScopeSignature || mapping?.discoveryProfileSignature) &&
           mapping?.discoveryReason
         ));
@@ -2797,8 +2931,8 @@
         mapping.discoveryRunId === primarySupportingSource.discoveryRunId &&
         mapping.discoveryPlannerKind === primarySupportingSource.discoveryPlannerKind && mapping.discoveryPolicy === primarySupportingSource.discoveryPolicy &&
         (legacyDiscovery || (mapping.discoveryRunIds.includes(mapping.discoveryRunId) && mapping.discoveryScopeSignature === primarySupportingSource.discoveryScopeSignature)) &&
-        mapping.plannerKind === DISCOVERY_POLICY.kind &&
-        new Set([DISCOVERY_POLICY.version, "OntologyInstanceDiscovery-v2", "OntologyAwareDiscovery-v1"]).has(mapping.generationPolicy) &&
+        DISCOVERY_PLANNER_KINDS.has(mapping.plannerKind) &&
+        DISCOVERY_POLICY_VERSIONS.has(mapping.generationPolicy) &&
         mapping.generationReason &&
         mapping.decision === expectedDecision &&
         mapping.supportingSources.length > 0 && mapping.supportingSources.every(isValidLibrarySource) &&
@@ -2845,7 +2979,7 @@
         (!decision.reviewSubjectId || /^urn:openxontology:(situation|mechanism)-candidate:[a-f0-9]{32}$/.test(decision.reviewSubjectId)) &&
         (!decision.reviewSubjectId || decision.semanticFingerprint) &&
         (/^nhtsa:(complaint|recall):[a-z0-9-]+$/.test(decision.sourceKey) || /^gdelt:article:[a-f0-9]{32}$/.test(decision.sourceKey)) &&
-        new Set(["Approved", "Revoked", "Discarded"]).has(decision.decision) &&
+        new Set(["Approved", "ApprovedForTransfer", "Revoked", "Discarded"]).has(decision.decision) &&
         Number.isFinite(Date.parse(decision.decidedAt)) &&
         byId.has(decision.typeIri) &&
         decision.reason &&
@@ -2874,7 +3008,7 @@
 
     function isDecisionMappingPair(decision, mapping) {
       return Boolean(
-        decision?.decision === "Approved" &&
+        decision?.decision === (mapping?.generationPolicy === DAILY_AGENT_POLICY.version ? "ApprovedForTransfer" : "Approved") &&
         mapping &&
         mapping.approvalDecisionId === decision.decisionId &&
         reviewSubjectKey(mapping) === reviewSubjectKey(decision) &&
@@ -2892,7 +3026,7 @@
       if (decisionsById.size !== decisions.length || mappingsByDecision.size !== mappings.length || mappingIds.size !== mappings.length) return false;
       if (decisions.some(decision => !isValidReviewDecision(decision))) return false;
       if (mappings.some(mapping => !isValidApprovedMapping(mapping))) return false;
-      if (decisions.some(decision => decision.decision === "Approved" && !isDecisionMappingPair(decision, mappingsByDecision.get(decision.decisionId)))) return false;
+      if (decisions.some(decision => new Set(["Approved", "ApprovedForTransfer"]).has(decision.decision) && !isDecisionMappingPair(decision, mappingsByDecision.get(decision.decisionId)))) return false;
       if (mappings.some(mapping => !isDecisionMappingPair(decisionsById.get(mapping.approvalDecisionId), mapping))) return false;
 
       const bySource = new Map();
@@ -2903,7 +3037,7 @@
       });
       for (const history of bySource.values()) {
         const roots = history.filter(decision => !decision.supersedesDecisionId);
-        if (roots.length !== 1 || !new Set(["Approved", "Discarded"]).has(roots[0].decision)) return false;
+        if (roots.length !== 1 || !new Set(["Approved", "ApprovedForTransfer", "Discarded"]).has(roots[0].decision)) return false;
         const nextByPrevious = new Map();
         for (const decision of history) {
           if (!decision.supersedesDecisionId) continue;
@@ -2927,7 +3061,7 @@
     function deriveActiveApprovedMappings(mappings, decisions) {
       const mappingsByDecision = new Map(mappings.map(mapping => [mapping.approvalDecisionId, mapping]));
       return [...latestReviewDecisionMap(decisions).values()]
-        .filter(decision => decision.decision === "Approved")
+        .filter(decision => new Set(["Approved", "ApprovedForTransfer"]).has(decision.decision))
         .map(decision => mappingsByDecision.get(decision.decisionId))
         .filter(mapping => mapping && isValidApprovedMapping(mapping))
         .sort((a, b) => reviewSubjectKey(a).localeCompare(reviewSubjectKey(b)));
@@ -3019,6 +3153,7 @@
           const mapping = mappingByDecision.get(normalized.decisionId) || mappingBySource.get(normalized.sourceKey);
           return normalizeReviewDecision({
             ...normalized,
+            decision: normalized.decision === "Approved" && mapping?.generationPolicy === DAILY_AGENT_POLICY.version ? "ApprovedForTransfer" : normalized.decision,
             reviewSubjectId: normalized.reviewSubjectId || mapping?.candidateId || "",
             semanticFingerprint: normalized.semanticFingerprint || mapping?.semanticFingerprint || ""
           });
@@ -3029,7 +3164,7 @@
           reviewSubjectId: mapping.candidateId,
           semanticFingerprint: mapping.semanticFingerprint,
           sourceKey: mapping.sourceKey,
-          decision: "Approved",
+          decision: mapping.generationPolicy === DAILY_AGENT_POLICY.version ? "ApprovedForTransfer" : "Approved",
           decidedAt: mapping.approvedAt,
           typeIri: mapping.typeIri,
           reason: mapping.mappingReason,
@@ -3175,10 +3310,51 @@
       return source;
     }
 
+    function normalizeDailyRegistrySource(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const rights = raw.usageRights && typeof raw.usageRights === "object" ? raw.usageRights : {};
+      return {
+        id: textValue(raw.id), label: textValue(raw.label), endpoint: textValue(raw.endpoint),
+        jurisdiction: textValue(raw.jurisdiction), evidenceLevel: textValue(raw.evidenceLevel),
+        contentMode: textValue(raw.contentMode), enabled: raw.enabled === true,
+        rightsStatus: textValue(raw.rightsStatus), adapterStatus: textValue(raw.adapterStatus),
+        usageRights: {
+          aiProcessing: rights.aiProcessing === true, displayMetadata: rights.displayMetadata === true,
+          exportMetadata: rights.exportMetadata === true, retention: rights.retention === true
+        },
+        attribution: textValue(raw.attribution), license: textValue(raw.license), rateLimitPolicy: textValue(raw.rateLimitPolicy)
+      };
+    }
+
     function normalizeDiscoveryRun(raw) {
       if (!raw || typeof raw !== "object") return null;
       const scope = raw.scope && typeof raw.scope === "object" ? raw.scope : {};
       const counts = raw.counts && typeof raw.counts === "object" ? raw.counts : {};
+      if (raw.policy === DAILY_AGENT_POLICY.version || raw.generationPolicy === DAILY_AGENT_POLICY.version) {
+        const normalizedCounts = {};
+        ["rawRecords", "normalizedRecords", "normalizationExcludedRecords", "policyExcludedRecords", "relevantRecords", "duplicateSources", "duplicateInstances", "newSources", "newInstances", "newProposals", "similarProposals", "exactExistingEvidence", "eligibleAwaitingReview"].forEach(key => {
+          normalizedCounts[key] = Number.isInteger(counts[key]) ? counts[key] : 0;
+        });
+        return {
+          runId: textValue(raw.runId), agentId: textValue(raw.agentId), agentVersion: textValue(raw.agentVersion),
+          plannerKind: textValue(raw.plannerKind), generationPolicy: textValue(raw.generationPolicy), status: textValue(raw.status),
+          startedAt: textValue(raw.startedAt), completedAt: textValue(raw.completedAt), localDate: textValue(raw.localDate),
+          scheduledLocalTime: textValue(raw.scheduledLocalTime), timezone: textValue(raw.timezone), trigger: textValue(raw.trigger),
+          scopeSignature: textValue(raw.scopeSignature),
+          scope: {
+            jurisdictions: textArray(scope.jurisdictions), languages: textArray(scope.languages),
+            lookbackDays: Number.isInteger(scope.lookbackDays) ? scope.lookbackDays : Number.parseInt(scope.lookbackDays, 10),
+            focus: textValue(scope.focus), maxRecords: Number.isInteger(scope.maxRecords) ? scope.maxRecords : Number.parseInt(scope.maxRecords, 10)
+          },
+          policy: textValue(raw.policy), registryVersion: textValue(raw.registryVersion),
+          sourceRegistry: (Array.isArray(raw.sourceRegistry) ? raw.sourceRegistry : []).map(normalizeDailyRegistrySource).filter(Boolean),
+          plannedSources: (Array.isArray(raw.plannedSources) ? raw.plannedSources : []).map(source => normalizeDiscoveryRunSource(source, true)).filter(Boolean),
+          excludedSources: (Array.isArray(raw.excludedSources) ? raw.excludedSources : []).map(source => normalizeDiscoveryRunSource(source)).filter(Boolean),
+          successfulSourceIds: Array.isArray(raw.successfulSourceIds) ? [...new Set(raw.successfulSourceIds.map(textValue).filter(Boolean))] : [],
+          failedSources: (Array.isArray(raw.failedSources) ? raw.failedSources : []).map(source => normalizeDiscoveryRunSource(source, true)).filter(Boolean),
+          counts: normalizedCounts, diagnostics: textArray(raw.diagnostics), dailyGuard: textValue(raw.dailyGuard), query: textValue(raw.query)
+        };
+      }
       const legacyV2 = raw.policy === "OntologyInstanceDiscovery-v2" && raw.registryVersion === "PublicSourceRegistry-v1";
       return {
         runId: textValue(raw.runId),
@@ -3275,7 +3451,67 @@
       );
     }
 
+    function isValidDailyAgentDiscoveryRun(run) {
+      if (!run || run.policy !== DAILY_AGENT_POLICY.version || run.generationPolicy !== DAILY_AGENT_POLICY.version || run.plannerKind !== DAILY_AGENT_POLICY.kind) return false;
+      const expectedRegistryIds = new Set(["gdelt-doc-news", "nhtsa-open-data", "eu-safety-gate", "taas", "eu-care"]);
+      const registryIds = new Set(run.sourceRegistry.map(source => source.id));
+      const plannedIds = new Set(run.plannedSources.map(source => source.registrySourceId));
+      const excludedIds = new Set(run.excludedSources.map(source => source.registrySourceId));
+      const failedIds = new Set(run.failedSources.map(source => source.registrySourceId));
+      const successfulIds = new Set(run.successfulSourceIds);
+      const allCounts = Object.values(run.counts || {});
+      const proposalCount = run.counts.newProposals + run.counts.similarProposals + run.counts.exactExistingEvidence;
+      const skipped = run.dailyGuard === "SkippedAlreadyAttempted";
+      const statusMatches = (
+        (run.status === "Complete" && !skipped && successfulIds.size === 1 && failedIds.size === 0 && proposalCount > 0) ||
+        (run.status === "NoChange" && proposalCount === 0 && failedIds.size === 0 && (skipped ? successfulIds.size === 0 : successfulIds.size === 1)) ||
+        (run.status === "Failed" && !skipped && successfulIds.size === 0 && failedIds.size === 1) ||
+        (run.status === "Partial" && !skipped && successfulIds.size > 0 && failedIds.size > 0)
+      );
+      const liveSource = run.sourceRegistry.find(source => source.id === "gdelt-doc-news");
+      const registryValid = Boolean(
+        run.sourceRegistry.length === expectedRegistryIds.size && registryIds.size === expectedRegistryIds.size &&
+        [...expectedRegistryIds].every(id => registryIds.has(id)) && liveSource && liveSource.enabled &&
+        liveSource.rightsStatus === "Allowed" && liveSource.adapterStatus === "Live" && liveSource.contentMode === "MetadataOnly" &&
+        Object.values(liveSource.usageRights).every(Boolean) &&
+        run.sourceRegistry.filter(source => source.id !== "gdelt-doc-news").every(source => !source.enabled && source.adapterStatus === "Planned")
+      );
+      const planValid = Boolean(
+        run.plannedSources.length === 1 && plannedIds.size === 1 && plannedIds.has("gdelt-doc-news") &&
+        run.plannedSources[0].sourceType === "news" && run.plannedSources[0].searchUri.startsWith("https://api.gdeltproject.org/api/v2/doc/doc?") &&
+        run.excludedSources.length === expectedRegistryIds.size - 1 && excludedIds.size === run.excludedSources.length &&
+        [...expectedRegistryIds].filter(id => id !== "gdelt-doc-news").every(id => excludedIds.has(id)) &&
+        [...plannedIds].every(id => !excludedIds.has(id)) &&
+        run.failedSources.every(source => plannedIds.has(source.registrySourceId) && source.reason) &&
+        run.successfulSourceIds.every(id => plannedIds.has(id) && !failedIds.has(id)) &&
+        [...plannedIds].every(id => successfulIds.has(id) !== failedIds.has(id) || skipped)
+      );
+      const countsValid = Boolean(
+        allCounts.length === 13 && allCounts.every(value => Number.isInteger(value) && value >= 0) &&
+        run.counts.rawRecords === run.counts.normalizedRecords + run.counts.normalizationExcludedRecords + run.counts.duplicateSources &&
+        run.counts.normalizedRecords === run.counts.relevantRecords + run.counts.policyExcludedRecords &&
+        run.counts.newSources === run.counts.relevantRecords &&
+        run.counts.newInstances === run.counts.newProposals + run.counts.similarProposals &&
+        run.counts.eligibleAwaitingReview <= run.counts.newInstances
+      );
+      return Boolean(
+        /^urn:openxontology:discovery-run:[A-Za-z0-9._-]+$/.test(run.runId) &&
+        run.agentId === "OpenXOntologyDailyDiscoveryAgent" && run.agentVersion &&
+        DISCOVERY_RUN_STATUSES.has(run.status) && Number.isFinite(Date.parse(run.startedAt)) && Number.isFinite(Date.parse(run.completedAt)) &&
+        Date.parse(run.startedAt) <= Date.parse(run.completedAt) && /^\d{4}-\d{2}-\d{2}$/.test(run.localDate) &&
+        run.scheduledLocalTime === DAILY_AGENT_POLICY.schedule && run.timezone === DAILY_AGENT_POLICY.timezone &&
+        new Set(["Scheduled", "ManualForce", "OfflineFixture"]).has(run.trigger) && /^[a-f0-9]{64}$/.test(run.scopeSignature) &&
+        run.scope.jurisdictions.length > 0 && new Set(run.scope.jurisdictions).size === run.scope.jurisdictions.length && run.scope.jurisdictions.every(value => new Set(["KR", "US", "EU"]).has(value)) &&
+        run.scope.languages.length > 0 && new Set(run.scope.languages).size === run.scope.languages.length && run.scope.languages.every(value => new Set(["English", "Korean"]).has(value)) &&
+        Number.isInteger(run.scope.lookbackDays) && run.scope.lookbackDays >= 1 && run.scope.lookbackDays <= 90 &&
+        run.scope.focus === DISCOVERY_POLICY.focus && Number.isInteger(run.scope.maxRecords) && run.scope.maxRecords >= 1 && run.scope.maxRecords <= 250 &&
+        run.registryVersion === PUBLIC_SOURCE_REGISTRY_VERSION && registryValid && planValid && countsValid && statusMatches &&
+        new Set(["Executed", "SkippedAlreadyAttempted"]).has(run.dailyGuard) && run.query && run.diagnostics.length > 0
+      );
+    }
+
     function isValidDiscoveryRun(run) {
+      if (run?.policy === DAILY_AGENT_POLICY.version || run?.generationPolicy === DAILY_AGENT_POLICY.version) return isValidDailyAgentDiscoveryRun(run);
       if (run?.policy === "OntologyInstanceDiscovery-v2" || run?.registryVersion === "PublicSourceRegistry-v1") return isValidLegacyV2DiscoveryRun(run);
       const plannedIds = new Set((run?.plannedSources || []).map(source => source.registrySourceId));
       const excludedIds = new Set((run?.excludedSources || []).map(source => source.registrySourceId));
@@ -3351,11 +3587,13 @@
     function normalizeLibrarySource(raw) {
       if (!raw || typeof raw !== "object") return null;
       return {
-        sourceKey: textValue(raw.sourceKey),
+        sourceKey: textValue(raw.sourceKey || raw.sourceFingerprint),
+        contentFingerprint: textValue(raw.contentFingerprint),
+        sourceFingerprint: textValue(raw.sourceFingerprint),
         sourceType: textValue(raw.sourceType),
         sourceId: textValue(raw.sourceId),
-        sourceLabel: textValue(raw.sourceLabel),
-        sourceUri: textValue(raw.sourceUri),
+        sourceLabel: textValue(raw.sourceLabel || raw.title),
+        sourceUri: textValue(raw.sourceUri || raw.canonicalUrl || raw.url),
         searchUri: textValue(raw.searchUri),
         provider: textValue(raw.provider),
         publisher: textValue(raw.publisher),
@@ -3366,10 +3604,10 @@
         evidenceLevel: textValue(raw.evidenceLevel),
         ontologyLevel: textValue(raw.ontologyLevel),
         evidenceRole: textValue(raw.evidenceRole),
-        recordDate: textValue(raw.recordDate),
+        recordDate: textValue(raw.recordDate || raw.publishedAt),
         component: textValue(raw.component),
         vehicle: textValue(raw.vehicle),
-        excerpt: redactPublicExcerpt(textValue(raw.excerpt)).slice(0, MAX_PUBLIC_EXCERPT),
+        excerpt: redactPublicExcerpt(textValue(raw.excerpt || raw.evidenceExcerpt || raw.title)).slice(0, MAX_PUBLIC_EXCERPT),
         retrievedAt: textValue(raw.retrievedAt),
         discoveryRunId: textValue(raw.discoveryRunId),
         discoveryScopeSignature: textValue(raw.discoveryScopeSignature),
@@ -3379,7 +3617,90 @@
         discoveryReason: textValue(raw.discoveryReason),
         matchedTerms: Array.isArray(raw.matchedTerms) ? [...new Set(raw.matchedTerms.map(textValue).filter(Boolean))].sort().slice(0, 40) : [],
         candidateInclusionReason: textValue(raw.candidateInclusionReason),
+        rightsStatus: textValue(raw.rightsStatus),
+        contentScope: textValue(raw.contentScope),
+        registryStatus: textValue(raw.registryStatus),
         matchedApprovedInstanceId: textValue(raw.matchedApprovedInstanceId)
+      };
+    }
+
+    function normalizeOntologyCheck(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      return {
+        id: textValue(raw.id || raw.checkId || raw.restrictionIri || raw.constraintIri || raw.onProperty || raw.propertyIri || raw.withClassIri || raw.check),
+        subject: textValue(raw.subject || raw.onProperty || raw.propertyIri || raw.constraintIri || raw.withClassIri || raw.check),
+        status: textValue(raw.status || raw.result),
+        passed: typeof raw.passed === "boolean" ? raw.passed : null,
+        message: textValue(raw.message || raw.reason || raw.diagnostic),
+        restrictionIri: textValue(raw.restrictionIri),
+        ownerClassIri: textValue(raw.ownerClassIri),
+        onProperty: textValue(raw.onProperty),
+        restrictionKind: textValue(raw.restrictionKind),
+        targetIri: textValue(raw.targetIri),
+        targetLiteral: textValue(raw.targetLiteral),
+        check: textValue(raw.check),
+        checkedVocabulary: textValue(raw.checkedVocabulary),
+        withClassIri: textValue(raw.withClassIri)
+      };
+    }
+
+    function normalizeClassHierarchyEntry(raw) {
+      if (typeof raw === "string") return {iri: textValue(raw), label: localName(raw), distance: -1};
+      if (!raw || typeof raw !== "object") return null;
+      const distance = Number(raw.distance);
+      return {
+        iri: textValue(raw.iri || raw.classIri),
+        label: textValue(raw.label),
+        distance: Number.isFinite(distance) ? distance : -1
+      };
+    }
+
+    function normalizeOntologyAssessment(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const snapshot = raw.ontologySnapshot && typeof raw.ontologySnapshot === "object" ? raw.ontologySnapshot : {};
+      return {
+        decision: textValue(raw.decision),
+        proposedClassIri: textValue(raw.proposedClassIri || raw.classIri),
+        proposedClassLabel: textValue(raw.proposedClassLabel || raw.classLabel),
+        classExists: raw.classExists === true,
+        classLayer: textValue(raw.classLayer),
+        classHierarchy: (Array.isArray(raw.classHierarchy || raw.hierarchy) ? (raw.classHierarchy || raw.hierarchy) : []).map(normalizeClassHierarchyEntry).filter(item => item?.iri),
+        restrictionChecks: (Array.isArray(raw.restrictionChecks) ? raw.restrictionChecks : []).map(normalizeOntologyCheck).filter(Boolean),
+        relationChecks: (Array.isArray(raw.relationChecks) ? raw.relationChecks : []).map(normalizeOntologyCheck).filter(Boolean),
+        disjointnessChecks: (Array.isArray(raw.disjointnessChecks) ? raw.disjointnessChecks : []).map(normalizeOntologyCheck).filter(Boolean),
+        limitations: textArray(raw.limitations || raw.gaps),
+        eligibilityScope: textValue(raw.eligibilityScope),
+        checkedAt: textValue(raw.checkedAt),
+        checkerVersion: textValue(raw.checkerVersion),
+        baseOntologySha256: textValue(raw.baseOntologySha256 || snapshot.baseOntologySha256).toLocaleLowerCase(),
+        applicationOntologySha256: textValue(raw.applicationOntologySha256 || snapshot.applicationOntologySha256).toLocaleLowerCase(),
+        applicationVocabularyLoaded: raw.applicationVocabularyLoaded === true
+      };
+    }
+
+    function normalizeCandidateOperationalTransfer(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const assertions = Array.isArray(raw.proposedRelationAssertions) ? raw.proposedRelationAssertions : Array.isArray(raw.proposedAssertions) ? raw.proposedAssertions : [];
+      return {
+        factorRefs: (Array.isArray(raw.factorRefs) ? raw.factorRefs : []).map(normalizeOperationalFactorRef).filter(Boolean),
+        proposedRelationAssertions: assertions.map(normalizeProposedAssertionSnapshot).filter(Boolean),
+        matchedSituationRefs: (Array.isArray(raw.matchedSituationRefs) ? raw.matchedSituationRefs : []).map(normalizeOperationalSituationRef).filter(Boolean),
+        status: textValue(raw.status),
+        diagnostic: textValue(raw.diagnostic)
+      };
+    }
+
+    function normalizeSimilarInstanceRef(raw) {
+      if (typeof raw === "string") return {id: textValue(raw), revision: "", kind: "", semanticFingerprint: "", similarity: "", reason: ""};
+      if (!raw || typeof raw !== "object") return null;
+      return {
+        id: textValue(raw.id || raw.candidateId || raw.approvedInstanceId),
+        revision: textValue(raw.revision),
+        kind: textValue(raw.kind),
+        semanticFingerprint: textValue(raw.semanticFingerprint),
+        similarity: typeof (raw.similarity ?? raw.score) === "number" ? String(raw.similarity ?? raw.score) : textValue(raw.similarity || raw.score),
+        reasons: textArray(raw.reasons || (raw.reason ? [raw.reason] : [])),
+        reason: textValue(raw.reason) || textArray(raw.reasons).join(", ")
       };
     }
 
@@ -3410,6 +3731,15 @@
         plannerKind: textValue(raw.plannerKind),
         generationPolicy: textValue(raw.generationPolicy),
         generationReason: textValue(raw.generationReason),
+        proposalId: textValue(raw.proposalId),
+        proposalRevision: textValue(raw.proposalRevision || raw.revision),
+        proposalFingerprint: textValue(raw.proposalFingerprint),
+        proposalStatus: textValue(raw.proposalStatus),
+        reviewable: raw.reviewable === true,
+        novelty: textValue(typeof raw.novelty === "object" ? raw.novelty.classification || raw.novelty.status : raw.novelty),
+        similarInstanceRefs: (Array.isArray(raw.similarInstanceRefs) ? raw.similarInstanceRefs : []).map(normalizeSimilarInstanceRef).filter(Boolean),
+        ontologyAssessment: normalizeOntologyAssessment(raw.ontologyAssessment),
+        operationalTransfer: normalizeCandidateOperationalTransfer(raw.operationalTransfer),
         createdAt: textValue(raw.createdAt),
         updatedAt: textValue(raw.updatedAt)
       };
@@ -3420,11 +3750,11 @@
       const provenanceValid = !hasRunProvenance || Boolean(
         /^urn:openxontology:discovery-run:[A-Za-z0-9._-]+$/.test(source.discoveryRunId) &&
         source.discoveryScopeSignature && source.registrySourceId &&
-        source.discoveryPlannerKind === DISCOVERY_POLICY.kind &&
-        new Set([DISCOVERY_POLICY.version, "OntologyInstanceDiscovery-v2", "OntologyAwareDiscovery-v1"]).has(source.discoveryPolicy) &&
+        DISCOVERY_PLANNER_KINDS.has(source.discoveryPlannerKind) &&
+        DISCOVERY_POLICY_VERSIONS.has(source.discoveryPolicy) &&
         source.discoveryReason
       );
-      const inclusionValid = source?.discoveryPolicy === "OntologyAwareDiscovery-v1" || source?.discoveryPolicy !== DISCOVERY_POLICY.version || Boolean(source.matchedTerms.length && source.candidateInclusionReason);
+      const inclusionValid = source?.discoveryPolicy === "OntologyAwareDiscovery-v1" || source?.discoveryPolicy === DAILY_AGENT_POLICY.version || source?.discoveryPolicy !== DISCOVERY_POLICY.version || Boolean(source.matchedTerms.length && source.candidateInclusionReason);
       return Boolean(
         source &&
         isValidOfficialSourceContract(source) &&
@@ -3449,6 +3779,22 @@
       const uniqueSourceKeys = new Set((candidate?.supportingSources || []).map(source => source.sourceKey));
       const uniqueSourceUris = new Set((candidate?.supportingSources || []).map(source => canonicalSourceUri(source.sourceUri)));
       const sourceRunIds = [...new Set((candidate?.supportingSources || []).map(source => source.discoveryRunId).filter(Boolean))].sort();
+      const agentCandidate = candidate?.generationPolicy === DAILY_AGENT_POLICY.version || candidate?.plannerKind === DAILY_AGENT_POLICY.kind;
+      const assessment = candidate?.ontologyAssessment;
+      const agentMetadataValid = !agentCandidate || Boolean(
+        candidate.plannerKind === DAILY_AGENT_POLICY.kind && candidate.generationPolicy === DAILY_AGENT_POLICY.version &&
+        candidate.proposalId && candidate.proposalRevision && CANDIDATE_NOVELTY_VALUES.has(candidate.novelty) &&
+        /^[a-f0-9]{64}$/.test(candidate.proposalFingerprint) &&
+        new Set(["AwaitingReview", "SuppressedExactExisting"]).has(candidate.proposalStatus) &&
+        candidate.reviewable === (candidate.novelty !== "ExactExistingEvidence" && assessment?.decision === "Eligible") &&
+        candidate.similarInstanceRefs.every(ref => ref.id) &&
+        assessment && ONTOLOGY_ASSESSMENT_DECISIONS.has(assessment.decision) &&
+        assessment.proposedClassIri === candidate.proposedTypeIri && assessment.classExists === true && byId.has(assessment.proposedClassIri) &&
+        assessment.classLayer === textValue(byId.get(assessment.proposedClassIri)?.layer) &&
+        assessment.baseOntologySha256 === operationalWorkspace.inferenceProfile.baseOntologySha256 &&
+        assessment.applicationOntologySha256 === operationalWorkspace.inferenceProfile.applicationOntologySha256 &&
+        Number.isFinite(Date.parse(assessment.checkedAt)) && assessment.checkerVersion && candidate.operationalTransfer && candidate.operationalTransfer.diagnostic
+      );
       return Boolean(
         candidate &&
         candidate.id === expectedIdentity?.id &&
@@ -3463,8 +3809,8 @@
         uniqueSourceUris.size === candidate.supportingSources.length &&
         candidate.discoveryRunIds.length === sourceRunIds.length && candidate.discoveryRunIds.every((runId, index) => runId === sourceRunIds[index]) &&
         (candidate.mergeable || candidate.supportingSources.length === 1) &&
-        candidate.plannerKind === DISCOVERY_POLICY.kind &&
-        new Set([DISCOVERY_POLICY.version, "OntologyInstanceDiscovery-v2", "OntologyAwareDiscovery-v1"]).has(candidate.generationPolicy) &&
+        DISCOVERY_PLANNER_KINDS.has(candidate.plannerKind) &&
+        DISCOVERY_POLICY_VERSIONS.has(candidate.generationPolicy) && agentMetadataValid &&
         candidate.generationReason &&
         Number.isFinite(Date.parse(candidate.createdAt)) && Number.isFinite(Date.parse(candidate.updatedAt))
       );
@@ -3485,7 +3831,7 @@
       const candidateSourcesLinked = instances.every(instance => instance.supportingSources.every(source => sourceByKey.get(source.sourceKey) === canonicalSourceUri(source.sourceUri)));
       const sourceRunsLinked = sourceRecords.every(source => {
         const run = runById.get(source.discoveryRunId);
-        if (!run) return !source.discoveryRunId || source.discoveryPolicy === "OntologyAwareDiscovery-v1";
+        if (!run) return !source.discoveryRunId || source.discoveryPolicy === "OntologyAwareDiscovery-v1" || source.discoveryPolicy === DAILY_AGENT_POLICY.version;
         const plannedSource = run.plannedSources.find(item => item.registrySourceId === source.registrySourceId);
         return Boolean(
           run.status !== "Failed" && run.successfulSourceIds.includes(source.registrySourceId) &&
@@ -3495,6 +3841,209 @@
       });
       if (uniqueSourceKeys.size !== sourceRecords.length || uniqueSourceUris.size !== sourceRecords.length || uniqueFingerprints.size !== instances.length || uniqueRunIds.size !== discoveryRuns.length || !candidateSourcesLinked || !sourceRunsLinked) return base;
       return {...base, sourceRecords, instances, discoveryRuns};
+    }
+
+    function normalizeDiscoveryProposalBatch(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const agent = raw.agent && typeof raw.agent === "object" ? raw.agent : {};
+      const snapshot = raw.ontologySnapshot && typeof raw.ontologySnapshot === "object" ? raw.ontologySnapshot : {};
+      const run = raw.discoveryRun && typeof raw.discoveryRun === "object" ? raw.discoveryRun : {};
+      const proposals = (Array.isArray(raw.proposals) ? raw.proposals : []).map(proposal => {
+        if (!proposal || typeof proposal !== "object") return null;
+        const candidate = normalizeCandidateInstance({
+          ...(proposal.candidate && typeof proposal.candidate === "object" ? proposal.candidate : {}),
+          proposalId: proposal.proposalId,
+          proposalRevision: proposal.revision,
+          proposalFingerprint: proposal.proposalFingerprint,
+          proposalStatus: proposal.proposalStatus,
+          reviewable: proposal.reviewable,
+          novelty: proposal.novelty,
+          similarInstanceRefs: proposal.similarInstanceRefs,
+          ontologyAssessment: proposal.ontologyAssessment,
+          operationalTransfer: proposal.operationalTransfer
+        });
+        return {
+          proposalId: textValue(proposal.proposalId),
+          revision: textValue(proposal.revision),
+          proposalFingerprint: textValue(proposal.proposalFingerprint),
+          proposalStatus: textValue(proposal.proposalStatus),
+          reviewable: proposal.reviewable === true,
+          novelty: textValue(proposal.novelty),
+          candidate
+        };
+      }).filter(Boolean);
+      return {
+        kind: textValue(raw.kind),
+        schemaVersion: textValue(raw.schemaVersion),
+        batchId: textValue(raw.batchId),
+        generatedAt: textValue(raw.generatedAt || raw.createdAt),
+        plannerKind: textValue(raw.plannerKind || agent.plannerKind),
+        generationPolicy: textValue(raw.generationPolicy || agent.policyVersion),
+        schedule: agent.schedule && typeof agent.schedule === "object" ? {
+          localTime: textValue(agent.schedule.localTime),
+          timezone: textValue(agent.schedule.timezone)
+        } : {localTime: textValue(run.scheduledLocalTime), timezone: textValue(run.timezone)},
+        ontologySnapshot: {
+          baseOntologySha256: textValue(snapshot.baseOntologySha256).toLocaleLowerCase(),
+          applicationOntologySha256: textValue(snapshot.applicationOntologySha256).toLocaleLowerCase(),
+          operationalDesignSourceRevision: textValue(snapshot.operationalDesignSourceRevision),
+          operationalDesignSourceSha256: textValue(snapshot.operationalDesignSourceSha256).toLocaleLowerCase()
+        },
+        discoveryRun: normalizeDiscoveryRun({...run, policy: run.policy || raw.generationPolicy || agent.policyVersion}),
+        sourceRecords: (Array.isArray(raw.sourceRecords) ? raw.sourceRecords : []).map(normalizeLibrarySource).filter(Boolean),
+        proposals
+      };
+    }
+
+    function discoveryProposalBatchErrors(batch) {
+      const errors = [];
+      if (!batch || batch.kind !== DAILY_AGENT_POLICY.batchKind || !new Set(["1.0", DAILY_AGENT_POLICY.batchSchemaVersion]).has(batch.schemaVersion)) return ["ontology-discovery-proposal-batch v1 JSON이 아닙니다."];
+      if (!/^urn:openxontology:discovery-batch:[A-Za-z0-9._-]+$/.test(batch.batchId)) errors.push("batch ID가 유효하지 않습니다.");
+      if (batch.plannerKind !== DAILY_AGENT_POLICY.kind || batch.generationPolicy !== DAILY_AGENT_POLICY.version) errors.push("독립 Daily Agent planner 또는 정책 버전이 일치하지 않습니다.");
+      if ((batch.schedule.localTime && batch.schedule.localTime !== DAILY_AGENT_POLICY.schedule) || (batch.schedule.timezone && batch.schedule.timezone !== DAILY_AGENT_POLICY.timezone)) errors.push("Daily Agent schedule은 08:00 Asia/Seoul이어야 합니다.");
+      if (!Number.isFinite(Date.parse(batch.generatedAt))) errors.push("batch 생성 시각이 유효하지 않습니다.");
+      const profile = operationalWorkspace.inferenceProfile;
+      if (batch.ontologySnapshot.baseOntologySha256 !== profile.baseOntologySha256 || batch.ontologySnapshot.applicationOntologySha256 !== profile.applicationOntologySha256) errors.push("batch ontology snapshot SHA가 현재 워크벤치와 일치하지 않습니다.");
+      if (batch.ontologySnapshot.operationalDesignSourceRevision && batch.ontologySnapshot.operationalDesignSourceRevision !== operationalWorkspace.designSource.revision) errors.push("batch의 OPERATIONAL.md revision이 현재 baseline과 일치하지 않습니다.");
+      if (batch.ontologySnapshot.operationalDesignSourceSha256 && batch.ontologySnapshot.operationalDesignSourceSha256 !== operationalWorkspace.designSource.sha256) errors.push("batch의 OPERATIONAL.md SHA가 현재 baseline과 일치하지 않습니다.");
+      const run = batch.discoveryRun;
+      if (!isValidDiscoveryRun(run)) errors.push("외부 discovery run manifest가 유효하지 않습니다.");
+      if (!Number.isFinite(Date.parse(run.startedAt)) || !Number.isFinite(Date.parse(run.completedAt)) || Date.parse(run.startedAt) > Date.parse(run.completedAt)) errors.push("외부 discovery run의 시작·완료 시각이 유효하지 않습니다.");
+      const sourceKeys = new Set();
+      const sourceUris = new Set();
+      batch.sourceRecords.forEach((source, index) => {
+        if (!isValidLibrarySource(source)) errors.push(`SourceRecord ${index + 1}의 권리·출처·계보가 유효하지 않습니다.`);
+        if (source.discoveryRunId !== run.runId || source.discoveryPlannerKind !== batch.plannerKind || source.discoveryPolicy !== batch.generationPolicy) errors.push(`SourceRecord ${index + 1}의 외부 run 계보가 batch와 일치하지 않습니다.`);
+        const uri = canonicalSourceUri(source.sourceUri);
+        if (sourceKeys.has(source.sourceKey) || sourceUris.has(uri)) errors.push(`SourceRecord ${index + 1}이 batch 안에서 중복됩니다.`);
+        sourceKeys.add(source.sourceKey);
+        sourceUris.add(uri);
+      });
+      const proposalIds = new Set();
+      const proposalFingerprints = new Set();
+      const proposalSourceKeys = new Set();
+      batch.proposals.forEach((proposal, index) => {
+        const prefix = `제안 ${index + 1}`;
+        const candidate = proposal.candidate;
+        if (!proposal.proposalId || !proposal.revision || proposalIds.has(proposal.proposalId)) errors.push(`${prefix}: 고유 proposal ID와 revision이 필요합니다.`);
+        proposalIds.add(proposal.proposalId);
+        if (!new Set(["New", "Similar", "ExactExistingEvidence"]).has(proposal.novelty)) errors.push(`${prefix}: 신규성 판정이 유효하지 않습니다.`);
+        if (proposal.reviewable !== (proposal.novelty !== "ExactExistingEvidence" && proposal.candidate?.ontologyAssessment?.decision === "Eligible")) errors.push(`${prefix}: reviewable flag가 신규성·정합성 판정과 일치하지 않습니다.`);
+        if (proposal.proposalFingerprint && proposalFingerprints.has(proposal.proposalFingerprint)) errors.push(`${prefix}: proposal fingerprint가 중복됩니다.`);
+        if (proposal.proposalFingerprint) proposalFingerprints.add(proposal.proposalFingerprint);
+        if (!candidate || candidate.proposalId !== proposal.proposalId || candidate.proposalRevision !== proposal.revision || !isValidCandidateInstance(candidate)) errors.push(`${prefix}: 후보 identity·출처·온톨로지 assessment가 유효하지 않습니다.`);
+        if (candidate && candidate.novelty !== proposal.novelty) errors.push(`${prefix}: 후보와 proposal의 신규성 판정이 다릅니다.`);
+        const assessment = candidate?.ontologyAssessment;
+        if (assessment && (assessment.baseOntologySha256 !== batch.ontologySnapshot.baseOntologySha256 || assessment.applicationOntologySha256 !== batch.ontologySnapshot.applicationOntologySha256)) errors.push(`${prefix}: assessment ontology snapshot이 batch snapshot과 다릅니다.`);
+        if (assessment?.decision === "Eligible" && (!assessment.classExists || assessment.proposedClassIri !== candidate?.proposedTypeIri)) errors.push(`${prefix}: Eligible 제안 클래스가 현재 ontology에 존재하지 않습니다.`);
+        if (proposal.novelty === "Similar" && !candidate?.similarInstanceRefs.length) errors.push(`${prefix}: Similar 판정에는 유사 인스턴스 참조가 필요합니다.`);
+        const transfer = candidate?.operationalTransfer;
+        (transfer?.factorRefs || []).forEach(ref => {
+          if (!operationalWorkspace.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision)) errors.push(`${prefix}: operational transfer가 존재하지 않는 factor revision을 참조합니다.`);
+        });
+        (transfer?.matchedSituationRefs || []).forEach(ref => {
+          if (!operationalWorkspace.situationPatterns.some(pattern => pattern.id === ref.id && pattern.revision === ref.revision)) errors.push(`${prefix}: operational transfer가 존재하지 않는 추론 상황 revision을 참조합니다.`);
+        });
+        if ((transfer?.matchedSituationRefs || []).length) errors.push(`${prefix}: v1 외부 제목 메타데이터는 기존 관계 추론 상황 연결을 사전 승인할 수 없습니다.`);
+        (transfer?.proposedRelationAssertions || []).forEach(assertion => {
+          if (!APPLICATION_RELATION_PREDICATES.has(assertion.predicateIri)) errors.push(`${prefix}: operational transfer relation predicate가 허용 vocabulary 밖입니다.`);
+        });
+        if (!new Set(["Ready", "NeedsRelationCompletion"]).has(transfer?.status)) errors.push(`${prefix}: operational transfer 진단 상태가 유효하지 않습니다.`);
+        (candidate?.supportingSources || []).forEach(source => {
+          proposalSourceKeys.add(source.sourceKey);
+          const top = batch.sourceRecords.find(item => item.sourceKey === source.sourceKey && canonicalSourceUri(item.sourceUri) === canonicalSourceUri(source.sourceUri));
+          if (!top || JSON.stringify(top) !== JSON.stringify(source)) errors.push(`${prefix}: 후보 근거가 batch SourceRecord snapshot과 일치하지 않습니다.`);
+        });
+      });
+      if (proposalSourceKeys.size !== batch.sourceRecords.length || batch.sourceRecords.some(source => !proposalSourceKeys.has(source.sourceKey))) errors.push("batch SourceRecord는 proposal supportingSources의 exact union과 1:1로 일치해야 합니다.");
+      return errors;
+    }
+
+    function mergeDiscoveryProposalBatch(currentLibrary, batch) {
+      const errors = discoveryProposalBatchErrors(batch);
+      if (errors.length) return {ok: false, errors};
+      const nextCandidates = [...currentLibrary.instances];
+      const candidateIndexById = new Map(nextCandidates.map((candidate, index) => [candidate.id, index]));
+      const candidateById = new Map(nextCandidates.map(candidate => [candidate.id, candidate]));
+      const candidateByFingerprint = new Map(nextCandidates.map(candidate => [candidate.semanticFingerprint, candidate]));
+      const importedSourceKeys = new Set();
+      let duplicateCandidates = 0;
+      let exactExcluded = 0;
+      let evidenceMerged = 0;
+      batch.proposals.forEach(proposal => {
+        const candidate = proposal.candidate;
+        const sameId = candidateById.get(candidate.id);
+        const sameFingerprint = candidateByFingerprint.get(candidate.semanticFingerprint);
+        if (sameId && sameId.semanticFingerprint !== candidate.semanticFingerprint) {
+          errors.push(`후보 ID 충돌: ${candidate.id}`);
+          return;
+        }
+        if (sameFingerprint && sameFingerprint.id !== candidate.id) {
+          errors.push(`후보 fingerprint 충돌: ${candidate.semanticFingerprint}`);
+          return;
+        }
+        const existing = sameId || sameFingerprint;
+        if (proposal.novelty === "ExactExistingEvidence" && !existing) {
+          errors.push(`ExactExistingEvidence가 가리키는 기존 후보를 찾지 못했습니다: ${candidate.id}`);
+          return;
+        }
+        if (existing) {
+          const existingKeys = new Set(existing.supportingSources.map(source => source.sourceKey));
+          const existingUris = new Set(existing.supportingSources.map(source => canonicalSourceUri(source.sourceUri)));
+          const newEvidence = candidate.supportingSources.filter(source => !existingKeys.has(source.sourceKey) && !existingUris.has(canonicalSourceUri(source.sourceUri)));
+          const mergedCandidate = normalizeCandidateInstance({
+            ...existing,
+            supportingSources: [...existing.supportingSources, ...newEvidence],
+            matchedTerms: [...existing.matchedTerms, ...candidate.matchedTerms],
+            discoveryRunIds: [...existing.discoveryRunIds, ...candidate.discoveryRunIds],
+            updatedAt: [existing.updatedAt, candidate.updatedAt].sort()[1]
+          });
+          if (!isValidCandidateInstance(mergedCandidate)) {
+            errors.push(`기존 후보에 새 exact 근거를 병합할 수 없습니다: ${candidate.id}`);
+            return;
+          }
+          const candidateIndex = candidateIndexById.get(existing.id);
+          nextCandidates[candidateIndex] = mergedCandidate;
+          candidateById.set(existing.id, mergedCandidate);
+          candidateByFingerprint.set(existing.semanticFingerprint, mergedCandidate);
+          newEvidence.forEach(source => importedSourceKeys.add(source.sourceKey));
+          evidenceMerged += newEvidence.length;
+          proposal.novelty === "ExactExistingEvidence" ? exactExcluded += 1 : duplicateCandidates += 1;
+          return;
+        }
+        const candidateIndex = nextCandidates.length;
+        nextCandidates.push(candidate);
+        candidateIndexById.set(candidate.id, candidateIndex);
+        candidateById.set(candidate.id, candidate);
+        candidateByFingerprint.set(candidate.semanticFingerprint, candidate);
+        candidate.supportingSources.forEach(source => importedSourceKeys.add(source.sourceKey));
+      });
+      if (errors.length) return {ok: false, errors};
+      const nextSources = [...currentLibrary.sourceRecords];
+      const sourceByKey = new Map(nextSources.map(source => [source.sourceKey, source]));
+      const sourceByUri = new Map(nextSources.map(source => [canonicalSourceUri(source.sourceUri), source]));
+      let duplicateSources = 0;
+      batch.sourceRecords.filter(source => importedSourceKeys.has(source.sourceKey)).forEach(source => {
+        const uri = canonicalSourceUri(source.sourceUri);
+        const sameKey = sourceByKey.get(source.sourceKey);
+        const sameUri = sourceByUri.get(uri);
+        if (sameKey || sameUri) {
+          if ((sameKey && canonicalSourceUri(sameKey.sourceUri) !== uri) || (sameUri && sameUri.sourceKey !== source.sourceKey)) errors.push(`SourceRecord identity 충돌: ${source.sourceKey}`);
+          else duplicateSources += 1;
+          return;
+        }
+        nextSources.push(source);
+        sourceByKey.set(source.sourceKey, source);
+        sourceByUri.set(uri, source);
+      });
+      if (errors.length) return {ok: false, errors};
+      const nextRuns = [...currentLibrary.discoveryRuns];
+      const existingRun = nextRuns.find(run => run.runId === batch.discoveryRun.runId);
+      if (existingRun && JSON.stringify(existingRun) !== JSON.stringify(batch.discoveryRun)) return {ok: false, errors: [`DiscoveryRun ID 충돌: ${batch.discoveryRun.runId}`]};
+      if (!existingRun) nextRuns.push(batch.discoveryRun);
+      const nextLibrary = normalizeInstanceLibrary({sourceRecords: nextSources, instances: nextCandidates, discoveryRuns: nextRuns});
+      if (nextLibrary.sourceRecords.length !== nextSources.length || nextLibrary.instances.length !== nextCandidates.length || nextLibrary.discoveryRuns.length !== nextRuns.length) return {ok: false, errors: ["병합 결과의 DiscoveryRun·SourceRecord·후보 연결 무결성 검증에 실패했습니다."]};
+      return {ok: true, library: nextLibrary, stats: {newCandidates: nextCandidates.length - currentLibrary.instances.length, duplicateCandidates, duplicateSources, exactExcluded, evidenceMerged, runImported: existingRun ? 0 : 1}};
     }
 
     function candidateFromApprovedMapping(mapping) {
@@ -3586,6 +4135,16 @@
       try { saveEvidenceDiscoveryScope(evidenceScope); } catch (error) { /* local file storage may be unavailable */ }
     }
     let instanceLibrary = loadInstanceLibrary();
+    let lastImportedAgentRun = (() => {
+      const importedRun = instanceLibrary.discoveryRuns
+        .filter(run => run.policy === DAILY_AGENT_POLICY.version)
+        .sort((a, b) => b.completedAt.localeCompare(a.completedAt))[0];
+      if (importedRun) return importedRun;
+      const latest = instanceLibrary.instances.filter(candidate => candidate.generationPolicy === DAILY_AGENT_POLICY.version).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
+      const runId = latest?.discoveryRunIds?.[0] || "";
+      const localDate = runId.match(/daily-(\d{4}-\d{2}-\d{2})/)?.[1] || "";
+      return latest ? {runId, localDate, status: "가져옴", completedAt: latest.updatedAt} : null;
+    })();
     const initialApprovalState = loadApprovalState();
     let approvedMappingRecords = initialApprovalState.mappings;
     let reviewDecisions = initialApprovalState.decisions;
@@ -5214,13 +5773,13 @@
             const raw = JSON.parse(String(reader.result));
             const envelopeErrors = operationalImportEnvelopeErrors(raw);
             if (envelopeErrors.length) throw new Error(envelopeErrors.join(" · "));
-            const imported = raw.schemaVersion === "1.0.0" ? migrateLegacyOperationalWorkspace(raw, operationalSeed) : raw.schemaVersion === "2.0.0" ? migrateOperationalWorkspaceV2(raw) : normalizeOperationalWorkspace(raw);
+            const imported = raw.schemaVersion === "1.0.0" ? migrateLegacyOperationalWorkspace(raw, operationalSeed) : raw.schemaVersion === "2.0.0" ? migrateOperationalWorkspaceV2(raw) : raw.schemaVersion === "2.1.0" ? migrateOperationalWorkspaceV21(raw) : normalizeOperationalWorkspace(raw);
             const errors = validateOperationalWorkspace(imported, draft, byId);
             if (errors.length) throw new Error(errors.join(" · "));
             const committed = commitOperationalWorkspace(imported, draft, byId);
             if (!committed.ok) throw new Error(committed.errors.join(" · "));
             renderOperationalWorkspace();
-            status.textContent = raw.schemaVersion === "1.0.0" ? "legacy 작업공간을 비활성 archive로 가져왔습니다. 수동 상황·기존 승인은 active 산출물로 이전하지 않았습니다." : raw.schemaVersion === "2.0.0" ? "2.0 작업공간을 가져왔습니다. 기존 확장 사례와 해당 검토 결정은 읽기 전용 archive로 이전했습니다." : "운용상황 작업공간을 가져왔습니다.";
+            status.textContent = raw.schemaVersion === "1.0.0" ? "legacy 작업공간을 비활성 archive로 가져왔습니다. 수동 상황·기존 승인은 active 산출물로 이전하지 않았습니다." : raw.schemaVersion === "2.0.0" ? "2.0 작업공간을 가져왔습니다. 기존 확장 사례와 해당 검토 결정은 읽기 전용 archive로 이전했습니다." : raw.schemaVersion === "2.1.0" ? "2.1 작업공간을 2.2 전달 receipt 구조로 마이그레이션했습니다." : "운용상황 작업공간을 가져왔습니다.";
           } catch (error) {
             status.className = "error-text";
             status.textContent = `운용상황 작업공간을 가져오지 못했습니다: ${error?.message || "파일 형식을 확인하세요."}`;
@@ -5253,8 +5812,8 @@
       discoveryPhase = "idle";
       refreshPendingCandidates();
       const button = document.getElementById("agent-discovery-start");
-      button.disabled = DISCOVERY_MODE === "Paused";
-      button.textContent = "AI 다시 탐색";
+      button.disabled = DISCOVERY_MODE === "Paused" || DISCOVERY_MODE === "ExternalDailyAgent";
+      button.textContent = DISCOVERY_MODE === "ExternalDailyAgent" ? "브라우저 탐색 비활성" : "AI 다시 탐색";
       const status = document.getElementById("agent-discovery-status");
       status.className = "muted";
       status.textContent = "독립 자료 탐색 범위가 변경되었습니다. 기존 후보 인스턴스 라이브러리는 유지하며 새 범위는 다음 진입 때 자동 탐색합니다.";
@@ -5262,42 +5821,42 @@
     }
 
     function renderDiscoveryAgentState() {
-      const paused = DISCOVERY_MODE === "Paused";
       const scope = normalizeEvidenceDiscoveryScope(evidenceScope);
       const errors = evidenceScopeErrors(scope);
       const coverage = discoveryRegistryCoverage(scope);
-      document.getElementById("agent-discovery-scope").textContent = errors.length
-        ? "설정 필요"
-        : `${scope.jurisdiction} · ${scope.language} · 최근 ${scope.lookbackDays}일`;
-      document.getElementById("agent-discovery-sources").textContent = `${coverage.eligible.length}/${PUBLIC_SOURCE_REGISTRY.length} 활성`;
+      document.getElementById("agent-discovery-scope").textContent = `매일 ${DAILY_AGENT_POLICY.schedule} ${DAILY_AGENT_POLICY.timezone === "Asia/Seoul" ? "KST" : DAILY_AGENT_POLICY.timezone}`;
+      document.getElementById("agent-discovery-sources").textContent = lastImportedAgentRun
+        ? `${lastImportedAgentRun.localDate || "날짜 미상"} · ${lastImportedAgentRun.status || "상태 미상"}`
+        : "가져온 실행 없음";
       document.getElementById("agent-discovery-focus").textContent = ontologyDiscoveryFocus();
-      document.getElementById("agent-discovery-policy").textContent = paused ? `${DISCOVERY_POLICY.version} · Paused` : DISCOVERY_POLICY.version;
+      document.getElementById("agent-discovery-policy").textContent = `${DAILY_AGENT_POLICY.version} · ${DAILY_AGENT_POLICY.kind}`;
       const enabledLabels = coverage.eligible.map(source => source.label).join(", ") || "없음";
       const excludedLabels = coverage.excluded.map(source => `${source.label}: ${source.reason}`).join(" · ");
-      document.getElementById("agent-source-coverage").textContent = `실행 대상: ${enabledLabels}. 제외: ${excludedLabels}`;
+      document.getElementById("agent-source-coverage").textContent = `외부 worker 자료원 정책 참고: 실행 대상 ${enabledLabels}. 제외 ${excludedLabels}`;
       const button = document.getElementById("agent-discovery-start");
-      button.disabled = paused || discoveryPhase === "running" || Boolean(errors.length);
-      document.getElementById("agent-discovery-configure").disabled = paused;
-      document.getElementById("evidence-scope-fields").disabled = paused;
-      if (paused) {
-        button.textContent = "탐색 중지됨";
-        const status = document.getElementById("agent-discovery-status");
+      button.disabled = true;
+      button.textContent = "브라우저 탐색 비활성";
+      document.getElementById("agent-discovery-configure").disabled = true;
+      document.getElementById("evidence-scope-fields").disabled = true;
+      const status = document.getElementById("agent-discovery-status");
+      if (!status.textContent || status.dataset?.agentState === "default") {
         status.className = "muted";
-        status.textContent = "인터넷 공개자료 탐색은 Paused 상태입니다. 기존 탐색 실행·SourceRecord·후보·승인 이력만 조회할 수 있습니다.";
-        return {scope, errors: [], coverage};
+        if (status.dataset) status.dataset.agentState = "default";
+        status.textContent = "브라우저 네트워크 조회는 비활성입니다. 외부 Daily Agent의 v1 제안 batch를 가져와 검토하세요.";
       }
-      if (discoveryPhase !== "running") button.textContent = "AI 다시 탐색";
-      if (discoveryPhase !== "running" && errors.length) {
-        const status = document.getElementById("agent-discovery-status");
-        status.className = "error-text";
-        status.textContent = `${errors.join(" · ")}을 독립 자료 탐색 범위에서 설정하면 AI가 자동 탐색합니다.`;
-      }
-      return {scope, errors, coverage};
+      return {scope, errors: [], coverage};
     }
 
     async function startAutonomousDiscovery({force = false} = {}) {
       const status = document.getElementById("agent-discovery-status");
       const button = document.getElementById("agent-discovery-start");
+      if (DISCOVERY_MODE === "ExternalDailyAgent") {
+        button.disabled = true;
+        button.textContent = "브라우저 탐색 비활성";
+        status.className = "muted";
+        status.textContent = "네트워크 탐색은 외부 독립 에이전트에서만 실행됩니다. 이 화면에서는 생성된 JSON batch를 가져오세요.";
+        return false;
+      }
       if (DISCOVERY_MODE === "Paused") {
         button.disabled = true;
         button.textContent = "탐색 중지됨";
@@ -5454,7 +6013,7 @@
     }
 
     function maybeStartAutonomousDiscovery() {
-      if (DISCOVERY_MODE === "Paused") {
+      if (DISCOVERY_MODE === "ExternalDailyAgent" || DISCOVERY_MODE === "Paused") {
         renderDiscoveryAgentState();
         return false;
       }
@@ -5470,6 +6029,93 @@
       document.getElementById("evidence-scope-fields").scrollIntoView({behavior: "smooth", block: "center"});
     });
 
+    document.getElementById("agent-proposal-import")?.addEventListener("change", event => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.addEventListener("load", () => {
+        const status = document.getElementById("agent-discovery-status");
+        try {
+          const batch = normalizeDiscoveryProposalBatch(JSON.parse(String(reader.result)));
+          const merged = mergeDiscoveryProposalBatch(instanceLibrary, batch);
+          if (!merged.ok) throw new Error(merged.errors.join(" · "));
+          saveInstanceLibrary(merged.library);
+          instanceLibrary = merged.library;
+          lastImportedAgentRun = batch.discoveryRun;
+          refreshPendingCandidates();
+          status.className = "muted";
+          status.dataset.agentState = "result";
+          status.textContent = `외부 batch를 원자적으로 가져왔습니다. 실행 manifest ${merged.stats.runImported ? "저장" : "기존 일치"} · 신규 ${merged.stats.newCandidates} · 동일 후보 제외 ${merged.stats.duplicateCandidates} · exact 후보 노드 제외 ${merged.stats.exactExcluded} · 기존 후보에 새 근거 ${merged.stats.evidenceMerged}건 연결 · 동일 소스 제외 ${merged.stats.duplicateSources}. Similar 후보는 자동 병합하지 않았습니다.`;
+          renderRecommendationWorkspace();
+          updateSummary();
+          if (!panels.get("instances").hidden) drawInstanceGraph();
+        } catch (error) {
+          status.className = "error-text";
+          status.dataset.agentState = "result";
+          status.textContent = `batch 전체를 가져오지 않았습니다: ${error?.message || "형식과 ontology snapshot을 확인하세요."}`;
+        } finally {
+          event.target.value = "";
+        }
+      });
+      reader.readAsText(file);
+    });
+
+    function buildOperationalCandidateTransfer(candidate, mapping, decision) {
+      const proposal = candidate.operationalTransfer || {factorRefs: [], proposedRelationAssertions: [], matchedSituationRefs: [], diagnostic: "운용상황 연결 진단이 없습니다."};
+      const matchedSituationRefs = [];
+      const status = "NoEligibleRelationSubgraph";
+      const idempotencyKey = `${candidate.id}|${candidate.semanticFingerprint}|${decision.decisionId}`;
+      return normalizeOperationalCandidateTransfer({
+        id: `urn:openxontology:operational-candidate-transfer:${stableFingerprintToken(idempotencyKey)}`,
+        idempotencyKey,
+        candidateId: candidate.id,
+        approvedInstanceId: mapping.id,
+        approvalDecisionId: decision.decisionId,
+        decision: "ApprovedForTransfer",
+        sourceRefs: candidate.supportingSources.map(source => source.sourceKey),
+        factorRefs: proposal.factorRefs,
+        proposedRelationAssertionsSnapshot: proposal.proposedRelationAssertions,
+        matchedSituationRefs,
+        ontologySnapshot: {
+          baseOntologyVersion: operationalWorkspace.inferenceProfile.baseOntologyVersion,
+          baseOntologySha256: operationalWorkspace.inferenceProfile.baseOntologySha256,
+          applicationOntologyVersion: operationalWorkspace.inferenceProfile.applicationOntologyVersion,
+          applicationOntologySha256: operationalWorkspace.inferenceProfile.applicationOntologySha256
+        },
+        status,
+        diagnostic: status === "LinkedExistingSituation"
+          ? `${proposal.diagnostic} 기존 관계 추론 상황 ${matchedSituationRefs.map(ref => `${ref.id}@${ref.revision}`).join(", ")}에 evidence로 연결했습니다.`
+          : `${proposal.diagnostic} 기존 허용 relation subgraph와 일치하지 않아 factor·assertion·situation을 새로 만들지 않았습니다.`,
+        transferredAt: decision.decidedAt
+      });
+    }
+
+    function restoreStorageValue(key, value) {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    }
+
+    function saveApprovalAndOperationalTransfer(nextRecords, nextDecisions, candidateWorkspace) {
+      const normalizedWorkspace = normalizeOperationalWorkspace(candidateWorkspace);
+      const errors = validateOperationalWorkspace(normalizedWorkspace, draft, byId);
+      if (errors.length) return {ok: false, errors};
+      const previousApproval = localStorage.getItem(APPROVED_STORAGE_KEY);
+      const previousOperational = localStorage.getItem(OPERATIONAL_STORAGE_KEY);
+      try {
+        saveApprovalState(nextRecords, nextDecisions);
+        localStorage.setItem(OPERATIONAL_STORAGE_KEY, JSON.stringify(normalizedWorkspace));
+      } catch (error) {
+        try {
+          restoreStorageValue(APPROVED_STORAGE_KEY, previousApproval);
+          restoreStorageValue(OPERATIONAL_STORAGE_KEY, previousOperational);
+        } catch (rollbackError) {
+          return {ok: false, errors: ["저장 실패 후 브라우저 저장소 rollback도 완료하지 못했습니다. 페이지를 새로 열어 상태를 확인하세요."]};
+        }
+        return {ok: false, errors: ["승인 이력과 운용상황 전달 receipt를 함께 저장하지 못해 모두 되돌렸습니다."]};
+      }
+      return {ok: true, errors: [], workspace: normalizedWorkspace};
+    }
+
     function approvePublicCandidate(candidateSnapshot, classIri) {
       const status = document.getElementById("agent-discovery-status");
       const currentCandidate = instanceLibrary.instances.find(instance => instance.id === candidateSnapshot.id && instance.semanticFingerprint === candidateSnapshot.semanticFingerprint);
@@ -5480,6 +6126,26 @@
         return;
       }
       const candidate = currentCandidate;
+      const isDailyAgentCandidate = candidate.plannerKind === DAILY_AGENT_POLICY.kind || candidate.generationPolicy === DAILY_AGENT_POLICY.version;
+      if (isDailyAgentCandidate && (!candidate.reviewable || candidate.ontologyAssessment?.decision !== "Eligible")) {
+        status.className = "error-text";
+        status.textContent = `${candidate.ontologyAssessment?.decision || "미판정"} 후보는 승인할 수 없습니다. 폐기는 가능하며 class 또는 근거가 바뀌면 외부 에이전트 재검증이 필요합니다.`;
+        return;
+      }
+      if (isDailyAgentCandidate && (
+        candidate.ontologyAssessment?.baseOntologySha256 !== operationalWorkspace.inferenceProfile.baseOntologySha256 ||
+        candidate.ontologyAssessment?.applicationOntologySha256 !== operationalWorkspace.inferenceProfile.applicationOntologySha256 ||
+        !byId.has(candidate.ontologyAssessment?.proposedClassIri)
+      )) {
+        status.className = "error-text";
+        status.textContent = "후보의 ontology snapshot 또는 제안 클래스가 현재 워크벤치와 달라 승인할 수 없습니다. 외부 에이전트에서 재검증하세요.";
+        return;
+      }
+      if (isDailyAgentCandidate && classIri !== candidate.proposedTypeIri) {
+        status.className = "error-text";
+        status.textContent = "독립 에이전트 제안 클래스는 고정되어 있습니다. 변경하려면 새 ontology snapshot으로 재검증한 batch가 필요합니다.";
+        return;
+      }
       if (approvedMappings.some(mapping => mapping.candidateId === candidate.id || mapping.semanticFingerprint === candidate.semanticFingerprint)) {
         refreshPendingCandidates();
         status.textContent = `${candidate.label}은 동일한 후보 ID 또는 semantic fingerprint의 활성 승인 인스턴스가 있어 제외했습니다.`;
@@ -5499,7 +6165,7 @@
       const previousDecision = latestReviewDecisionMap(reviewDecisions).get(candidate.id);
       const decidedAt = new Date().toISOString();
       const decisionId = nextReviewDecisionId();
-      const primarySource = candidate.supportingSources[0];
+      const primarySource = candidate.supportingSources.find(source => source.excerpt === candidate.description) || candidate.supportingSources[0];
       const instanceToken = stableFingerprintToken(candidate.semanticFingerprint);
       const mapping = normalizeApprovedMapping({
         ...primarySource,
@@ -5544,7 +6210,7 @@
         reviewSubjectId: candidate.id,
         semanticFingerprint: candidate.semanticFingerprint,
         sourceKey: primarySource.sourceKey,
-        decision: "Approved",
+        decision: isDailyAgentCandidate ? "ApprovedForTransfer" : "Approved",
         decidedAt,
         typeIri: classIri,
         reason: finalReason,
@@ -5558,19 +6224,41 @@
         status.className = "error-text";
         return;
       }
-      try {
-        saveApprovalState(nextRecords, nextDecisions);
-      } catch (error) {
-        status.textContent = "브라우저 저장소에 승인 결정 이력을 보존하지 못해 승인하지 않았습니다.";
-        status.className = "error-text";
-        return;
+      let committedWorkspace = operationalWorkspace;
+      if (isDailyAgentCandidate) {
+        const receipt = buildOperationalCandidateTransfer(candidate, mapping, decision);
+        const candidateWorkspace = normalizeOperationalWorkspace(safeJsonClone(operationalWorkspace, {}));
+        if (candidateWorkspace.operationalCandidateTransfers.some(item => item.idempotencyKey === receipt.idempotencyKey)) {
+          status.textContent = "같은 승인 전달 receipt가 이미 존재하여 중복 승인하지 않았습니다.";
+          status.className = "error-text";
+          return;
+        }
+        candidateWorkspace.operationalCandidateTransfers.push(receipt);
+        const committed = saveApprovalAndOperationalTransfer(nextRecords, nextDecisions, candidateWorkspace);
+        if (!committed.ok) {
+          status.textContent = committed.errors.join(" · ");
+          status.className = "error-text";
+          return;
+        }
+        committedWorkspace = committed.workspace;
+      } else {
+        try {
+          saveApprovalState(nextRecords, nextDecisions);
+        } catch (error) {
+          status.textContent = "브라우저 저장소에 승인 결정 이력을 보존하지 못해 승인하지 않았습니다.";
+          status.className = "error-text";
+          return;
+        }
       }
       approvedMappingRecords = nextRecords;
       reviewDecisions = nextDecisions;
+      operationalWorkspace = committedWorkspace;
       approvedMappings = deriveActiveApprovedMappings(approvedMappingRecords, reviewDecisions);
       refreshPendingCandidates();
       status.className = "muted";
-      status.textContent = `${candidate.label}을 ${classNode.label} 인스턴스로 승인하고 rdf:type과 결정 이력을 그래프에 추가했습니다.`;
+      status.textContent = isDailyAgentCandidate
+        ? `${candidate.label}을 ${classNode.label} 인스턴스로 승인하고 운용상황 전달 receipt를 함께 저장했습니다. 임의 factor·relation·situation은 생성하지 않았습니다.`
+        : `${candidate.label}을 ${classNode.label} 인스턴스로 승인하고 rdf:type과 결정 이력을 그래프에 추가했습니다.`;
       renderRecommendationWorkspace();
       renderComposer();
       updateSummary();
@@ -5631,19 +6319,27 @@
         return;
       }
       publicCandidates.forEach(candidate => {
+        const isDailyAgentCandidate = candidate.plannerKind === DAILY_AGENT_POLICY.kind || candidate.generationPolicy === DAILY_AGENT_POLICY.version;
+        const assessment = candidate.ontologyAssessment;
+        const agentApprovalEligible = !isDailyAgentCandidate || Boolean(
+          candidate.reviewable && assessment?.decision === "Eligible" && assessment.classExists && byId.has(assessment.proposedClassIri) &&
+          assessment.baseOntologySha256 === operationalWorkspace.inferenceProfile.baseOntologySha256 &&
+          assessment.applicationOntologySha256 === operationalWorkspace.inferenceProfile.applicationOntologySha256
+        );
+        const noveltyLabel = candidate.novelty === "New" ? "신규" : candidate.novelty === "Similar" ? "유사" : "기존 exact";
         const article = document.createElement("article");
         article.className = "candidate-card";
         const heading = document.createElement("div");
         heading.className = "candidate-heading";
         const headingText = document.createElement("div");
-        headingText.append(makeTextElement("h3", candidate.label), makeTextElement("p", candidate.candidateKind === "SituationCandidate" ? "자동 생성 운용상황 후보" : "자동 생성 결함 메커니즘 후보", "muted"));
+        headingText.append(makeTextElement("h3", candidate.label), makeTextElement("p", `${noveltyLabel} · ${candidate.candidateKind === "SituationCandidate" ? "운용상황 후보" : "결함 메커니즘 후보"}`, "muted"));
         const instanceCode = document.createElement("code");
         instanceCode.textContent = candidate.instanceKey;
         heading.append(headingText, instanceCode);
 
         const metadata = document.createElement("div");
         metadata.className = "candidate-meta";
-        [`식별 범위 ${candidate.identityScope}`, `제안 클래스 ${byId.get(candidate.proposedTypeIri)?.label || candidate.proposedTypeIri}`, `상황 ${candidate.situationKind}`, `요구 ${candidate.demandKind}`, `반응 ${candidate.responseKind}`, `구성품 계열 ${candidate.componentFamily}`, `근거 ${candidate.supportingSources.length}개`, candidate.mergeable ? "같은 추상화 수준의 exact fingerprint 근거 집약" : "근거 부족 · source-bound"].forEach(value => metadata.append(makeTextElement("span", value)));
+        [`신규성 ${noveltyLabel}`, `정합성 ${assessment?.decision || "legacy 미평가"}`, `제안 클래스 ${byId.get(candidate.proposedTypeIri)?.label || candidate.proposedTypeIri}`, `계층 ${(assessment?.classHierarchy || []).map(item => item.label || localName(item.iri)).join(" › ") || "상위 계층 없음"}`, `식별 범위 ${candidate.identityScope}`, `상황 ${candidate.situationKind}`, `요구 ${candidate.demandKind}`, `반응 ${candidate.responseKind}`, `구성품 계열 ${candidate.componentFamily}`, `근거 ${candidate.supportingSources.length}개`, candidate.mergeable ? "같은 추상화 수준의 exact fingerprint 근거 집약" : "근거 부족 · source-bound"].forEach(value => metadata.append(makeTextElement("span", value)));
         const excerpt = makeTextElement("p", candidate.description || "공개자료 제목·요약이 없습니다.", "candidate-excerpt");
         const sourceLinks = document.createElement("div");
         sourceLinks.className = "candidate-meta";
@@ -5662,6 +6358,22 @@
         });
         const matches = makeTextElement("p", candidate.matchedTerms.length ? `AI 선택 용어 일치: ${candidate.matchedTerms.join(", ")}` : "AI 선택 용어 일치 없음", "muted");
         const generation = makeTextElement("p", `${candidate.plannerKind} · ${candidate.generationPolicy} · ${candidate.generationReason}`, "muted");
+        const assessmentDetails = document.createElement("details");
+        const assessmentSummary = document.createElement("summary");
+        assessmentSummary.textContent = "온톨로지 정합성·전달 진단 자세히 보기";
+        assessmentDetails.append(assessmentSummary);
+        if (assessment) {
+          assessmentDetails.append(
+            makeTextElement("p", `제안 클래스: ${assessment.proposedClassLabel || byId.get(assessment.proposedClassIri)?.label || assessment.proposedClassIri} · ${assessment.classLayer || "계층 미지정"} · ${assessment.classExists ? "현재 snapshot에 존재" : "현재 snapshot에 없음"}`),
+            makeTextElement("p", `Restriction 검사: ${assessment.restrictionChecks.length ? assessment.restrictionChecks.map(check => `${check.subject || check.id || "restriction"} ${check.status || (check.passed ? "Pass" : "Unknown")}: ${check.message || "진단 없음"}`).join(" · ") : "선언된 검사 없음"}`),
+            makeTextElement("p", `Relation 검사: ${assessment.relationChecks.length ? assessment.relationChecks.map(check => `${check.status || "Unknown"}: ${check.message || "진단 없음"}`).join(" · ") : "제안 relation 없음"}`),
+            makeTextElement("p", `Disjointness 검사: ${assessment.disjointnessChecks.length ? assessment.disjointnessChecks.map(check => `${check.status || (check.passed ? "Pass" : "Unknown")}: ${check.message || "진단 없음"}`).join(" · ") : "검사 대상 없음"}`),
+            makeTextElement("p", `제한·결손: ${assessment.limitations.join(" · ") || "기록 없음"}`)
+          );
+        } else assessmentDetails.append(makeTextElement("p", "legacy 후보에는 v4 ontology assessment가 없습니다.", "muted"));
+        if (candidate.similarInstanceRefs.length) assessmentDetails.append(makeTextElement("p", `유사 인스턴스(자동 병합 안 함): ${candidate.similarInstanceRefs.map(ref => `${ref.id}${ref.similarity ? ` (${ref.similarity})` : ""}${ref.reason ? ` — ${ref.reason}` : ""}`).join(" · ")}`));
+        const transfer = candidate.operationalTransfer;
+        if (transfer) assessmentDetails.append(makeTextElement("p", `운용상황 전달: ${transfer.status} · factor ${transfer.factorRefs.map(ref => `${ref.factorId}@${ref.factorRevision} [${ref.role || "role 미지정"}]`).join(", ") || "없음"} · 기존 상황 ${transfer.matchedSituationRefs.map(ref => `${ref.id}@${ref.revision}`).join(", ") || "없음"} · ${transfer.diagnostic}`));
         const fingerprint = document.createElement("p");
         fingerprint.className = "muted";
         fingerprint.append(document.createTextNode("Semantic fingerprint: "));
@@ -5672,7 +6384,7 @@
         const mappingRow = document.createElement("div");
         mappingRow.className = "mapping-row";
         const classLabel = document.createElement("label");
-        classLabel.textContent = "제안 클래스(검토자가 변경 가능)";
+        classLabel.textContent = isDailyAgentCandidate ? "제안 클래스(재검증 전 변경 불가)" : "제안 클래스(검토자가 변경 가능)";
         const classSelect = document.createElement("select");
         orderedClasses.forEach(node => {
           const option = document.createElement("option");
@@ -5682,12 +6394,15 @@
           classSelect.append(option);
         });
         classLabel.append(classSelect);
+        classSelect.disabled = isDailyAgentCandidate;
         const reasonLabel = document.createElement("div");
         reasonLabel.append(makeTextElement("span", "추천 이유", "muted"), makeTextElement("p", candidate.mappingReason));
         const approve = document.createElement("button");
         approve.type = "button";
         approve.className = "primary";
         approve.textContent = candidate.candidateKind === "SituationCandidate" ? "운용상황 인스턴스 승인" : "메커니즘 인스턴스 승인";
+        approve.disabled = !agentApprovalEligible;
+        if (approve.disabled) approve.title = `${assessment?.decision || "미판정"} 후보 또는 stale ontology snapshot은 승인할 수 없습니다. 폐기하거나 외부 에이전트에서 재검증하세요.`;
         approve.addEventListener("click", () => approvePublicCandidate(candidate, classSelect.value));
         const discard = document.createElement("button");
         discard.type = "button";
@@ -5698,7 +6413,7 @@
         reviewActions.className = "button-row";
         reviewActions.append(approve, discard);
         mappingRow.append(classLabel, reasonLabel, reviewActions);
-        article.append(heading, metadata, excerpt, sourceLinks, matches, generation, fingerprint, mappingRow);
+        article.append(heading, metadata, excerpt, sourceLinks, matches, generation, assessmentDetails, fingerprint, mappingRow);
         list.append(article);
       });
     }
@@ -6106,6 +6821,10 @@
             plannerKind: candidate.plannerKind,
             generationPolicy: candidate.generationPolicy,
             generationReason: candidate.generationReason,
+            novelty: candidate.novelty,
+            similarInstanceRefs: candidate.similarInstanceRefs,
+            ontologyAssessment: candidate.ontologyAssessment,
+            operationalTransfer: candidate.operationalTransfer,
             createdAt: candidate.createdAt,
             updatedAt: candidate.updatedAt
           });
@@ -6292,6 +7011,26 @@
 
       if (showApproved) {
         approvedMappings.forEach(mapping => addApproved(mapping, true));
+        (operationalWorkspace.operationalCandidateTransfers || []).forEach(transfer => {
+          const mapping = approvedMappings.find(item => item.id === transfer.approvedInstanceId && item.approvalDecisionId === transfer.approvalDecisionId);
+          if (!mapping) return;
+          const approvedKey = addApproved(mapping, true);
+          const approvedNode = nodes.get(approvedKey);
+          if (approvedNode) {
+            approvedNode.operationalTransferStatus = transfer.status;
+            approvedNode.operationalTransferDiagnostic = transfer.diagnostic;
+            approvedNode.operationalTransferId = transfer.id;
+            approvedNode.operationalFactorRefs = transfer.factorRefs;
+            approvedNode.operationalAssertionSnapshot = transfer.proposedRelationAssertionsSnapshot;
+            approvedNode.matchedSituationRefs = transfer.matchedSituationRefs;
+          }
+          transfer.matchedSituationRefs.forEach(ref => {
+            const situation = operationalWorkspace.situationPatterns.find(pattern => pattern.id === ref.id && pattern.revision === ref.revision);
+            if (!situation) return;
+            const situationKey = addSituationPattern(situation);
+            addEdge({source: approvedKey, target: situationKey, label: "evidenceForSituation", kind: "evidence", transferId: transfer.id});
+          });
+        });
       }
 
       if (showDraft) {
@@ -6345,10 +7084,15 @@
       if (node.kind === "class") values.push(["종류", "클래스 참조"], ["IRI", node.iri]);
       if (node.kind === "base") values.push(["출처", "원본 TTL"], ["IRI", node.iri], ["타입", (node.types || []).map(localName).join(", ") || "미지정"]);
       if (node.kind === "evidence") values.push(["종류", "SourceRecord"], ["수집 플랫폼", node.provider || "미지정"], ["원 매체", node.publisher || "미지정"], ["언어", node.language || "미지정"], ["매체 국가", node.sourceCountry || node.jurisdiction || "미지정"], ["귀속", node.attribution || "미지정"], ["증거 수준", node.evidenceLevel || "미지정"], ["증거 역할", node.evidenceRole || "미지정"], ["자료 레코드 ID", node.sourceId || "미지정"], ["레코드 일자", node.recordDate || "미지정"], ["수집 시각", node.retrievedAt || "미지정"], ["탐색 실행", node.discoveryRunId || "미지정"], ["Planner", node.discoveryPlannerKind || "미지정"], ["탐색 정책", node.discoveryPolicy || "미지정"], ["자료원 계획 이유", node.discoveryReason || "미지정"], ["레코드 일치 용어", (node.matchedTerms || []).join(", ") || "미지정"], ["후보 포함 이유", node.candidateInclusionReason || "이전 형식에서 미보존"]);
-      if (node.kind === "candidate") values.push(["상태", "Candidate · 자동 생성"], ["식별 범위", node.identityScope || "미지정"], ["후보 ID", node.sourceId], ["인스턴스 키", node.instanceKey], ["제안 클래스", byId.get(node.semanticClassIri)?.label || "미지정"], ["상황", node.situationKind || "미지정"], ["요구", node.demandKind || "미지정"], ["반응", node.responseKind || "미지정"], ["구성품 계열", node.componentFamily || "미지정"], ["근거 수", String(node.evidenceCount || 0)], ["근거 병합", node.mergeable ? "같은 추상화 수준의 exact fingerprint만 병합" : "source-bound"], ["Semantic fingerprint", node.semanticFingerprint || "미지정"], ["Planner", node.plannerKind || "미지정"], ["생성 정책", node.generationPolicy || "미지정"], ["생성 이유", node.generationReason || "미지정"], ["추천 근거", node.mappingReason || "미지정"], ["갱신 시각", node.updatedAt || "미지정"]);
+      if (node.kind === "candidate") {
+        values.push(["상태", "Candidate · 자동 생성"], ["신규성", node.novelty || "legacy 미판정"], ["식별 범위", node.identityScope || "미지정"], ["후보 ID", node.sourceId], ["인스턴스 키", node.instanceKey], ["제안 클래스", byId.get(node.semanticClassIri)?.label || "미지정"], ["상황", node.situationKind || "미지정"], ["요구", node.demandKind || "미지정"], ["반응", node.responseKind || "미지정"], ["구성품 계열", node.componentFamily || "미지정"], ["근거 수", String(node.evidenceCount || 0)], ["근거 병합", node.mergeable ? "같은 추상화 수준의 exact fingerprint만 병합" : "source-bound"], ["Semantic fingerprint", node.semanticFingerprint || "미지정"], ["Planner", node.plannerKind || "미지정"], ["생성 정책", node.generationPolicy || "미지정"], ["생성 이유", node.generationReason || "미지정"], ["추천 근거", node.mappingReason || "미지정"], ["갱신 시각", node.updatedAt || "미지정"]);
+        if (node.ontologyAssessment) values.push(["정합성 판정", node.ontologyAssessment.decision], ["클래스 계층", node.ontologyAssessment.classHierarchy.map(item => item.label || localName(item.iri)).join(" › ") || "상위 계층 없음"], ["Restriction 검사", node.ontologyAssessment.restrictionChecks.map(check => `${check.status || "Unknown"}: ${check.message || check.subject || "진단 없음"}`).join(" · ") || "없음"], ["Relation 검사", node.ontologyAssessment.relationChecks.map(check => `${check.status || "Unknown"}: ${check.message || "진단 없음"}`).join(" · ") || "없음"], ["Disjointness 검사", node.ontologyAssessment.disjointnessChecks.map(check => `${check.status || "Unknown"}: ${check.message || "진단 없음"}`).join(" · ") || "없음"], ["제한·결손", node.ontologyAssessment.limitations.join(" · ") || "없음"]);
+        if (node.operationalTransfer) values.push(["운용 전달 진단", `${node.operationalTransfer.status}: ${node.operationalTransfer.diagnostic}`], ["유사 인스턴스", (node.similarInstanceRefs || []).map(ref => ref.id).join(", ") || "없음"]);
+      }
       if (node.kind === "approved") {
         values.push(["상태", "사용자 승인 인스턴스"], ["식별 범위", node.identityScope || "미지정"], ["승인 인스턴스 ID", node.sourceId], ["인스턴스 키", node.instanceKey || "미지정"], ["후보 종류", node.candidateKind || "미지정"], ["의미 수준", node.ontologyLevel], ["rdf:type", byId.get(node.semanticClassIri)?.label || "미지정"], ["상황", node.situationKind || "미지정"], ["요구", node.demandKind || "미지정"], ["반응", node.responseKind || "미지정"], ["구성품 계열", node.componentFamily || "미지정"], ["근거 수", String(node.evidenceCount || 0)], ["Semantic fingerprint", node.semanticFingerprint || "미지정"], ["승인 결정", node.approvalDecisionId || "미지정"], ["검토 근거", node.mappingReason || "미지정"], ["승인 시각", node.approvedAt || "미지정"]);
         if (node.discoveryRunId) values.push(["AI 탐색 실행", node.discoveryRunId], ["AI 탐색 정책", node.discoveryPolicy], ["자료 추천 근거", node.discoveryReason]);
+        if (node.operationalTransferId) values.push(["운용 전달 receipt", node.operationalTransferId], ["전달 상태", node.operationalTransferStatus], ["전달 진단", node.operationalTransferDiagnostic], ["연결 상황", (node.matchedSituationRefs || []).map(ref => `${ref.id}@${ref.revision}`).join(", ") || "없음"], ["Factor 참조", (node.operationalFactorRefs || []).map(ref => `${ref.factorId}@${ref.factorRevision} [${ref.role}]`).join(", ") || "없음"], ["제안 assertion snapshot", (node.operationalAssertionSnapshot || []).map(assertion => `${assertion.id || "제안"}: ${localName(assertion.predicateIri)}`).join(", ") || "없음"]);
       }
       if (node.kind === "operational") {
         values.push(["수준", node.operationalLevel], ["검토 상태", node.reviewStatus], ["안정적 ID", node.sourceId], ["Revision", node.revision], ["Semantic fingerprint", node.semanticFingerprint || "해당 없음"], ["OpenX 매핑", node.mappingStatus || "조합 인스턴스"], ["매핑 근거", node.mappingReason || "해당 없음"], ["Catalog 출처", node.catalogSourceId ? `${node.catalogSourceId}@${node.catalogSourceRevision}` : "추론 계보 참조"], ["원문 위치", node.sourceRef || "designSource 계보 참조"], ["제약", (node.constraints || []).join(" · ") || "미지정"], ["가정", (node.assumptions || []).join(" · ") || "없음"]);

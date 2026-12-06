@@ -47,10 +47,10 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
     if (
         not isinstance(value, dict)
         or value.get("kind") != "operational-instance-workspace"
-        or value.get("schemaVersion") != "2.1.0"
+        or value.get("schemaVersion") != "2.2.0"
     ):
         raise ValueError(
-            "Operational seed must be an operational-instance-workspace schema 2.1.0"
+            "Operational seed must be an operational-instance-workspace schema 2.2.0"
         )
     source = value.get("designSource")
     if not isinstance(source, dict) or source.get("path") != "OPERATIONAL.md":
@@ -79,6 +79,7 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
         "situationPatterns",
         "scenarioPatterns",
         "assessments",
+        "operationalCandidateTransfers",
         "reviewDecisions",
     ):
         if not isinstance(value.get(key), list):

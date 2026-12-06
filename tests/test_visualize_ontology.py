@@ -121,7 +121,8 @@ class VisualizeOntologyTests(unittest.TestCase):
         seed = load_operational_seed(DEFAULT_OPERATIONAL_SEED)
 
         self.assertEqual(seed["kind"], "operational-instance-workspace")
-        self.assertEqual(seed["schemaVersion"], "2.1.0")
+        self.assertEqual(seed["schemaVersion"], "2.2.0")
+        self.assertEqual(seed["operationalCandidateTransfers"], [])
         self.assertEqual(seed["designSource"]["path"], "OPERATIONAL.md")
         self.assertEqual(seed["designSource"]["kind"], "CatalogDesignSource")
         self.assertTrue(seed["designSource"]["revision"])
@@ -238,12 +239,13 @@ class VisualizeOntologyTests(unittest.TestCase):
                 json.dumps(
                     {
                         "kind": "operational-instance-workspace",
-                        "schemaVersion": "2.1.0",
+                        "schemaVersion": "2.2.0",
                         "designSource": {"path": "news.json"},
                         "factors": [],
                         "situationPatterns": [],
                         "scenarioPatterns": [],
                         "assessments": [],
+                        "operationalCandidateTransfers": [],
                         "reviewDecisions": [],
                         "catalogSources": [],
                         "retiredArtifacts": {
@@ -664,7 +666,13 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function invalidateAutonomousDiscovery", rendered)
         self.assertIn("function startAutonomousDiscovery", rendered)
         self.assertIn("maybeStartAutonomousDiscovery();", rendered)
-        self.assertIn('const DISCOVERY_MODE = "Paused";', rendered)
+        self.assertIn('const DISCOVERY_MODE = "ExternalDailyAgent";', rendered)
+        self.assertIn('id="agent-proposal-import"', rendered)
+        self.assertIn("function normalizeDiscoveryProposalBatch", rendered)
+        self.assertIn("function mergeDiscoveryProposalBatch", rendered)
+        self.assertIn('const DAILY_AGENT_POLICY = Object.freeze({', rendered)
+        self.assertIn('version: "OntologyInstanceDiscovery-v4"', rendered)
+        self.assertIn('label: "evidenceForSituation"', rendered)
         self.assertIn("function normalizeOperationalWorkspace", rendered)
         self.assertIn("function migrateOperationalWorkspaceV2", rendered)
         self.assertIn("function validateOperationalWorkspace", rendered)
@@ -678,7 +686,9 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function scenarioPatternFingerprint", rendered)
         self.assertIn("function assessOperationalCombination", rendered)
         self.assertIn("openxontology-operational-workspace-v1", rendered)
-        self.assertIn('const OPERATIONAL_SCHEMA_VERSION = "2.1.0";', rendered)
+        self.assertIn('const OPERATIONAL_SCHEMA_VERSION = "2.2.0";', rendered)
+        self.assertIn("function migrateOperationalWorkspaceV21", rendered)
+        self.assertIn("operationalCandidateTransfers", rendered)
         self.assertIn('const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";', rendered)
         self.assertIn('"kind":"operational-classification-bundle"', rendered)
         self.assertIn("catalogSources", rendered)
@@ -689,8 +699,8 @@ class VisualizeOntologyTests(unittest.TestCase):
         )
         self.assertIn('kind: "DeterministicOntologyAwarePlanner"', rendered)
         self.assertIn("discoveryRunId", rendered)
-        self.assertIn("새 네트워크 조회는 수행하지 않습니다", rendered)
-        self.assertIn("기존 SourceRecord·후보·승인 이력은 보존", rendered)
+        self.assertIn("이 브라우저는 네트워크를 조회하지 않고", rendered)
+        self.assertIn("외부 worker가 생성한 온톨로지 정합성 검토 완료 batch", rendered)
         self.assertIn('`gdelt:article:${sourceId}`', rendered)
         self.assertIn("sourceKeys.has(source.sourceKey) || sourceUris.has(canonicalUri)", rendered)
         self.assertIn("instance.id === candidateSnapshot.id && instance.semanticFingerprint === candidateSnapshot.semanticFingerprint", rendered)

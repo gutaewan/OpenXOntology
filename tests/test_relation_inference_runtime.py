@@ -47,7 +47,8 @@ class RelationInferenceRuntimeTests(unittest.TestCase):
         cls.seed = json.loads(SEED.read_text(encoding="utf-8"))
 
     def test_seed_uses_generic_relation_matcher_not_manual_patterns(self):
-        self.assertEqual(self.seed["schemaVersion"], "2.1.0")
+        self.assertEqual(self.seed["schemaVersion"], "2.2.0")
+        self.assertEqual(self.seed["operationalCandidateTransfers"], [])
         self.assertEqual(len(self.seed["catalogSources"]), 1)
         self.assertIn("plantModelExtensionCases", self.seed["retiredArtifacts"])
         self.assertNotIn("extensionCases", self.seed)
@@ -76,7 +77,7 @@ class RelationInferenceRuntimeTests(unittest.TestCase):
         seed_json = json.dumps(self.seed, ensure_ascii=False)
         script = textwrap.dedent(
             f"""
-            const OPERATIONAL_SCHEMA_VERSION = "2.1.0";
+            const OPERATIONAL_SCHEMA_VERSION = "2.2.0";
             const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";
             const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
             const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";

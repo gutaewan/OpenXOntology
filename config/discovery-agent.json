@@ -1,0 +1,131 @@
+{
+  "kind": "autonomous-discovery-agent-config",
+  "schemaVersion": "1.0.0",
+  "agent": {
+    "id": "OpenXOntologyDailyDiscoveryAgent",
+    "version": "1.0.0",
+    "plannerKind": "IndependentDailyDiscoveryAgent",
+    "policyVersion": "OntologyInstanceDiscovery-v4"
+  },
+  "schedule": {
+    "enabled": true,
+    "timezone": "Asia/Seoul",
+    "localTime": "08:00",
+    "catchUpPolicy": "OncePerLocalDate"
+  },
+  "scope": {
+    "jurisdictions": ["KR", "US", "EU"],
+    "languages": ["English", "Korean"],
+    "lookbackDays": 2,
+    "focus": "longitudinal-drive-brake",
+    "maxRecords": 250
+  },
+  "limits": {
+    "timeoutSeconds": 25,
+    "maxResponseBytes": 5000000,
+    "maxTitleCharacters": 900,
+    "maxAttempts": 2,
+    "retryBaseSeconds": 5
+  },
+  "terms": [
+    "brake failure",
+    "brakes failed",
+    "braking failure",
+    "failed to stop",
+    "unable to stop",
+    "unintended acceleration",
+    "sudden acceleration",
+    "loss of power",
+    "loss of propulsion",
+    "engine stalled",
+    "vehicle stalled",
+    "제동 실패",
+    "브레이크 고장",
+    "브레이크 작동하지",
+    "멈추지",
+    "정지 실패",
+    "급발진",
+    "비의도 가속",
+    "구동력 상실",
+    "동력 상실",
+    "시동 꺼짐",
+    "엔진 정지"
+  ],
+  "sources": [
+    {
+      "id": "gdelt-doc-news",
+      "label": "GDELT DOC 2.0 article metadata",
+      "endpoint": "https://api.gdeltproject.org/api/v2/doc/doc",
+      "jurisdiction": "ALL",
+      "evidenceLevel": "E0",
+      "contentMode": "MetadataOnly",
+      "enabled": true,
+      "rightsStatus": "Allowed",
+      "adapterStatus": "Live",
+      "usageRights": {"aiProcessing": true, "displayMetadata": true, "exportMetadata": true, "retention": true},
+      "attribution": "GDELT Project",
+      "license": "GDELT open metadata; linked publisher content remains third-party",
+      "rateLimitPolicy": "One scheduled request per local date unless force is explicitly used"
+    },
+    {
+      "id": "nhtsa-open-data",
+      "label": "NHTSA complaints, recalls and ODI datasets",
+      "endpoint": "https://www.nhtsa.gov/nhtsa-datasets-and-apis",
+      "jurisdiction": "US",
+      "evidenceLevel": "E1-E4",
+      "contentMode": "StructuredOfficialData",
+      "enabled": false,
+      "rightsStatus": "Allowed",
+      "adapterStatus": "Planned",
+      "usageRights": {"aiProcessing": false, "displayMetadata": false, "exportMetadata": false, "retention": false},
+      "attribution": "NHTSA",
+      "license": "United States public information",
+      "rateLimitPolicy": "Use official daily flat files or documented non-VIN APIs after adapter review"
+    },
+    {
+      "id": "eu-safety-gate",
+      "label": "EU Safety Gate weekly alerts",
+      "endpoint": "https://ec.europa.eu/safety-gate-alerts/api/download/weeklyReport/list/xml/en",
+      "jurisdiction": "EU",
+      "evidenceLevel": "E4",
+      "contentMode": "StructuredOfficialAlert",
+      "enabled": false,
+      "rightsStatus": "ReviewRequired",
+      "adapterStatus": "Planned",
+      "usageRights": {"aiProcessing": false, "displayMetadata": false, "exportMetadata": false, "retention": false},
+      "attribution": "European Commission Safety Gate",
+      "license": "EU reuse terms; alert-specific notice takes precedence",
+      "rateLimitPolicy": "Process a new weekly checksum once"
+    },
+    {
+      "id": "taas",
+      "label": "TAAS and Korean public traffic-safety data",
+      "endpoint": "https://www.data.go.kr/",
+      "jurisdiction": "KR",
+      "evidenceLevel": "E2-E3",
+      "contentMode": "AggregateOfficialData",
+      "enabled": false,
+      "rightsStatus": "KeyRequired",
+      "adapterStatus": "Planned",
+      "usageRights": {"aiProcessing": false, "displayMetadata": false, "exportMetadata": false, "retention": false},
+      "attribution": "Korean public data provider",
+      "license": "Dataset-specific public-data terms",
+      "rateLimitPolicy": "Secret service key and dataset-specific usage gate required"
+    },
+    {
+      "id": "eu-care",
+      "label": "EU CARE road-safety aggregates",
+      "endpoint": "https://road-safety.transport.ec.europa.eu/european-road-safety-observatory/methodology-and-research/care-database_en",
+      "jurisdiction": "EU",
+      "evidenceLevel": "E3",
+      "contentMode": "AggregateOfficialData",
+      "enabled": false,
+      "rightsStatus": "ReviewRequired",
+      "adapterStatus": "Planned",
+      "usageRights": {"aiProcessing": false, "displayMetadata": false, "exportMetadata": false, "retention": false},
+      "attribution": "European Commission CARE",
+      "license": "Published aggregate-data terms",
+      "rateLimitPolicy": "Process only a changed official dataset revision"
+    }
+  ]
+}

@@ -6,16 +6,18 @@
 OpenXOntology의 인스턴스로 정리하고, 온톨로지에 정의된 관계와 규칙으로 상황을
 추론하여 사람이 승인·평가하는 기준 전략입니다.
 
-인터넷·공개자료 검색은 구현 범위가 아닙니다. 기존 탐색 capability와
-DiscoveryRun·SourceRecord·후보·승인 이력은 삭제하지 않고 `Paused`로 보존하지만,
-새 분류 개념이나 상황을 인터넷에서 생성하지 않습니다. 최초 입력은 revision과
-SHA-256이 고정된 `OPERATIONAL.md` `CatalogDesignSource`입니다. 추가 분류 개념은
-동일한 계보 계약을 가진 별도 `CatalogDesignSource` classification bundle로만
-병합합니다.
+분류체계의 최초 입력은 revision과 SHA-256이 고정된 `OPERATIONAL.md`
+`CatalogDesignSource`입니다. 추가 분류 개념은 동일한 계보 계약을 가진 별도
+`CatalogDesignSource` classification bundle로만 병합합니다. 이와 별도로 독립
+worker가 매일 외부자료 메타데이터를 탐색해 `OntologyCandidateProposal` batch를
+만듭니다. 이 artifact는 사용자가 정적 워크벤치로 가져오며, 기존 분류 개념 자체를
+자동 추가하거나 변경하지 않습니다.
 
 `OPERATIONAL.md`는 실제 사건의 증거가 아니라 분류 체계와 관계를 설계하는
 자료입니다. 따라서 기사·공식 사건 레코드와 같은 E-Level 증거로 승격하지
-않습니다.
+않습니다. 반대로 외부자료 후보는 분류 설계 source가 아니며 사람의
+`ApprovedForTransfer`와 온톨로지 정합성 검사를 통과한 경우에만 기존 관계 추론
+입력으로 전달합니다.
 
 ## 2. 핵심 모델
 
@@ -28,6 +30,14 @@ CatalogDesignSource
 → ReviewDecision
 → TemporalScenario
 → CombinationAssessment
+
+DailyAgentRun
+→ SourceRecord
+→ OntologyCandidateProposal
+→ OntologyConsistencyCheck
+→ ApprovedForTransfer
+→ OperationalCandidateTransfer
+→ LinkedExistingSituation | NoEligibleRelationSubgraph
 ```
 
 핵심 원칙은 다음과 같습니다.
@@ -48,6 +58,9 @@ CatalogDesignSource
 9. 자동 위험도·ASIL·책임·근본원인 판정과 모델 파일 자동 변경은 제외합니다.
 10. 활성 `PlantModelExtensionCase` 워크플로우는 제공하지 않으며 구버전 사례와
     관련 결정은 읽기 전용 archive로 보존합니다.
+11. 외부 후보는 현재 relation profile을 만족하는 기존 subgraph에만 연결합니다.
+    관계가 불완전하면 `NoEligibleRelationSubgraph`로 남기고 factor·assertion·상황을
+    임의 생성하지 않습니다.
 
 관계 vocabulary의 source of truth는
 [`ontology/OpenXApplicationOntology.ttl`](../../ontology/OpenXApplicationOntology.ttl)
@@ -332,6 +345,30 @@ rule version이 다르면 다른 결과입니다. 관계 graph가 불완전하�
 
 dialog의 표시는 설명 계층이며 추론 graph나 승인 상태를 변경하지 않습니다.
 
+### 6.4 외부 후보의 승인 전달
+
+독립 worker의 `OntologyCandidateProposal`은 분류 개념이나 관계 추론 상황 그
+자체가 아닙니다. batch에는 `DiscoveryRun`, 허용된 SourceRecord 메타데이터,
+`New/Exact/Similar`, proposed class·relation, restriction check와 ontology·rule·
+agent checksum이 포함됩니다. 현재 live GDELT 입력은 title·URL·domain·language·
+sourcecountry·seendate만 포함하고 기사 본문·본문 요약·이미지는 수집하지 않습니다.
+워크벤치 가져오기는 batch 전체를 검증하며 stale
+ontology snapshot이나 잘못된 계보가 하나라도 있으면 아무 항목도 병합하지
+않습니다.
+
+제안 class 존재·상속, OWL restriction·disjointness·domain/range·cardinality와
+Application relation role를 검사해 `Eligible`, `NeedsMapping`, `Inconsistent`,
+`InsufficientEvidence` 중 하나로 판정합니다. `Eligible`이고 현재 fingerprint와
+ontology snapshot이 제안 시점과 같을 때만 사람이 `ApprovedForTransfer`를
+결정할 수 있습니다. 이때 승인 decision, 후보 fingerprint, SourceRecord,
+ontology snapshot, 기존 factor revision, 제안 relation assertion과 일치 추론
+상황을 고정한 `OperationalCandidateTransfer`를 생성합니다.
+
+현재 relation profile을 만족하는 기존 subgraph가 있으면 그 관계 추론 상황에
+연결합니다. 필요한 assertion·역할·제약이 없으면 `NoEligibleRelationSubgraph`와
+결손 진단만 남깁니다. 외부 자료를 근거로 누락 factor나 assertion을 임의 생성하거나
+무작위 조합, 자동 위험평가, 플랜트 모델 수정을 수행하지 않습니다.
+
 ## 7. 시간 시나리오
 
 시간 시나리오 후보는 revision이 고정된 관계 추론 상황 후보를 초기 장면으로
@@ -461,7 +498,8 @@ reviewer, 사유와 시각을 append-only `ReviewDecision`에 보존하고 활�
   이유·fingerprint와 승인·폐기·재검토
 - `시간 시나리오`: 초기 추론 상황과 시간 단계 구성·검토
 - 가능성 평가와 읽기 전용 legacy extension archive
-- 인터넷 탐색 `Paused`와 기존 계보 보존
+- 독립 일일 탐색 agent의 run·자료원 gate·artifact 가져오기, 신규/정확 중복/유사,
+  ontology consistency와 사람 승인 transfer 상태
 - node drag, 확대·축소·pan, 전체 보기와 `Auto Layout`
 - 노드 더블클릭 시 직접 연결 이웃·간선만 남기는 집중 보기와 `뒤로가기`
 - 온톨로지 그래프의 전체 가용 폭과 인스턴스 선택 시 열리는 오른쪽 속성 패널
@@ -498,4 +536,4 @@ schema migration은 다음 원칙을 따릅니다.
 - 실제 활동·참여자·조건 occurrence graph materialization
 - reasoner별 추론 결과 일치성 검증
 - 다중 revision 보관, `supersedes`, 영향·diff와 `NeedsRevalidation` UI
-- 인터넷 자료 탐색 재활성화
+- NHTSA·Safety Gate·TAAS·CARE adapter의 권리·인증·parser gate 통과와 단계적 live 전환

@@ -1,0 +1,54 @@
+{
+  "articles": [
+    {
+      "url": "https://news.example.com/article/100?utm_source=gdelt&ref=front",
+      "url_mobile": "",
+      "title": "Vehicle sudden unintended acceleration during a parking test",
+      "seendate": "20261205T010203Z",
+      "socialimage": "https://images.example.com/100.jpg",
+      "domain": "news.example.com",
+      "language": "English",
+      "sourcecountry": "United States"
+    },
+    {
+      "url": "https://news.example.com/article/100?ref=front&utm_campaign=repeat",
+      "title": "Vehicle sudden unintended acceleration during a parking test",
+      "seendate": "20261205T010203Z",
+      "domain": "news.example.com",
+      "language": "English",
+      "sourcecountry": "United States"
+    },
+    {
+      "url": "https://news.example.kr/article/200?ref=home",
+      "title": "City bus brake failure left the driver unable to stop",
+      "seendate": "20261205T020304Z",
+      "domain": "news.example.kr",
+      "language": "English",
+      "sourcecountry": "South Korea"
+    },
+    {
+      "url": "https://another.example.eu/mobility/300",
+      "title": "Car sudden acceleration during a low speed maneuver",
+      "seendate": "20261205T030405Z",
+      "domain": "another.example.eu",
+      "language": "English",
+      "sourcecountry": "Germany"
+    },
+    {
+      "url": "https://news.example.com/article/400",
+      "title": "Vehicle software update announced for next month",
+      "seendate": "20261205T040506Z",
+      "domain": "news.example.com",
+      "language": "English",
+      "sourcecountry": "United States"
+    },
+    {
+      "url": "http://unsafe.example.com/article/500",
+      "title": "Truck brake failure investigation",
+      "seendate": "20261205T050607Z",
+      "domain": "unsafe.example.com",
+      "language": "English",
+      "sourcecountry": "United States"
+    }
+  ]
+}

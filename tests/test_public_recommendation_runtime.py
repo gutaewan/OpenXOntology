@@ -1,3 +1,4 @@
+import copy
 import json
 import shutil
 import subprocess
@@ -312,6 +313,63 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
         self.assertEqual(result["explicitClass"], "urn:class:Stop")
 
     def test_approval_decision_chain_and_import_validation_execute_in_javascript(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            completed = subprocess.run(
+                [
+                    str(ROOT / ".venv" / "bin" / "python"),
+                    str(ROOT / "tools" / "discovery_agent.py"),
+                    "run",
+                    "--input-json",
+                    str(ROOT / "tests" / "fixtures" / "gdelt_discovery_sample.json"),
+                    "--state",
+                    str(temp_path / "state.json"),
+                    "--output-dir",
+                    str(temp_path / "out"),
+                    "--now",
+                    "2026-12-05T23:00:00Z",
+                    "--force",
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
+            output_files = list((temp_path / "out").glob("discovery-*.json"))
+            self.assertEqual(len(output_files), 1)
+            actual_worker_batch = json.loads(output_files[0].read_text(encoding="utf-8"))
+        failed_worker_batch = copy.deepcopy(actual_worker_batch)
+        failed_run = failed_worker_batch["discoveryRun"]
+        failed_worker_batch["batchId"] = failed_worker_batch["batchId"] + "-failed"
+        failed_run["runId"] = failed_run["runId"] + "-failed"
+        failed_run["status"] = "Failed"
+        failed_run["trigger"] = "ManualForce"
+        failed_run["successfulSourceIds"] = []
+        failed_run["failedSources"] = [{
+            "registrySourceId": "gdelt-doc-news",
+            "label": failed_run["plannedSources"][0]["label"],
+            "sourceType": "news",
+            "searchUri": failed_run["plannedSources"][0]["searchUri"],
+            "reason": "GDELT request failed: HTTP 429 Too Many Requests",
+        }]
+        failed_run["counts"] = {key: 0 for key in failed_run["counts"]}
+        failed_run["metrics"] = dict(failed_run["counts"])
+        failed_run["diagnostics"] = ["자료원 수집 실패: HTTP 429 Too Many Requests"]
+        failed_worker_batch["sourceRecords"] = []
+        failed_worker_batch["proposals"] = []
+        actual_worker_batch_json = json.dumps(actual_worker_batch, ensure_ascii=False)
+        failed_worker_batch_json = json.dumps(failed_worker_batch, ensure_ascii=False)
+        operational_seed_json = (ROOT / "data" / "operational_instance_seed.json").read_text(encoding="utf-8")
+        actual_class_nodes = [
+            {
+                "id": proposal["ontologyAssessment"]["proposedClassIri"],
+                "label": proposal["ontologyAssessment"]["proposedClassIri"].rsplit("#", 1)[-1],
+                "layer": proposal["ontologyAssessment"]["classLayer"],
+            }
+            for proposal in actual_worker_batch["proposals"]
+        ]
+        actual_class_nodes_json = json.dumps(actual_class_nodes, ensure_ascii=False)
         approval_functions = section(
             self.source,
             "    function textValue(value)",
@@ -342,6 +400,11 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             "    function canonicalSourceUri(value)",
             "    function dedupeDiscoveryRecords(records)",
         )
+        transfer_functions = section(
+            self.source,
+            "    function buildOperationalCandidateTransfer(candidate, mapping, decision)",
+            "    function approvePublicCandidate(candidateSnapshot, classIri)",
+        )
         script = textwrap.dedent(
             f"""
             {URL_POLYFILL}
@@ -351,6 +414,7 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const MECHANISM_PATTERN_SCOPE = "DefectMechanismPattern";
             const DISCOVERY_RUN_STATUSES = new Set(["Complete", "Partial", "Failed"]);
             const APPROVED_STORAGE_KEY = "openxontology-approved-instance-mappings-v1";
+            const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
             const DISCOVERY_POLICY = Object.freeze({{
               kind: "DeterministicOntologyAwarePlanner",
               version: "OntologyAwareDiscovery-v1",
@@ -358,23 +422,48 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
               jurisdiction: "US",
               batchMode: "all-relevant-records"
             }});
+            const DAILY_AGENT_POLICY = Object.freeze({{kind: "IndependentDailyDiscoveryAgent", version: "OntologyInstanceDiscovery-v4", batchKind: "ontology-discovery-proposal-batch", batchSchemaVersion: "1.0.0", schedule: "08:00", timezone: "Asia/Seoul"}});
+            const DISCOVERY_PLANNER_KINDS = new Set([DISCOVERY_POLICY.kind, DAILY_AGENT_POLICY.kind]);
+            const DISCOVERY_POLICY_VERSIONS = new Set([DAILY_AGENT_POLICY.version, "OntologyInstanceDiscovery-v3", "OntologyInstanceDiscovery-v2", "OntologyAwareDiscovery-v1"]);
+            const ONTOLOGY_ASSESSMENT_DECISIONS = new Set(["Eligible", "NeedsMapping", "Inconsistent", "InsufficientEvidence"]);
+            const CANDIDATE_NOVELTY_VALUES = new Set(["New", "Similar", "ExactExistingEvidence"]);
             const DISCOVERY_TERMS = Object.freeze(["brake", "braking", "stop", "decelerate", "accelerate", "acceleration", "propulsion", "power train", "engine", "stall", "throttle", "transmission", "torque", "pedal"]);
             const DISCOVERY_ADAPTERS = Object.freeze([
               {{id: "nhtsa-complaint", sourceType: "complaint", label: "NHTSA Complaint · E1", endpoint: "https://api.nhtsa.gov/complaints/complaintsByVehicle"}},
               {{id: "nhtsa-recall", sourceType: "recall", label: "NHTSA Recall · E4", endpoint: "https://api.nhtsa.gov/recalls/recallsByVehicle"}}
             ]);
             const classes = [
-              {{id: "urn:class:VehicleActivity", label: "VehicleActivity"}},
-              {{id: "urn:class:Vehicle", label: "Vehicle"}}
+              {{id: "urn:class:VehicleActivity", label: "VehicleActivity", layer: "Domain"}},
+              {{id: "urn:class:Vehicle", label: "Vehicle", layer: "Domain"}}
             ];
             const byId = new Map(classes.map(item => [item.id, item]));
-            const localStorage = {{getItem: function() {{ return null; }}, setItem: function() {{}}}};
+            const operationalWorkspace = {{
+              designSource: {{revision: "test", sha256: "c".repeat(64)}},
+              inferenceProfile: {{baseOntologySha256: "a".repeat(64), applicationOntologySha256: "b".repeat(64)}},
+              factors: [], situationPatterns: []
+            }};
+            const draft = {{}};
+            const APPLICATION_RELATION_PREDICATES = new Set();
+            function blankInstanceLibrary() {{ return {{schemaVersion: "0.5.0", kind: "ontology-instance-candidate-library", sourceRecords: [], instances: [], discoveryRuns: []}}; }}
+            function normalizeDiscoveryRun(value) {{ return value; }}
+            function isValidDiscoveryRun() {{ return true; }}
+            const storage = {{}};
+            let failOperationalWrite = false;
+            const localStorage = {{
+              getItem: function(key) {{ return Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null; }},
+              setItem: function(key, value) {{
+                if (failOperationalWrite && key === OPERATIONAL_STORAGE_KEY) throw new Error("operational storage unavailable");
+                storage[key] = value;
+              }},
+              removeItem: function(key) {{ delete storage[key]; }}
+            }};
             {privacy_functions}
             {library_functions}
             {identity_functions}
             {fingerprint_function}
             {canonical_function}
             {approval_functions}
+            {transfer_functions}
 
             function assert(condition, message) {{ if (!condition) throw new Error(message); }}
             function approvedMapping(overrides) {{
@@ -506,12 +595,149 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const tamperedRecall = approvedMapping(Object.assign({{}}, recallMapping, {{sourceUri: "https://example.com/not-official"}}));
             assert(!validateDecisionChain([approval, recallApproval], [mapping, tamperedRecall]), "tampered imported source rejected");
 
+            const gdeltSearch = "https://api.gdeltproject.org/api/v2/doc/doc?query=brake&mode=ArtList&format=json&maxrecords=250&timespan=2d&sort=DateDesc";
+            const gdeltUri = "https://news.example/daily-agent-story";
+            const gdeltId = stableFingerprintToken(gdeltUri);
+            const agentSource = normalizeLibrarySource({{
+              sourceKey: "gdelt:article:" + gdeltId, sourceType: "news", sourceId: gdeltId,
+              sourceLabel: "Vehicle stopped after brake demand", sourceUri: gdeltUri, searchUri: gdeltSearch,
+              provider: "GDELT Project", publisher: "news.example", language: "English", sourceCountry: "US", attribution: "GDELT Project", jurisdiction: "US",
+              evidenceLevel: "E0", ontologyLevel: "O1 discovery", evidenceRole: "SituationDiscoveryEvidence", recordDate: "2026-12-05T00:00:00Z",
+              component: "", vehicle: "", excerpt: "Vehicle stopped after brake demand", retrievedAt: "2026-12-06T00:00:00Z",
+              discoveryRunId: "urn:openxontology:discovery-run:daily-test", discoveryScopeSignature: "scope-test", registrySourceId: "gdelt-doc-news",
+              discoveryPlannerKind: DAILY_AGENT_POLICY.kind, discoveryPolicy: DAILY_AGENT_POLICY.version, discoveryReason: "scheduled daily worker",
+              matchedTerms: ["brake"], candidateInclusionReason: "policy term matched"
+            }});
+            const agentFrame = {{candidateKind: "SituationCandidate", identityScope: SITUATION_PATTERN_SCOPE, proposedTypeIri: "urn:class:VehicleActivity", situationKind: "Stop", demandKind: "BrakeDemand", responseKind: "Stop", componentFamily: "BrakingSystem", mergeable: true}};
+            const agentFingerprint = semanticFingerprint(agentFrame, agentSource);
+            const agentIdentity = candidateIdentity(agentFrame.candidateKind, agentFingerprint);
+            const proposal = {{
+              proposalId: "urn:openxontology:discovery-proposal:test", revision: "1", proposalFingerprint: "f".repeat(64), proposalStatus: "AwaitingReview", reviewable: true, novelty: "New", similarInstanceRefs: [],
+              ontologyAssessment: {{decision: "Eligible", proposedClassIri: agentFrame.proposedTypeIri, classExists: true, classLayer: "Domain", classHierarchy: [], restrictionChecks: [], relationChecks: [], disjointnessChecks: [], limitations: ["human review"], checkedAt: "2026-12-06T00:00:00Z", checkerVersion: "test", baseOntologySha256: "a".repeat(64), applicationOntologySha256: "b".repeat(64)}},
+              operationalTransfer: {{factorRefs: [], proposedRelationAssertions: [], matchedSituationRefs: [], status: "NeedsRelationCompletion", diagnostic: "no eligible relation subgraph"}},
+              candidate: Object.assign({{}}, agentFrame, agentIdentity, {{status: "Candidate", label: "Stop", description: agentSource.excerpt, mappingReason: "explicit activity", semanticFingerprint: agentFingerprint, fingerprintVersion: FINGERPRINT_VERSION, supportingSources: [agentSource], matchedTerms: ["brake"], discoveryRunIds: [agentSource.discoveryRunId], plannerKind: DAILY_AGENT_POLICY.kind, generationPolicy: DAILY_AGENT_POLICY.version, generationReason: "daily agent", createdAt: "2026-12-06T00:00:00Z", updatedAt: "2026-12-06T00:00:00Z"}})
+            }};
+            const rawBatch = {{kind: DAILY_AGENT_POLICY.batchKind, schemaVersion: DAILY_AGENT_POLICY.batchSchemaVersion, batchId: "urn:openxontology:discovery-batch:test", createdAt: "2026-12-06T00:00:00Z", plannerKind: DAILY_AGENT_POLICY.kind, generationPolicy: DAILY_AGENT_POLICY.version, ontologySnapshot: {{baseOntologySha256: "a".repeat(64), applicationOntologySha256: "b".repeat(64), operationalDesignSourceRevision: "test", operationalDesignSourceSha256: "c".repeat(64)}}, discoveryRun: {{runId: agentSource.discoveryRunId, status: "Complete", startedAt: "2026-12-06T00:00:00Z", completedAt: "2026-12-06T00:01:00Z", localDate: "2026-12-06", policy: DAILY_AGENT_POLICY.version, scopeSignature: agentSource.discoveryScopeSignature, plannedSources: [{{registrySourceId: "gdelt-doc-news", searchUri: gdeltSearch}}], successfulSourceIds: ["gdelt-doc-news"]}}, sourceRecords: [agentSource], proposals: [proposal]}};
+            const normalizedBatch = normalizeDiscoveryProposalBatch(rawBatch);
+            assert(discoveryProposalBatchErrors(normalizedBatch).length === 0, "v4 proposal batch validates: " + discoveryProposalBatchErrors(normalizedBatch).join(" | "));
+            const mergedBatch = mergeDiscoveryProposalBatch(blankInstanceLibrary(), normalizedBatch);
+            assert(mergedBatch.ok && mergedBatch.library.instances.length === 1 && mergedBatch.library.sourceRecords.length === 1, "valid batch merges atomically");
+            const duplicateBatch = mergeDiscoveryProposalBatch(mergedBatch.library, normalizedBatch);
+            assert(duplicateBatch.ok && duplicateBatch.library.instances.length === 1 && duplicateBatch.stats.duplicateCandidates === 1, "exact candidate and source duplicates are excluded");
+            const exactUri = "https://news.example/daily-agent-story-followup";
+            const exactId = stableFingerprintToken(exactUri);
+            const exactSource = normalizeLibrarySource(Object.assign({{}}, agentSource, {{
+              sourceKey: "gdelt:article:" + exactId, sourceId: exactId, sourceUri: exactUri,
+              sourceLabel: "A second report of the same stop situation", excerpt: "A second report of the same stop situation",
+              discoveryRunId: "urn:openxontology:discovery-run:daily-exact", retrievedAt: "2026-12-07T00:00:00Z"
+            }}));
+            const exactProposal = Object.assign({{}}, proposal, {{
+              proposalId: "urn:openxontology:discovery-proposal:exact", proposalFingerprint: "e".repeat(64), proposalStatus: "SuppressedExactExisting",
+              reviewable: false, novelty: "ExactExistingEvidence",
+              candidate: Object.assign({{}}, proposal.candidate, {{supportingSources: [exactSource], discoveryRunIds: [exactSource.discoveryRunId], matchedTerms: ["stop"], createdAt: "2026-12-07T00:00:00Z", updatedAt: "2026-12-07T00:00:00Z"}})
+            }});
+            const exactRawBatch = Object.assign({{}}, rawBatch, {{
+              batchId: "urn:openxontology:discovery-batch:exact", createdAt: "2026-12-07T00:00:00Z",
+              discoveryRun: Object.assign({{}}, rawBatch.discoveryRun, {{runId: exactSource.discoveryRunId, startedAt: "2026-12-07T00:00:00Z", completedAt: "2026-12-07T00:01:00Z", localDate: "2026-12-07"}}),
+              sourceRecords: [exactSource], proposals: [exactProposal]
+            }});
+            const exactMergedBatch = mergeDiscoveryProposalBatch(mergedBatch.library, normalizeDiscoveryProposalBatch(exactRawBatch));
+            assert(exactMergedBatch.ok && exactMergedBatch.library.instances.length === 1 && exactMergedBatch.library.sourceRecords.length === 2, "ExactExistingEvidence creates no candidate node but retains its new SourceRecord");
+            assert(exactMergedBatch.library.instances[0].supportingSources.length === 2 && exactMergedBatch.stats.exactExcluded === 1 && exactMergedBatch.stats.evidenceMerged === 1, "new exact evidence is linked to the existing candidate");
+            const staleBatch = normalizeDiscoveryProposalBatch(Object.assign({{}}, rawBatch, {{ontologySnapshot: Object.assign({{}}, rawBatch.ontologySnapshot, {{baseOntologySha256: "d".repeat(64)}})}}));
+            assert(!mergeDiscoveryProposalBatch(mergedBatch.library, staleBatch).ok && mergedBatch.library.instances.length === 1, "stale snapshot rejects the whole batch without mutation");
+
+            const actualWorkerBatch = {actual_worker_batch_json};
+            const actualOperationalSeed = {operational_seed_json};
+            {actual_class_nodes_json}.forEach(node => byId.set(node.id, node));
+            operationalWorkspace.designSource = actualOperationalSeed.designSource;
+            operationalWorkspace.inferenceProfile = actualOperationalSeed.inferenceProfile;
+            operationalWorkspace.factors = actualOperationalSeed.factors;
+            operationalWorkspace.situationPatterns = [];
+            const actualNormalizedBatch = normalizeDiscoveryProposalBatch(actualWorkerBatch);
+            const actualBatchErrors = discoveryProposalBatchErrors(actualNormalizedBatch);
+            assert(actualBatchErrors.length === 0, "actual worker v4 batch crosses the UI validator contract: " + actualBatchErrors.join(" | "));
+            const actualProposalSourceKeys = new Set(actualWorkerBatch.proposals.flatMap(item => item.candidate.supportingSources.map(source => source.sourceKey)));
+            assert(actualProposalSourceKeys.size === actualWorkerBatch.sourceRecords.length && actualWorkerBatch.sourceRecords.every(source => actualProposalSourceKeys.has(source.sourceKey)), "actual fixture SourceRecords equal the exact union of proposal supportingSources");
+            const actualMergedBatch = mergeDiscoveryProposalBatch(blankInstanceLibrary(), actualNormalizedBatch);
+            assert(actualMergedBatch.ok && actualMergedBatch.library.instances.length === actualWorkerBatch.proposals.length, "actual worker proposals merge without dropping rich metadata");
+            assert(actualMergedBatch.library.instances.every(item => item.ontologyAssessment && item.operationalTransfer && item.novelty), "actual worker assessment, transfer and novelty survive normalization");
+            assert(actualMergedBatch.library.discoveryRuns.length === 1 && actualMergedBatch.library.discoveryRuns[0].runId === actualWorkerBatch.discoveryRun.runId, "DailyAgentRun manifest persists with the candidate library");
+            const actualReimport = mergeDiscoveryProposalBatch(actualMergedBatch.library, actualNormalizedBatch);
+            assert(actualReimport.ok && actualReimport.library.discoveryRuns.length === 1 && actualReimport.stats.runImported === 0, "re-importing the same immutable run does not duplicate the manifest");
+
+            const failedWorkerBatch = {failed_worker_batch_json};
+            const failedNormalizedBatch = normalizeDiscoveryProposalBatch(failedWorkerBatch);
+            assert(discoveryProposalBatchErrors(failedNormalizedBatch).length === 0, "Failed DailyAgentRun batch remains a valid auditable artifact");
+            const failedMergedBatch = mergeDiscoveryProposalBatch(actualMergedBatch.library, failedNormalizedBatch);
+            assert(failedMergedBatch.ok && failedMergedBatch.library.instances.length === actualMergedBatch.library.instances.length && failedMergedBatch.library.discoveryRuns.length === 2, "Failed run persists its manifest without creating candidates");
+
+            const dailyCandidate = actualMergedBatch.library.instances.find(item => item.ontologyAssessment.decision === "Eligible");
+            assert(dailyCandidate && dailyCandidate.reviewable, "fixture contains one reviewable Eligible candidate");
+            const dailySource = dailyCandidate.supportingSources.find(source => source.excerpt === dailyCandidate.description) || dailyCandidate.supportingSources[0];
+            const dailyDecisionId = "urn:openxontology:review-decision:daily-agent-test";
+            const approvedAt = "2026-12-06T00:30:00Z";
+            const dailyMapping = normalizeApprovedMapping(Object.assign({{}}, dailySource, {{
+              id: "urn:openxontology:approved-instance:" + stableFingerprintToken(dailyCandidate.semanticFingerprint) + ":daily-agent-test",
+              candidateId: dailyCandidate.id, instanceKey: dailyCandidate.instanceKey, candidateKind: dailyCandidate.candidateKind,
+              semanticFingerprint: dailyCandidate.semanticFingerprint, fingerprintVersion: dailyCandidate.fingerprintVersion,
+              identityScope: dailyCandidate.identityScope, situationKind: dailyCandidate.situationKind, demandKind: dailyCandidate.demandKind,
+              responseKind: dailyCandidate.responseKind, componentFamily: dailyCandidate.componentFamily, mergeable: dailyCandidate.mergeable,
+              proposedTypeIri: dailyCandidate.proposedTypeIri, candidateLabel: dailyCandidate.label,
+              candidateDescription: dailyCandidate.description, candidateMappingReason: dailyCandidate.mappingReason,
+              supportingSources: dailyCandidate.supportingSources, discoveryRunIds: dailyCandidate.discoveryRunIds,
+              plannerKind: dailyCandidate.plannerKind, generationPolicy: dailyCandidate.generationPolicy, generationReason: dailyCandidate.generationReason,
+              label: dailyCandidate.label, excerpt: dailyCandidate.description, typeIri: dailyCandidate.proposedTypeIri,
+              mappingReason: dailyCandidate.mappingReason, matchedTerms: dailyCandidate.matchedTerms,
+              decision: "ApprovedOperationalSituation", ontologyLevel: "O3 approved", approvalDecisionId: dailyDecisionId,
+              approvedAt, discoveryRunId: dailySource.discoveryRunId, discoveryPlannerKind: dailySource.discoveryPlannerKind,
+              discoveryPolicy: dailySource.discoveryPolicy, discoveryScopeSignature: dailySource.discoveryScopeSignature,
+              discoveryReason: "ApprovedForTransfer runtime test"
+            }}));
+            const dailyDecision = normalizeReviewDecision({{
+              decisionId: dailyDecisionId, reviewSubjectId: dailyCandidate.id, semanticFingerprint: dailyCandidate.semanticFingerprint,
+              sourceKey: dailySource.sourceKey, decision: "ApprovedForTransfer", decidedAt: approvedAt,
+              typeIri: dailyCandidate.proposedTypeIri, reason: dailyCandidate.mappingReason, actor: "User", supersedesDecisionId: ""
+            }});
+            assert(isValidApprovedMapping(dailyMapping), "Daily Agent approved mapping validates: " + JSON.stringify(dailyMapping));
+            assert(isValidReviewDecision(dailyDecision), "Daily Agent ApprovedForTransfer decision validates: " + JSON.stringify(dailyDecision));
+            assert(validateDecisionChain([dailyDecision], [dailyMapping]) && deriveActiveApprovedMappings([dailyMapping], [dailyDecision]).length === 1, "ApprovedForTransfer activates exactly one approved mapping");
+
+            operationalWorkspace.situationPatterns = [{{id: "RIS-UNVERIFIED", revision: "1"}}];
+            const unverifiedCandidate = Object.assign({{}}, dailyCandidate, {{operationalTransfer: Object.assign({{}}, dailyCandidate.operationalTransfer, {{matchedSituationRefs: [{{id: "RIS-UNVERIFIED", revision: "1"}}]}})}});
+            const transferReceipt = buildOperationalCandidateTransfer(unverifiedCandidate, dailyMapping, dailyDecision);
+            assert(transferReceipt.decision === "ApprovedForTransfer" && transferReceipt.status === "NoEligibleRelationSubgraph" && transferReceipt.matchedSituationRefs.length === 0, "v1 metadata cannot pre-authorize an inferred-situation link");
+
+            storage[APPROVED_STORAGE_KEY] = "previous-approval";
+            storage[OPERATIONAL_STORAGE_KEY] = "previous-operational";
+            normalizeOperationalWorkspace = function(value) {{ return value; }};
+            validateOperationalWorkspace = function() {{ return []; }};
+            const transferWorkspace = {{marker: "next-workspace", operationalCandidateTransfers: [transferReceipt]}};
+            failOperationalWrite = true;
+            const failedAtomicCommit = saveApprovalAndOperationalTransfer([dailyMapping], [dailyDecision], transferWorkspace);
+            assert(!failedAtomicCommit.ok && storage[APPROVED_STORAGE_KEY] === "previous-approval" && storage[OPERATIONAL_STORAGE_KEY] === "previous-operational", "operational write failure rolls both stores back");
+            failOperationalWrite = false;
+            const successfulAtomicCommit = saveApprovalAndOperationalTransfer([dailyMapping], [dailyDecision], transferWorkspace);
+            const savedApproval = JSON.parse(storage[APPROVED_STORAGE_KEY]);
+            const savedWorkspace = JSON.parse(storage[OPERATIONAL_STORAGE_KEY]);
+            assert(successfulAtomicCommit.ok && savedApproval.decisions[0].decision === "ApprovedForTransfer" && savedWorkspace.operationalCandidateTransfers[0].status === "NoEligibleRelationSubgraph", "successful atomic commit preserves the decision and transfer together");
+            const actualStaleRaw = Object.assign({{}}, actualWorkerBatch, {{ontologySnapshot: Object.assign({{}}, actualWorkerBatch.ontologySnapshot, {{applicationOntologySha256: "0".repeat(64)}})}});
+            assert(!mergeDiscoveryProposalBatch(actualMergedBatch.library, normalizeDiscoveryProposalBatch(actualStaleRaw)).ok && actualMergedBatch.library.instances.length === actualWorkerBatch.proposals.length, "actual stale worker batch is rejected atomically");
+
             JSON.stringify({{
               activeBeforeRevoke: deriveActiveApprovedMappings([mapping], [approval]).length,
               activeAfterRevoke: deriveActiveApprovedMappings([mapping], [approval, revocation]).length,
               activeAfterReapproval: deriveActiveApprovedMappings(reapprovalMappings, reapprovalHistory).length,
               discardValid: validateDecisionChain([discard], []),
-              mergedActive: deriveActiveApprovedMappings([mapping, recallMapping], [approval, recallApproval]).length
+              mergedActive: deriveActiveApprovedMappings([mapping, recallMapping], [approval, recallApproval]).length,
+              importedAgentCandidates: mergedBatch.library.instances.length,
+              duplicateAgentCandidates: duplicateBatch.stats.duplicateCandidates,
+              actualWorkerCandidates: actualMergedBatch.library.instances.length,
+              actualRunCount: actualMergedBatch.library.discoveryRuns.length,
+              failedRunCount: failedMergedBatch.library.discoveryRuns.length,
+              dailyDecision: dailyDecision.decision,
+              transferStatus: transferReceipt.status,
+              exactEvidenceCount: exactMergedBatch.library.instances[0].supportingSources.length
             }});
             """
         )
@@ -521,6 +747,85 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
         self.assertEqual(result["activeAfterReapproval"], 1)
         self.assertTrue(result["discardValid"])
         self.assertEqual(result["mergedActive"], 2)
+        self.assertEqual(result["importedAgentCandidates"], 1)
+        self.assertEqual(result["duplicateAgentCandidates"], 1)
+        self.assertEqual(result["actualWorkerCandidates"], len(actual_worker_batch["proposals"]))
+        self.assertEqual(result["actualRunCount"], 1)
+        self.assertEqual(result["failedRunCount"], 2)
+        self.assertEqual(result["dailyDecision"], "ApprovedForTransfer")
+        self.assertEqual(result["transferStatus"], "NoEligibleRelationSubgraph")
+        self.assertEqual(result["exactEvidenceCount"], 2)
+
+    def test_daily_agent_full_run_manifest_normalization_and_failure_validation_execute_in_javascript(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_path = Path(temp_dir)
+            completed = subprocess.run(
+                [
+                    str(ROOT / ".venv" / "bin" / "python"),
+                    str(ROOT / "tools" / "discovery_agent.py"),
+                    "run",
+                    "--input-json", str(ROOT / "tests" / "fixtures" / "gdelt_discovery_sample.json"),
+                    "--state", str(temp_path / "state.json"),
+                    "--output-dir", str(temp_path / "out"),
+                    "--now", "2026-12-05T23:00:00Z",
+                    "--force",
+                ],
+                cwd=ROOT,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr or completed.stdout)
+            batch_path = next((temp_path / "out").glob("discovery-*.json"))
+            complete_run = json.loads(batch_path.read_text(encoding="utf-8"))["discoveryRun"]
+
+        failed_run = copy.deepcopy(complete_run)
+        failed_run["runId"] = failed_run["runId"] + "-failed"
+        failed_run["status"] = "Failed"
+        failed_run["trigger"] = "ManualForce"
+        failed_run["successfulSourceIds"] = []
+        failed_run["failedSources"] = [{
+            "registrySourceId": "gdelt-doc-news",
+            "label": failed_run["plannedSources"][0]["label"],
+            "sourceType": "news",
+            "searchUri": failed_run["plannedSources"][0]["searchUri"],
+            "reason": "GDELT request failed: HTTP 429 Too Many Requests",
+        }]
+        failed_run["counts"] = {key: 0 for key in failed_run["counts"]}
+        failed_run["metrics"] = dict(failed_run["counts"])
+        failed_run["diagnostics"] = ["자료원 수집 실패: HTTP 429 Too Many Requests"]
+
+        run_functions = section(
+            self.source,
+            "    function normalizeDiscoveryRunSource(raw, includeSearchUri = false)",
+            "    function normalizeLibrarySource(raw)",
+        )
+        script = textwrap.dedent(
+            f"""
+            const DAILY_AGENT_POLICY = Object.freeze({{kind: "IndependentDailyDiscoveryAgent", version: "OntologyInstanceDiscovery-v4", schedule: "08:00", timezone: "Asia/Seoul"}});
+            const DISCOVERY_POLICY = Object.freeze({{focus: "longitudinal-drive-brake"}});
+            const DISCOVERY_RUN_STATUSES = new Set(["Complete", "NoChange", "Partial", "Failed"]);
+            const PUBLIC_SOURCE_REGISTRY_VERSION = "PublicSourceRegistry-v2";
+            function textValue(value) {{ return typeof value === "string" ? value : ""; }}
+            function textArray(value) {{ return Array.isArray(value) ? value.map(textValue).filter(Boolean) : []; }}
+            {run_functions}
+            function assert(condition, message) {{ if (!condition) throw new Error(message); }}
+            const complete = normalizeDiscoveryRun({json.dumps(complete_run, ensure_ascii=False)});
+            const failed = normalizeDiscoveryRun({json.dumps(failed_run, ensure_ascii=False)});
+            assert(isValidDailyAgentDiscoveryRun(complete) && isValidDiscoveryRun(complete), "complete v4 run validates through both entry points");
+            assert(isValidDailyAgentDiscoveryRun(failed) && isValidDiscoveryRun(failed), "failed v4 run remains a valid manifest");
+            assert(complete.sourceRegistry.length === 5 && complete.plannedSources.length === 1 && complete.excludedSources.length === 4, "full registry plan survives normalization");
+            assert(failed.failedSources.length === 1 && failed.successfulSourceIds.length === 0 && failed.counts.rawRecords === 0, "failure reason and zero counts survive normalization");
+            const tampered = Object.assign({{}}, complete, {{scopeSignature: "not-a-sha"}});
+            assert(!isValidDailyAgentDiscoveryRun(tampered), "tampered scope signature is rejected");
+            JSON.stringify({{completeStatus: complete.status, failedStatus: failed.status, registryCount: complete.sourceRegistry.length, failureReason: failed.failedSources[0].reason}});
+            """
+        )
+        result = run_javascript(script)
+        self.assertEqual(result["completeStatus"], "Complete")
+        self.assertEqual(result["failedStatus"], "Failed")
+        self.assertEqual(result["registryCount"], 5)
+        self.assertIn("HTTP 429", result["failureReason"])
 
     def test_vehicle_agnostic_news_plan_source_and_instance_deduplication_execute_in_javascript(self):
         registry_constants = section(

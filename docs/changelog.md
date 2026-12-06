@@ -1,5 +1,46 @@
 # 명세 변경 이력
 
+## 1.0.0 — 2026-12-06
+
+- `REQ-SRC-006`과 `REQ-EVD-009`를 추가해 정적 워크벤치와 분리된 독립 worker가
+  매일 08:00(Asia/Seoul, GitHub cron 23:00 UTC)에 외부자료를 탐색하도록 전환.
+  cron 지연 가능성을 명시하고 `scopeSignature + localDate + policyVersion`으로
+  현지 날짜별 한 번 실행하며 수동 실행에도 같은 idempotency를 적용
+- worker는 immutable `ontology-discovery-proposal-batch` JSON artifact만 생성하고
+  사용자가 이를 정적 UI로 가져오도록 `REQ-EVD-012`과 `REQ-APP-005`를 추가. UI는
+  외부 endpoint를 직접 호출하지 않으며 기존 `REQ-SRC-005`와 `REQ-APP-004`는
+  `Superseded`로 이력 보존
+- 현재 live adapter를 GDELT DOC 2.0 ArtList의 title·URL·domain·language·
+  sourcecountry·seendate 메타데이터로 제한. 기사 본문·본문 요약·이미지는
+  수집하지 않음. NHTSA, EU Safety Gate, TAAS·한국 공공데이터와 CARE는 권리·
+  인증·parser gate 전까지 Planned/Blocked와 제외 사유로 관리
+- `REQ-EVD-010`으로 canonical URL/source key 중복, exact semantic fingerprint와
+  `Similar` 후보를 구분. exact는 새 후보를 만들지 않고 근거를 집약하며 Similar는
+  class·frame·factor 차이와 관련 인스턴스를 보존하고 자동 병합하지 않음
+- `REQ-EVD-011`로 class 존재·상속, OWL restriction·disjointness·domain/range·
+  cardinality와 Application relation role를 검사하고 결과를
+  `Eligible/NeedsMapping/Inconsistent/InsufficientEvidence`로 제한. `Unknown`은
+  통과로 승격하지 않음
+- `REQ-REV-005`와 `REQ-OPS-012`로 `Eligible` 후보의 사람
+  `ApprovedForTransfer`만 `OperationalCandidateTransfer`로 원자적 전달. 현재
+  relation profile을 만족하는 기존 상황에만 연결하고 불완전하면
+  `NoEligibleRelationSubgraph`를 기록하며 임의 조합·자동 위험평가·모델 수정 금지
+- `REQ-SEC-001`로 allowlist HTTPS egress, redirect·응답 크기·시간·빈도·허용 필드,
+  CI secret과 외부 콘텐츠 비실행 경계를 정의. worker가 main branch·온톨로지·
+  승인 graph·플랜트 모델을 자동 수정하지 않도록 제한
+- `REQ-VAL-004`로 schedule idempotency, 권리 gate, 부분 실패, 중복·유사,
+  ontology restriction, stale 승인, transfer 원자성,
+  `NoEligibleRelationSubgraph`와 외부 콘텐츠 비실행 end-to-end 골든 테스트를 추가
+- GDELT 429·timeout은 제한된 backoff 뒤에도 실패하면 빈 결과로 숨기지 않고
+  `Failed` DiscoveryRun artifact와 실패 사유를 남기며 수동 재시도를 지원. 제안만
+  했던 fingerprint는 승인된 기존 인스턴스로 간주하지 않고, 워크벤치 검토
+  라이브러리를 명시한 경우에만 exact 기존 인스턴스 기준으로 사용
+- `owl:AllDisjointClasses`는 제안 class 상속 closure가 서로 다른 두 member를 동시에
+  포함할 때만 충돌로 판정하도록 수정하고 회귀 테스트를 추가
+- 요구사항 카탈로그, 논리 아키텍처, 자료원 정책, 온톨로지 수준·인스턴스 확장
+  전략, 워크벤치 명세와 ADR을 일일 agent→artifact import→정합성→사람 승인
+  transfer 흐름으로 동기화
+
 ## 0.9.0 — 2026-12-06
 
 - `REQ-OPS-011`을 추가해 내장 `OPERATIONAL.md` baseline뿐 아니라 별도

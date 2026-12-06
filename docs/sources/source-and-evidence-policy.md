@@ -2,71 +2,67 @@
 
 ## 현재 실행 모드
 
-인터넷·공개자료 자동 탐색은 현재 `Paused`입니다. 앱은 GDELT 등 외부 endpoint에
-새 요청을 보내거나 화면 진입만으로 탐색을 시작하지 않습니다. 기존
-DiscoveryRun·SourceRecord·후보·승인 revision과 Source Registry 설정은 삭제하거나
-무효화하지 않고 감사·가져오기·내보내기·향후 재검토를 위해 보존합니다.
+인터넷·공개자료 자동 탐색은 `REQ-SRC-006`에 따라 정적 UI와 분리한 독립 worker가
+담당합니다. 기본 실행은 매일 08:00(Asia/Seoul), GitHub Actions cron으로는 전날
+23:00 UTC입니다. 실제 시작은 플랫폼 사정으로 늦어질 수 있으므로 정시 SLA가
+아닌 현지 날짜별 “매일 아침 한 번”으로 정의합니다. 정적 UI는 외부 endpoint를
+직접 호출하지 않고 worker가 만든 immutable `ontology-discovery-proposal-batch`
+JSON artifact를 사용자가 내려받아 가져옵니다.
 
-현재 인스턴스 확장의 1차 입력은 revision과 checksum을 고정한
-`OPERATIONAL.md` `CatalogDesignSource`입니다. 인터넷 탐색을 재활성화하려면
-사용자의 명시적 승인, Source Registry 권리·기술 gate, adapter와 정책 version의
-재검토가 필요합니다. 아래 공개자료 adapter 설명은 삭제된 기능이 아니라
-재활성화 가능한 보존 capability와 기존 데이터의 의미를 정의합니다.
+revision과 checksum을 고정한 `OPERATIONAL.md` 및 추가 `CatalogDesignSource`는
+분류체계 설계 입력이고, 일일 탐색 artifact는 외부 occurrence·상황 후보 입력입니다.
+두 계보를 섞지 않습니다. 기존 DiscoveryRun·SourceRecord·후보·승인 revision도
+삭제하지 않고 새 batch와 중복·유사성을 비교하는 감사 기준으로 보존합니다.
 
 ## MVP 자료원
 
 | 자료원 | 역할 | 온톨로지 배치 | 제한 |
 |---|---|---|---|
-| GDELT DOC 2.0 기사 메타데이터 | 희귀·신규 상황 발굴 | `NewsArticleMetadata → SituationCandidate` | E0 메타데이터만 저장, 원문·본문 요약·이미지 제외, GDELT 출처 표시 |
+| GDELT DOC 2.0 기사 메타데이터 | 희귀·신규 상황 발굴 | `NewsArticleMetadata → OntologyCandidateProposal` | **Live**; E0 6개 메타데이터만 저장, 원문·본문 요약·이미지 제외, GDELT 출처 표시 |
 | 계약 기사·요약 | 상황 후보 보강 | `LicensedNewsArticle → Claim` | 계약 범위만 저장·처리·표시·내보내기, 현재 Blocked |
-| TAAS | 한국 사고 분포·도로·기상 맥락 | `StatisticalObservation` | 집계로 개별 사건·인과 생성 금지 |
+| TAAS | 한국 사고 분포·도로·기상 맥락 | `StatisticalObservation` | **Planned**; 인증·권리·parser gate 전 실행 금지, 집계로 개별 사건·인과 생성 금지 |
 | 자동차리콜센터 | 국내 결함·부품·시정조치 | `RecallNotice` | 특정 사고의 원인을 자동 입증하지 않음 |
-| NHTSA Complaint | 반복 주장 발굴 | `ReportedClaim` | 공식 사이트 수록과 사실 확정을 구분 |
+| NHTSA Complaint | 반복 주장 발굴 | `ReportedClaim` | **Planned**; 차량 독립 adapter gate 전 실행 금지, 공식 사이트 수록과 사실 확정을 구분 |
 | NHTSA FARS | 치명 사고 사건 레코드 | `OfficialCrashRecord` | 비치명·물적 사고로 일반화 금지 |
 | NHTSA CRSS | 미국 경찰보고 사고 표본 맥락 | `WeightedStatisticalObservation` | 가중치·설계정보 없이 원건수 비교 금지 |
 | NHTSA Investigation/Recall | 조사·결함·시정 근거 | `Investigation`, `RecallNotice` | 조사 개시와 결함 확정을 구분 |
-| EU CARE | 유럽 사망·부상 사고 통계 | `StatisticalObservation` | 물적 피해만 있는 사고는 범위 밖 |
-| EU Safety Gate | 차량 결함·안전경보·조치 | `OfficialRecallAlert` | 사고 빈도 자료로 사용 금지 |
+| EU CARE | 유럽 사망·부상 사고 통계 | `StatisticalObservation` | **Planned**; 집계 dashboard/API gate 필요, 물적 피해만 있는 사고는 범위 밖 |
+| EU Safety Gate | 차량 결함·안전경보·조치 | `OfficialRecallAlert` | **Planned**; weekly XML parser·식별자 gate 필요, 사고 빈도 자료로 사용 금지 |
 
 BIGKinds는 별도 계약이나 서면 동의 전 자동 수집·AI 처리 연결 대상에서
 제외합니다. 해외 뉴스 검색 메타데이터도 원 언론사 본문 이용권을 대신하지
 않습니다.
 
-## 보존된 공개자료 탐색 capability (`Paused`)
+## 독립 일일 탐색 capability
 
-`REQ-SRC-003`~`REQ-SRC-004`, `REQ-EVD-004`~`REQ-EVD-008`의 보존된 구현은
-재활성화될 경우 Source Registry에서 `enabled`이고 AI 처리·표시·내보내기·보존
-권리와 기술 gate를 통과한 모든 자료원을 실행합니다. `Paused` 중에는 eligibility를
-표시할 수 있지만 adapter를 실행하지 않습니다. “모든 공개자료”는 웹 전체를 무제한 수집한다는 뜻이
-아니라 **registry gate를 통과한 모든 자료원**을 뜻합니다. 매 실행은 상태·시각,
-범위 snapshot·서명, 정책·registry version, 계획·성공·실패 자료원, 비활성·권리
-미확인·adapter 미구현 등으로 제외된 자료원과 사유, raw·정규화·정규화 제외·
-응답 중복·정책 관련·정책 제외·신규·라이브러리 중복·승인제외 건수를
-`DiscoveryRun` manifest에 함께 보존합니다.
+“모든 공개자료”는 웹 전체를 무제한 수집한다는 뜻이 아니라 **Source Registry에서
+`enabled`이고 AI 처리·표시·메타데이터 내보내기·보존 권리와 기술 gate를 통과한
+모든 자료원**을 뜻합니다. 현재 live registry entry는 인증 키 없이 메타데이터를
+조회하는 GDELT DOC 2.0 하나입니다. 매 실행은 상태·시각, 범위 snapshot·서명,
+agent·정책·registry·ontology version, 계획·성공·실패 자료원, 제외 자료원과 사유,
+raw·정규화·정규화 제외·응답 중복·정책 관련·정책 제외·신규·exact·similar 건수를
+`DiscoveryRun` manifest에 보존합니다.
 
-재활성화 가능한 registry entry 중 adapter가 구현된 것은 인증 키 없이 조회할 수
-있는 GDELT DOC 2.0 기사 메타데이터 한 자료원뿐입니다. NHTSA `byVehicle`은 차종 필터를 요구하므로
-Planned입니다. GDELT Context·계약 뉴스·일반 웹 검색 backend는 설계상
-Planned이지만 권리·backend가 미확정되어 실행이 Blocked됩니다. 한국·유럽 공식
-자료원도 권리·식별자·backend가 확정되기 전에는 실행 목록에 포함하지 않습니다.
-
-| 재활성화 가능 registry entry | 공식 API | 안정적인 자료 키 | E-Level | 자동 생성 후보 |
+| live registry entry | 공식 API | 안정적인 자료 키 | E-Level | 자동 생성 후보 |
 |---|---|---|---|---|
-| GDELT DOC 2.0 ArtList | `api/v2/doc/doc` | `gdelt:article:{canonical URL hash}` | E0 | `SituationCandidate` |
+| GDELT DOC 2.0 ArtList | `api/v2/doc/doc` | `gdelt:article:{canonical URL hash}` | E0 | `OntologyCandidateProposal` |
 
 | 비-live registry entry | 상태 | 실행 제외 이유 |
 |---|---|---|
-| NHTSA Complaint/Recall `byVehicle` | Planned | 연식·제조사·모델이 필요한 차종 API이므로 차량 독립 탐색에서 제외 |
+| NHTSA Complaint/Recall 및 datasets | Planned | 차량 독립 식별·field mapping·rate/usage gate 미완료 |
+| EU Safety Gate weekly alerts | Planned | product alert와 실제 occurrence의 분리, 안정 식별자·XML parser gate 미완료 |
+| TAAS·한국 공공데이터 | Planned | 인증 key, 이용조건, 집계 단위·field version gate 미완료 |
+| EU CARE | Planned | 집계·dashboard 자료의 안정적 export와 통계 역할 mapping gate 미완료 |
 | GDELT Context 2.0 | Planned / execution Blocked | snippet 권리와 backend 계약 미확정 |
 | 계약 뉴스 | Blocked | 공급자·기사 본문 권리·backend 미확정 |
 | 일반 공개 웹 검색 | Blocked | 검색 계약·robots·rate limit·표시 권리 backend gate 미확정 |
 
-재활성화 시 검색 조건은 플랜트 모델과 독립된 `EvidenceDiscoveryScope`에 저장합니다. scope는
+검색 조건은 플랜트 모델과 독립된 `EvidenceDiscoveryScope`에 저장합니다. scope는
 관할 `ALL/KR/US/EU`, 언어 `ALL/KO/EN`, `lookbackDays` 1~90, 구동·제동
-온톨로지 초점과 `PublicSourceRegistry-v2`만 가지며 차량 연식·제조사·모델을
-포함하지 않습니다. 탐색이 활성화된 추천 화면의 첫 진입 때만 로컬 결정정책
-에이전트가 온톨로지 용어로 query를 만들고 eligible registry entries를 순차 조회하며,
-같은 `EvidenceDiscoveryScope`는 명시적 재탐색 전까지 반복 조회하지 않습니다.
+온톨로지 초점과 registry version만 가지며 차량 연식·제조사·모델을 포함하지
+않습니다. worker는 `scopeSignature + Asia/Seoul localDate + policyVersion`을
+idempotency key로 사용해 같은 날 같은 정책의 중복 실행을 차단하고 수동 실행에도
+동일 규칙을 적용합니다.
 관할은 GDELT `sourcecountry`에 적용하는 매체·출처 국가 필터로, 발행처 범위의
 근사치일 뿐 사건 발생지역이나 사건 관할이 아닙니다. 제목만으로 사건 관할
 assertion을 생성하지 않습니다. `KR`은 `southkorea`, `US`는 `unitedstates`,
@@ -74,8 +70,8 @@ assertion을 생성하지 않습니다. `KR`은 `southkorea`, `US`는 `unitedsta
 UK는 제외하며, `ALL`은 국가 필터를 추가하지 않습니다. GDELT country token이
 바뀔 수 있다는 점은 known limitation으로 두고 token 목록은 registry query
 version과 함께 검토·갱신합니다.
-scope가 바뀌면 진행 중 요청과 반복 실행 서명만 무효화하며, 이전 scope에서 만든
-SourceRecord와 후보 인스턴스 라이브러리는 보존하고 중복 없는 결과를 누적합니다.
+scope가 바뀌어도 이전 scope에서 만든 SourceRecord와 후보 라이브러리는 보존하고
+중복 없는 결과를 누적합니다.
 기사 제목에 차종명이 있더라도 SourceRecord의 title 문자열로만 남고 차량 독립
 상황 패턴 후보의 고유 속성으로 복사하거나 플랜트 모델 대상으로 해석하지
 않습니다. 조회한 원시 응답 중 제목에 구동·제동 정책 용어가 일치한 레코드만 SourceRecord와
@@ -83,23 +79,31 @@ SourceRecord와 후보 인스턴스 라이브러리는 보존하고 중복 없�
 `normalizationExcludedRecords`, `responseDuplicateRecords`,
 `policyExcludedRecords`로 제외 원인을 구분해 감사합니다.
 
-보존된 adapter 코드는 `api.gdeltproject.org/api/v2/doc/doc`의 HTTPS endpoint만 허용하며
+live adapter는 `api.gdeltproject.org/api/v2/doc/doc`의 HTTPS endpoint만 허용하며
 `mode=ArtList`, `format=json`, `sort=datedesc`, `maxrecords<=250`을 사용합니다.
-`DeterministicOntologyAwarePlanner`와 `OntologyInstanceDiscovery-v3`는 생성형 AI나
-웹 전체 검색이 아니라 registry gate, 독립 검색 범위와 구동·제동 용어를 적용하는
-로컬 결정정책입니다. 사용자는 검색어·자료원·결과 수를 직접 고르지 않습니다.
+탐색 policy는 registry gate, 독립 검색 범위와 구동·제동 온톨로지 용어를 적용하며
+사용자는 검색어·자료원·결과 수를 직접 고르지 않습니다.
 
 한 실행은 scope에 맞춘 GDELT DOC 요청을 수행하며 최근 90일과 최대 250건을
-넘지 않습니다. 직접 `file://`로 연 HTML에서의 호출은 브라우저 CORS 정책과
-현재 GDELT 응답 설정에 의존합니다. GDELT의 rate limit, API 가용성·응답 필드·
-CORS·운영 정책 변경은 known limitation입니다. HTTP 429는 자동 재시도하지 않고
-호출 제한 오류와 최소 6초 후 재탐색 안내를 표시합니다. 현재 local registry
-entry는 `rightsStatus=Allowed`이고
+넘지 않습니다. GDELT의 rate limit, API 가용성·응답 필드·운영 정책 변경은 known
+limitation입니다. HTTP 429와 timeout은 제한된 backoff 뒤 manifest의 실패 사유로
+남깁니다. registry entry는 `rightsStatus=Allowed`이고
 `usageRights.aiProcessing`, `displayMetadata`, `exportMetadata`, `retention` 네 값이
 모두 true일 때만 실행합니다. 실제 배포 전에는 이 gate와 함께 policy
 version·reviewDate·소유자·만료일을 운영 Source Registry 레코드로 고정해야
-합니다. 생성형 planner를 추가할 때도 API 키를 HTML에 저장하지 않고 보안 backend에서 권리
-gate를 통과한 질의 계획만 반환해야 합니다.
+합니다. API key가 필요한 자료원을 추가해도 key는 CI secret으로만 주입하고 HTML,
+로그, artifact, 저장소에는 기록하지 않습니다.
+
+worker egress는 registry allowlist의 HTTPS endpoint로 제한합니다. redirect host,
+응답 크기·시간·호출 빈도와 허용 필드를 검증하고, 외부 HTML·스크립트·명령·문장
+속 지시는 데이터로만 취급하여 실행하지 않습니다. worker는 main branch,
+온톨로지·승인 graph·플랜트 모델 파일을 수정하지 않고 proposal artifact만 생성합니다.
+에이전트 자체가 전날 제안했다는 사실만으로 semantic fingerprint를 승인된 기존
+인스턴스로 취급하지 않습니다. 정확 중복 판정은 워크벤치에서 내보낸 검토 라이브러리를
+`--known-library`로 명시한 경우에만 그 승인·보존 인스턴스를 기준으로 수행합니다.
+그 피드백이 없더라도 결정적 candidate ID와 UI 병합이 같은 후보 노드에 새
+SourceRecord를 연결하므로, 내려받지 않은 전날 artifact 때문에 이후 근거가 영구
+억제되지 않습니다.
 
 공식 근거: [GDELT Project](https://www.gdeltproject.org/),
 [GDELT DOC 2.0 API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/),
@@ -109,6 +113,15 @@ gate를 통과한 질의 계획만 반환해야 합니다.
 Planned NHTSA 어댑터의 공식 참조는
 [NHTSA Datasets and APIs](https://www.nhtsa.gov/nhtsa-datasets-and-apis)와
 [NHTSA API](https://api.nhtsa.gov/)입니다.
+
+Planned 한국·유럽 어댑터의 공식 참조는
+[TAAS 연계 도로교통공단 교통사고 API](https://www.data.go.kr/data/15124959/openapi.do),
+[공공데이터포털 교통사고 정보 API](https://www.data.go.kr/data/15058087/openapi.do),
+[EU Safety Gate](https://ec.europa.eu/safety-gate/),
+[Safety Gate Alerts](https://ec.europa.eu/safety-gate-alerts/screen/home),
+[Safety Gate weekly XML](https://ec.europa.eu/safety-gate-alerts/api/download/weeklyReport/list/xml/en),
+[EU CARE database](https://road-safety.transport.ec.europa.eu/european-road-safety-observatory/methodology-and-research/care-database_en)입니다.
+공식 링크가 있다는 사실만으로 live gate를 통과한 것으로 보지 않습니다.
 
 `SourceRecord`에는 provider(GDELT), canonical article URL, query URI, 검색시각,
 title, domain, language, sourcecountry, seendate,
@@ -125,15 +138,38 @@ title, domain, language, sourcecountry, seendate,
 
 GDELT 레코드는 기사 제목·URL과 발행 메타데이터를 발견한 E0/O1 discovery
 `NewsArticleMetadata`입니다. 자동화는 제목에 구동·제동 정책 용어가 일치한
-레코드를 근거로 O2 candidate `SituationCandidate`를 만들고 OpenXOntology
+레코드를 근거로 O2 `OntologyCandidateProposal(candidateKind=SituationCandidate)`을 만들고 OpenXOntology
 클래스에는 승인 전 `proposedType`으로 연결합니다. 제목만으로 기사 내용·사건
 발생·원인·결함을 입증하거나 모델 파라미터를 결정하지 않습니다.
 
-이 후보들은 Candidate graph의 Application Ontology 인스턴스입니다. 사용자 승인
-전에는 승인 revision이나 승인 대상 domain graph를 만들지 않습니다. 승인 뒤에도
-OpenXOntology `rdf:type`은 승인 기록이 아니라 별도로 생성된 실제 활동·참여자·
-조건 인스턴스에만 부여합니다. 승인 결정은 자료 내용의 사실성·인과·결함을 자동
-확정하는 결정과도 구분합니다.
+이 후보들은 Candidate graph의 `OntologyCandidateProposal`입니다. worker는 기존
+SourceRecord·후보·승인 인스턴스와 비교해 `New`, `Exact`, `Similar`를 구분합니다.
+canonical URL/source key 중복은 새 SourceRecord를 만들지 않고 exact semantic
+fingerprint는 새 후보를 만들지 않고 기존 후보에 근거만 연결합니다. `Similar`는
+동일하지 않은 class·frame·factor 차이와 관련 인스턴스를 보존하며 자동 병합하지
+않습니다.
+
+제안 전에는 현재 Base/Application Ontology checksum에서 class 존재·상속 경로,
+OWL restriction·disjointness·domain/range·cardinality, Application relation role와
+closed-world profile compatibility를 검사합니다. 결과는 `Eligible`, `NeedsMapping`,
+`Inconsistent`, `InsufficientEvidence` 중 하나이며 `Unknown`을 통과로 바꾸지
+않습니다. 제어 요구와 관찰된 반응을 같은 사실로 단정하지 않고 불가 제한과 결손
+정보를 제안에 함께 표시합니다.
+
+proposal batch는 DiscoveryRun, 허용 필드의 SourceRecord, 신규성·유사성,
+제안 class·relation, restriction check, ontology·rule·agent checksum과 transfer
+진단을 포함합니다. 사용자가 artifact JSON을 정적 워크벤치로 가져오면 batch 전체의
+schema·계보·checksum·stale snapshot을 검증한 뒤 원자적으로 병합합니다. 하나라도
+유효하지 않으면 기존 라이브러리를 바꾸지 않습니다.
+
+사용자 승인 전에는 승인 revision이나 승인 대상 domain graph를 만들지 않습니다.
+`Eligible`이며 fingerprint와 ontology snapshot이 그대로인 후보에만
+`ApprovedForTransfer`를 허용하고 승인 mapping과 `OperationalCandidateTransfer`를
+함께 저장합니다. 기존 relation profile을 만족하는 subgraph가 있을 때만 기존 관계
+추론 상황에 연결하며, 관계 assertion이나 제약이 불충분하면
+`NoEligibleRelationSubgraph`를 기록합니다. 자동 factor·relation·상황 조합,
+위험평가와 플랜트 모델 변경은 금지합니다. 승인 뒤에도 OpenXOntology `rdf:type`은
+승인 기록이 아니라 별도로 생성된 실제 활동·참여자·조건 인스턴스에만 부여합니다.
 
 기사 제목에 제동·가속 용어가 있어도 실제 운동학적 반응을 확정하지 않습니다.
 구체적 활동이 명시되지 않으면 `VehicleActivity`를 보수적으로 추천하고, 사용자가
@@ -141,7 +177,7 @@ OpenXOntology `rdf:type`은 승인 기록이 아니라 별도로 생성된 실�
 책임·근본원인은 추천하지 않습니다.
 
 한국 TAAS·자동차리콜센터와 EU CARE·Safety Gate는 승인된 MVP 자료원으로
-유지하지만 재활성화 가능한 자동 탐색 adapter 목록에는 아직 포함하지 않습니다. 각 공식 서비스의
+유지하지만 현재 live 자동 탐색 adapter 목록에는 아직 포함하지 않습니다. 각 공식 서비스의
 API 키·이용 신청, 안정적인 레코드 식별자, 필드 version과 표시·보존 조건을
 Source Registry에서 확정한 뒤 동일한 어댑터 계약으로 추가합니다.
 
@@ -158,26 +194,28 @@ Source Registry에서 확정한 뒤 동일한 어댑터 계약으로 추가합�
 - 이 구조화 frame이 모두 같은 상황 패턴이면 새 패턴 노드 대신 새
   SourceRecord에서 기존 후보로 `supportsCandidate` 근거를 추가하되, 서로 다른
   canonical article URL과 SourceRecord는 각각 보존한다.
+- 완전히 같지는 않지만 class·frame·factor가 유사한 후보는 `Similar`로 별도
+  보존하고 차이와 관련 기존 인스턴스를 표시하며 자동 병합하지 않는다.
 - 이 fingerprint는 차량 독립 `OperationalSituationPattern`을 식별하며 서로 다른
   개별 사고 occurrence가 같다고 판정하거나 병합하는 키가 아니다.
 - 제목만으로 안전하게 구조화하지 못한 frame은 source key를 fingerprint에
   포함한 source-bound 후보로 유지한다.
 - 제목·문장 유사도만으로 서로 다른 출처 레코드나 개별 사건을 병합하지 않는다.
-- 사용자가 승인 버튼을 누르는 시점에 candidate key, semantic fingerprint와 활성
-  승인 인스턴스 중복을 다시 검사한다.
-- 승인 시 고유한 `approvalDecisionId`로 불변 승인 record revision과
-  `Approved` `ReviewDecision`을 연결하고 승인시각, 선택 클래스와 승인 이유를
-  보존한다. 선택 클래스의 `rdf:type`은 승인 기록이 기술하는 별도 domain
-  instance에만 만든다.
+- 사용자가 승인 버튼을 누르는 시점에 candidate key, semantic fingerprint,
+  ontology snapshot과 활성 transfer 중복을 다시 검사한다.
+- 승인 시 고유한 `approvalDecisionId`로 `ApprovedForTransfer` `ReviewDecision`과
+  불변 `OperationalCandidateTransfer`를 연결하고 승인시각, 선택 클래스와 승인
+  이유를 보존한다. 두 record는 함께 검증·저장하며 한쪽이 실패하면 둘 다
+  무변경으로 되돌린다.
 - 취소는 기존 기록을 삭제하지 않고 이전 결정을 참조하는 `Revoked` 결정을
-  추가한다. 재승인은 새 `Approved` 결정과 매핑 revision을 만든다.
-- 최신 결정이 `Approved`인 인스턴스만 활성 상태로 계산한다. 최신 결정이
+  추가한다. 재승인은 새 `ApprovedForTransfer` 결정과 매핑 revision을 만든다.
+- 최신 결정이 `ApprovedForTransfer`인 인스턴스만 활성 상태로 계산한다. 최신 결정이
   `Revoked`이면 후보 근거는 보존하되 승인 graph에서 제외한다.
-- `DiscoveryRun`, SourceRecord, 후보, 결정 이력과 승인 인스턴스 revision을 JSON으로
+- `DiscoveryRun`, SourceRecord, 후보, consistency check, 결정 이력과 transfer revision을 JSON으로
   내보낸다. 가져오기는 실행–SourceRecord–후보 계보, 실행 ID 충돌, 결정 ID 충돌,
-  승인·취소 교대 사슬, 후보·승인 연결과 fingerprint 중복을 검증한 뒤 전체를
-  일괄 병합한다. 로컬 저장 key 간 실패에는 기존값 복원을 시도하지만 브라우저
-  저장소의 원자적 트랜잭션으로 간주하지 않는다.
+  승인·취소 교대 사슬, 후보–transfer 연결과 fingerprint 중복을 검증한 뒤 전체를
+  일괄 병합한다. proposal batch 검증이나 transfer 저장이 실패하면 기존 작업공간을
+  변경하지 않는다.
 
 ## Source Registry 필수 항목
 
@@ -198,23 +236,21 @@ owner / reviewDate / expiryDate
 ## 공통 계보
 
 ```text
-SourceArtifact
-→ SourceFragment
-→ Claim
-→ IncidentCase
-→ SituationCandidate
-→ ReviewDecision
-→ ApprovedOperationalSituation
-→ ModelElementBinding
-→ PlantModelElement
+DailyAgentRun
+→ SourceRecord
+→ OntologyCandidateProposal
+→ OntologyConsistencyCheck
+→ ApprovedForTransfer ReviewDecision
+→ OperationalCandidateTransfer
+→ LinkedExistingSituation | NoEligibleRelationSubgraph
 ```
 
-이 절은 확장 목표의 공통 계보입니다. 현재 워크벤치는 이에 대응하는
-`supportsCandidate`, `supportsApproved`, `approvedAs`와 명시적 모델 바인딩 관계를
-사용합니다. 목표 Application Ontology의 각 단계에는 `wasDerivedFrom`, 생성
-규칙·모델 버전, 생성시각, 검토상태와
-상류·하류 ID를 보존합니다. 정정·철회된 출처는 삭제하지 않고 관련 후보,
-승인 상황, 모델 변경 요청과 검증 결과를 `NeedsRevalidation`으로 표시합니다.
+현재 일일 탐색 수직 계보입니다. 별도의 장기 확장 계보인
+`SourceArtifact → Claim → IncidentCase → ApprovedOperationalSituation →
+ModelElementBinding`은 본문 이용권과 사건 확인 근거를 갖춘 후속 단계로 남습니다.
+각 단계에는 `wasDerivedFrom`, 생성 규칙·모델 버전, 생성시각, 검토상태와 상·하류
+ID를 보존합니다. 정정·철회된 출처는 삭제하지 않고 관련 후보와 transfer를
+`NeedsRevalidation`으로 표시합니다.
 
 ## 증거 역할 분리
 

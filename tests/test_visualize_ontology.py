@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -7,9 +8,11 @@ from rdflib import Graph
 
 from tools.visualize_ontology import (
     DEFAULT_ONTOLOGY,
+    DEFAULT_OPERATIONAL_SEED,
     extract_dataset,
     json_for_html,
     load_graph,
+    load_operational_seed,
     render_html,
     resolve_focus,
     select_neighborhood,
@@ -102,6 +105,94 @@ class VisualizeOntologyTests(unittest.TestCase):
             resolve_focus(self.dataset, "missing")
         with self.assertRaisesRegex(ValueError, "Ambiguous focus"):
             resolve_focus(self.dataset, "Concept")
+
+    def test_curated_operational_seed_is_versioned_and_deduplicated(self):
+        seed = load_operational_seed(DEFAULT_OPERATIONAL_SEED)
+
+        self.assertEqual(seed["kind"], "operational-instance-workspace")
+        self.assertEqual(seed["schemaVersion"], "1.0.0")
+        self.assertEqual(seed["designSource"]["path"], "OPERATIONAL.md")
+        self.assertEqual(seed["designSource"]["kind"], "CatalogDesignSource")
+        self.assertTrue(seed["designSource"]["revision"])
+        self.assertEqual(
+            seed["designSource"]["sha256"],
+            hashlib.sha256(
+                (DEFAULT_OPERATIONAL_SEED.parents[1] / "OPERATIONAL.md").read_bytes()
+            ).hexdigest(),
+        )
+
+        factors = seed["factors"]
+        situations = seed["situationPatterns"]
+        scenarios = seed["scenarioPatterns"]
+        assessments = seed["assessments"]
+        self.assertGreaterEqual(len(factors), 20)
+        self.assertEqual(len(situations), 5)
+        self.assertEqual(len(scenarios), 3)
+        self.assertGreaterEqual(len(assessments), 2)
+
+        for items in (factors, situations, scenarios, assessments):
+            ids = [item["id"] for item in items]
+            self.assertEqual(len(ids), len(set(ids)))
+        self.assertTrue(all(factor["sourceRef"].startswith("OPERATIONAL.md:") for factor in factors))
+        self.assertTrue(all(factor["revision"] == "1" for factor in factors))
+        self.assertTrue(
+            {"V04", "V05", "R01", "R02", "R06", "E04", "T01", "X01", "I01", "I02", "I08"}
+            <= {factor["code"] for factor in factors}
+        )
+
+        factor_revisions = {(factor["id"], factor["revision"]) for factor in factors}
+        situation_revisions = {
+            (situation["id"], situation["revision"]) for situation in situations
+        }
+        self.assertTrue(
+            all(
+                (role["factorId"], role["factorRevision"]) in factor_revisions
+                for situation in situations
+                for role in situation["factorRoles"]
+            )
+        )
+        self.assertTrue(
+            all(
+                (
+                    scenario["initialSituationId"],
+                    scenario["initialSituationRevision"],
+                )
+                in situation_revisions
+                for scenario in scenarios
+            )
+        )
+        self.assertTrue(
+            all(
+                (factor_ref["factorId"], factor_ref["factorRevision"])
+                in factor_revisions
+                for scenario in scenarios
+                for step in scenario["steps"]
+                for factor_ref in step["factorRefs"]
+            )
+        )
+        self.assertEqual(seed["extensionCases"], [])
+
+    def test_operational_seed_loader_rejects_wrong_source_and_shape(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            invalid = Path(temp_dir) / "invalid.json"
+            invalid.write_text(
+                json.dumps(
+                    {
+                        "kind": "operational-instance-workspace",
+                        "schemaVersion": "1.0.0",
+                        "designSource": {"path": "news.json"},
+                        "factors": [],
+                        "situationPatterns": [],
+                        "scenarioPatterns": [],
+                        "assessments": [],
+                        "reviewDecisions": [],
+                        "extensionCases": [],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "OPERATIONAL.md"):
+                load_operational_seed(invalid)
 
     def test_html_is_self_contained_and_writeable(self):
         focus = resolve_focus(self.dataset, "Vehicle")
@@ -225,8 +316,24 @@ class VisualizeOntologyTests(unittest.TestCase):
         for control_id in (
             "tab-ontology",
             "tab-instances",
+            "tab-operational",
             "tab-recommendations",
             "tab-composer",
+            "operational-workspace-panel",
+            "operational-level-filter",
+            "operational-source-summary",
+            "operational-factor-list",
+            "situation-pattern-list",
+            "scenario-pattern-list",
+            "combination-assessment-list",
+            "plant-extension-case-list",
+            "operational-export",
+            "operational-import",
+            "operational-workspace-status",
+            "situation-pattern-form",
+            "scenario-pattern-form",
+            "combination-assessment-form",
+            "extension-case-form",
             "instance-graph",
             "instance-zoom-out",
             "instance-zoom-in",
@@ -259,6 +366,18 @@ class VisualizeOntologyTests(unittest.TestCase):
             self.assertIn('id="{}"'.format(control_id), rendered)
         self.assertIn('role="tablist"', rendered)
         self.assertIn('role="tabpanel"', rendered)
+        self.assertIn(
+            'id="operational-workspace-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-operational"',
+            rendered,
+        )
+        self.assertIn('id="operational-workspace-status" class="muted" aria-live="polite"', rendered)
+        for alert_id in (
+            "situation-pattern-error",
+            "scenario-pattern-error",
+            "combination-assessment-error",
+            "extension-case-error",
+        ):
+            self.assertIn('id="{}" class="error-text" role="alert"'.format(alert_id), rendered)
         self.assertIn('id="instance-graph" role="group"', rendered)
         for removed_control_id in (
             "evidence-vehicle-year",
@@ -270,10 +389,42 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("원본 온톨로지에는 명명된 인스턴스가 없습니다", rendered)
         self.assertIn("localStorage.setItem", rendered)
         self.assertIn("JSON.stringify(payload, null, 2)", rendered)
-        self.assertIn("function validateDraft()", rendered)
+        self.assertIn("function validateDraft(candidateDraft = draft)", rendered)
+        plant_import_start = rendered.index(
+            'document.getElementById("import-file").addEventListener("change"'
+        )
+        plant_import_end = rendered.index(
+            "function compactPublicText", plant_import_start
+        )
+        plant_import = rendered[plant_import_start:plant_import_end]
+        self.assertLess(
+            plant_import.index("const candidateDraft"),
+            plant_import.index("validateDraft(candidateDraft)"),
+        )
+        self.assertLess(
+            plant_import.index("validateDraft(candidateDraft)"),
+            plant_import.index("draft = candidateDraft"),
+        )
+        operational_import_start = rendered.index(
+            'document.getElementById("operational-import").addEventListener("change"'
+        )
+        operational_import_end = rendered.index(
+            'document.getElementById("operational-reset")', operational_import_start
+        )
+        operational_import = rendered[
+            operational_import_start:operational_import_end
+        ]
+        self.assertLess(
+            operational_import.index("operationalImportEnvelopeErrors(raw)"),
+            operational_import.index("normalizeOperationalWorkspace(raw)"),
+        )
+        self.assertLess(
+            operational_import.index("validateOperationalWorkspace(imported, draft, byId)"),
+            operational_import.index("operationalWorkspace = imported"),
+        )
         self.assertIn(r"if (/\s/.test(element.id))", rendered)
         self.assertIn("function clippedEndpoints(source, target)", rendered)
-        self.assertIn('value="approved">사용자 승인 인스턴스', rendered)
+        self.assertIn('value="approved">사람 승인 인스턴스', rendered)
         self.assertIn("https://api.gdeltproject.org/api/v2/doc/doc", rendered)
         self.assertIn('id: "gdelt-doc-news"', rendered)
         self.assertIn('adapterStatus: "Planned"', rendered)
@@ -303,13 +454,23 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function invalidateAutonomousDiscovery", rendered)
         self.assertIn("function startAutonomousDiscovery", rendered)
         self.assertIn("maybeStartAutonomousDiscovery();", rendered)
+        self.assertIn('const DISCOVERY_MODE = "Paused";', rendered)
+        self.assertIn("function normalizeOperationalWorkspace", rendered)
+        self.assertIn("function validateOperationalWorkspace", rendered)
+        self.assertIn("function operationalFactorFingerprint", rendered)
+        self.assertIn("function situationPatternFingerprint", rendered)
+        self.assertIn("function scenarioPatternFingerprint", rendered)
+        self.assertIn("function assessOperationalCombination", rendered)
+        self.assertIn("function canCreatePlantExtensionCase", rendered)
+        self.assertIn("openxontology-operational-workspace-v1", rendered)
         self.assertGreaterEqual(
             rendered.count("if (requestSequence !== discoverySequence) return false;"),
             2,
         )
         self.assertIn('kind: "DeterministicOntologyAwarePlanner"', rendered)
         self.assertIn("discoveryRunId", rendered)
-        self.assertIn("사용자가 승인해야만 별도 승인 인스턴스와 `rdf:type`이 생성됩니다", rendered)
+        self.assertIn("새 네트워크 조회는 수행하지 않습니다", rendered)
+        self.assertIn("기존 SourceRecord·후보·승인 이력은 보존", rendered)
         self.assertIn('`gdelt:article:${sourceId}`', rendered)
         self.assertIn("sourceKeys.has(source.sourceKey) || sourceUris.has(canonicalUri)", rendered)
         self.assertIn("instance.id === candidateSnapshot.id && instance.semanticFingerprint === candidateSnapshot.semanticFingerprint", rendered)

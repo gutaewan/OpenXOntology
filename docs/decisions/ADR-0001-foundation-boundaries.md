@@ -4,7 +4,8 @@
 - 결정일: 2026-12-06
 - 관련 요구사항: `REQ-ONT-001`, `REQ-EVD-002`, `REQ-EVD-003`,
   `REQ-EVD-007`, `REQ-EVD-008`, `REQ-MDL-002`, `REQ-MDL-005`,
-  `REQ-SRC-004`, `REQ-REV-001`, `REQ-VAL-003`
+  `REQ-MDL-006`, `REQ-SRC-004`, `REQ-SRC-005`, `REQ-OPS-001`~`005`,
+  `REQ-REV-001`, `REQ-VAL-003`
 
 ## 배경
 
@@ -34,7 +35,8 @@
     계보에 보존한다.
 12. 동일 후보는 결정적 candidate key로 제외하고 exact semantic fingerprint가
     같은 패턴만 근거를 집약한다. 문장 유사도만으로 사건을 병합하지 않는다.
-13. 현재 live 일반 뉴스 자료원은 GDELT DOC 2.0의 E0 메타데이터로 제한하고
+13. `Paused` 이전에 구현된 live 일반 뉴스 capability는 GDELT DOC 2.0의 E0
+    메타데이터로 제한하고
     title·URL·domain·language·sourcecountry·seendate만 저장한다. 기사 원문·본문
     요약·이미지는 저장하지 않으며 GDELT 제공 사실과 원 출판사 권리의 별도 경계를
     표시한다. SourceRecord는 O1 discovery이고 여기서 생성된 상황 후보는 O2
@@ -45,6 +47,26 @@
     발행처 범위의 근사치이며 기사 제목만으로 사건 발생지역·관할을 확정하지 않는다.
     `EU`는 EU-27 매체국가 OR 필터로 확장하고 UK는 제외하며 token 매핑은 registry
     query version으로 관리한다.
+16. 인터넷·공개자료 자동 탐색은 현재 `Paused` 운영 모드로 전환한다. 탐색 코드와
+    기존 DiscoveryRun·SourceRecord·후보·승인 revision은 보존하고, 재활성화에는
+    사용자 승인과 Source Registry gate 재검토를 요구한다.
+17. 최초 인스턴스 확장 입력은 revision과 checksum을 고정한 `OPERATIONAL.md`
+    `CatalogDesignSource`이다. 이는 실제 사건의 증거가 아니라 분류·조합 설계
+    근거이며 기준 commit에 포함해 고정하기 전에는 승인 graph 기준으로 사용하지
+    않는다.
+18. `OS-L1` 분류 개념, `OS-L2` 차량 독립 상황 패턴, `OS-L3` 시간적 시나리오를
+    구분하며 O-Level과 P-Level의 숫자 의미와 혼합하지 않는다.
+19. 승인 기록은 별도 불변 revision으로 유지한다. OpenXOntology `rdf:type`은 승인
+    기록이 아니라 승인 대상 graph의 실제 활동·참여자·조건 인스턴스에 부여한다.
+20. 결합 가능성은 구조·의미·시간·물리·모델 적용성 Gate와 사람 검토를 거쳐
+    `Feasible`, `ConditionallyFeasible`, `Infeasible`, `Undetermined`,
+    `OutOfPlantModelScope`로 판단한다. 이 판단으로 위험도·ASIL·책임을 자동
+    산출하지 않는다.
+21. 승인된 OS-L2/OS-L3가 `Feasible` 또는 명시적 가정을 가진
+    `ConditionallyFeasible`이고 특정 PlantModelRevision의 커버리지가
+    `Partial/NotCovered`일 때만 `PlantModelExtensionCase`로 승격한다. 확장 사례는
+    모델 Gap·변경 요청·수용 기준·검증 명세를 추적하지만 모델 파일·파라미터·
+    release를 자동 변경하지 않는다.
 
 ## 결과
 

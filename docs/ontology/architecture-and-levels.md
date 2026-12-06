@@ -23,6 +23,9 @@
 - 증거: `Claim`, `ReportedClaim`, `OfficialEvidence`, `StatisticalObservation`
 - 사례·상황: `IncidentCase`, `SituationCandidate`, `DefectMechanismCandidate`,
   `ApprovedOperationalSituation`, `ApprovedOntologyInstance`
+- 운용상황 확장: `CatalogDesignSource`, `OperationalFactorConcept`,
+  `OperationalSituationPattern`, `OperationalScenarioPattern`, `SceneSnapshot`,
+  `ScenarioStep`, `CombinationAssessment`
 - 제어·반응: `BrakeDemand`, `PropulsionDemand`, `BrakingResponse`,
   `PropulsionResponse`, `InsufficientResponse`
 - 검토: `MappingProposal`, `ReviewDecision`, `ReviewStatus`, `ChangeSet`
@@ -34,6 +37,7 @@
   `PlantModelElement`, `ModelInterface`, `ModelParameter`, `ModelElementBinding`
 - `PhysicalPhenomenon`, `PlantModelRequirement`, `ModelCoverageAssessment`
 - `ModelGap`, `ModelChangeRequest`, `ModelRevision`
+- `PlantModelExtensionCase`, `ModelAssessmentCase`
 - `AcceptanceCriterion`, `ValidationSpecification`, `ValidationRun`,
   `ValidationResult`
 
@@ -66,7 +70,12 @@ SituationCandidate / DefectMechanismCandidate
 → proposedType OpenXOntologyClass
 
 ReviewDecision(Approved)
-→ produces ApprovedOperationalSituation / ApprovedOntologyInstance
+→ approves ApprovedOperationalSituationRevision / ApprovedOntologyInstanceRevision
+→ describesDomainGraph OperationalSituationPattern / OperationalScenarioPattern
+
+OperationalSituationPattern / OperationalScenarioPattern
+→ containsDomainInstance Activity / Participant / Condition
+Domain instance
 → rdf:type OpenXOntologyClass
 SourceRecord
 → supportsApproved ApprovedOperationalSituation / ApprovedOntologyInstance
@@ -77,6 +86,13 @@ ApprovedOperationalSituation / ApprovedOntologyInstance
 → hasModelBinding ModelElementBinding
 → bindsTo PlantModelElement
 ```
+
+위 `containsDomainInstance`와 domain-instance `rdf:type`은 승인된 목표
+아키텍처입니다. 현재 로컬 앱은 `OperationalFactorConcept`,
+`OperationalSituationPattern`, `OperationalScenarioPattern`, step과 검토 revision을
+JSON 작업공간/가시화에 표현하지만, 별도 Activity·Participant·Condition 노드와
+그 OWL assertion은 생성하지 않습니다. 이 materialization이 구현·검증되기 전까지
+`REQ-OPS-005`는 `Approved` 상태를 유지합니다.
 
 `EvidenceDiscoveryScope`와 `PlantModelTargetProfile`은 독립 객체입니다.
 `EvidenceDiscoveryScope`는 관할·언어·최근 조회일수·온톨로지 초점과
@@ -100,10 +116,19 @@ Ontology 후보 클래스의 인스턴스이고 OpenXOntology 클래스에는 �
 `ApprovedOperationalSituation` 또는 `ApprovedOntologyInstance`를 생성할 때만
 선택한 OpenXOntology 클래스의 승인된 `rdf:type`을 사용합니다.
 
+승인 revision과 실제 도메인 인스턴스는 별도 노드입니다. 승인 revision은 대상
+graph, 결정, reviewer와 계보를 기술하고 `Decelerate`, `Vehicle`, `Road` 같은
+OpenXOntology `rdf:type`은 실제 활동·참여자·조건 노드에만 부여합니다. 승인
+기록 자체를 활동이나 물리 객체로 타입화하지 않습니다.
+
+현재 인터넷·공개자료 자동 탐색의 실행 모드는 `Paused`입니다. 기존
+DiscoveryRun·SourceRecord·후보·승인 revision은 삭제하거나 무효화하지 않으며,
+1차 인스턴스 확장 입력은 revision이 고정된 `OPERATIONAL.md` 설계 자료입니다.
+
 현재 GDELT E0 `NewsArticleMetadata` SourceRecord의 `ontologyLevel`은 O1
 discovery이고, 이 메타데이터로 생성된 `SituationCandidate`는 O2 candidate입니다.
 O1 discovery는 기사 제목·URL을 발견했다는 의미일 뿐 기사 본문 Claim이나 사건
-사실을 승인했다는 의미가 아닙니다. 따라서 현재 live 경로는 E0 SourceRecord에서
+사실을 승인했다는 의미가 아닙니다. 따라서 보존된 live adapter 경로는 E0 SourceRecord에서
 Claim·IncidentCase를 자동 생성하지 않고 `supportsCandidate`로 후보에 직접
 연결합니다.
 
@@ -111,7 +136,7 @@ Claim·IncidentCase를 자동 생성하지 않고 `supportsCandidate`로 후보�
 
 - SourceRecord identity: `registryEntryId + canonical article URL hash`이며
   canonical URL도 중복 키로 검증한다.
-- Candidate pattern identity: MVP `SituationFrame-v1`의 후보 종류·제안 클래스·
+- Legacy candidate pattern identity: MVP `SituationFrame-v1`의 후보 종류·제안 클래스·
   상황·제어 요구·관찰 반응·구성품 계열로 만든 결정적 fingerprint이다.
 - 이 identity는 차량 독립 `OperationalSituationPattern` 수준이며 개별 사고
   occurrence 동일성이나 특정 차종 귀속을 뜻하지 않는다. 기사 제목의 차종명은
@@ -121,8 +146,31 @@ Claim·IncidentCase를 자동 생성하지 않고 `supportsCandidate`로 후보�
 - 같은 pattern fingerprint는 다시 만들지 않고 새 SourceRecord에서 기존 후보로
   `supportsCandidate` 근거를 연결한다. 각 source identity와 SourceRecord 자체는 보존한다.
 - 제목·문장 유사도만으로 동일 사건·패턴으로 자동 병합하지 않는다. 참여자 역할·
-  환경·시간·적용조건은 후속 frame schema version에서 추가하며 구 version과
-  암묵적으로 병합하지 않는다.
+  환경·시간·적용조건은 OS-L2/OS-L3 frame schema version에서 추가하며 구
+  `SituationFrame-v1`과 암묵적으로 병합하지 않는다.
+
+## OS-Level: 운용상황 구성 수준
+
+OS-Level은 E/O/P-Level과 독립적으로 상황이 분류·조합·시간 전개 중 어디까지
+구성됐는지를 나타냅니다. 상세 기준과 구현 순서는
+[운용상황 인스턴스 확장 전략](instance-extension-strategy.md)을 따릅니다.
+
+| 수준 | 의미 | 권장 엔티티 |
+|---|---|---|
+| `OS-L1` | 행동·도로·환경·참여자·차량 상태·사건 등의 통제어휘 | `OperationalFactorConcept` |
+| `OS-L2` | 역할·제약이 있는 차량 독립 상황 조합 | `OperationalSituationPattern` |
+| `OS-L3` | 초기 Scene→사건→반응→결과의 시간적 전개 | `OperationalScenarioPattern` |
+
+OS-L1 항목은 `Exact`, `Close`, `ExtensionNeeded`, `Rejected` 중 하나의 상태로
+OpenXOntology와 매핑합니다. OS-L2 identity는 정렬된 factor revision·역할·제약의
+fingerprint이고, OS-L3 identity는 순서가 있는 Scene/Event/Transition graph
+signature입니다. 패턴과 실제 사고 occurrence, 시나리오와 시험·시뮬레이션
+`ScenarioExecution`은 각각 분리합니다.
+
+결합 결과는 구조·의미·시간·물리·운영영역·모델 적용성 Gate를 거쳐
+`Feasible`, `ConditionallyFeasible`, `Infeasible`, `Undetermined`,
+`OutOfPlantModelScope`로 판정합니다. 이 상태는 위험도·발생 빈도·ASIL 판정이
+아닙니다.
 
 ## E-Level: 외부 자료 이용 수준
 

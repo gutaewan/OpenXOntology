@@ -2,18 +2,18 @@
 
 ## 제품 정의
 
-제품은 자동 판단기가 아니라 **근거 기반 차량 운용상황 후보 검토 및 플랜트
-모델 변경 추적 워크벤치**입니다.
+제품은 자동 판단기가 아니라 **차량 운용상황 인스턴스 구성·검토 및 플랜트
+모델 확장 추적 워크벤치**입니다.
 
 ```text
-자료원·권리 검사
-→ E0 발견 메타데이터 정규화 또는 이용권이 있는 자료의 Claim 추출
-→ 자료 중복 제거와 상황 패턴 식별
-→ 온톨로지 매핑 제안
-→ 구동·제동 상황 후보
+OPERATIONAL.md CatalogDesignSource revision 고정
+→ OS-L1 분류 개념과 OpenXOntology 매핑 후보
+→ OS-L2 차량 독립 운용상황 패턴
+→ OS-L3 Scene/Event/Transition 시나리오
+→ 구조·의미·시간·물리·모델 적용성 Gate
 → 사람 검토·승인
-→ 승인 상황 라이브러리
-→ 플랜트 모델 커버리지 평가
+→ PlantModelRevision 커버리지 평가
+→ PlantModelExtensionCase
 → ModelGap·ModelChangeRequest
 → 검증 명세·결과
 ```
@@ -22,48 +22,53 @@
 
 | 모듈 | 책임 |
 |---|---|
+| Design Source Registry | `OPERATIONAL.md` 같은 설계 기준의 revision·checksum·section과 파생 인스턴스 계보 |
 | Source Registry | 자료원·계약·권리·snapshot·보존 정책 |
-| Autonomous Evidence Discovery | 독립 `EvidenceDiscoveryScope`에서 registry gate를 통과한 모든 자료원의 질의 계획 자동 생성·순차 실행 |
+| Autonomous Evidence Discovery | 현재 `Paused`; 재활성화 시 독립 `EvidenceDiscoveryScope`에서 registry gate를 통과한 자료원의 질의 계획·실행 |
 | Ingestion | 허용된 자료만 공통 SourceRecord로 변환 |
 | Claim & Incident | 본문 이용권과 근거가 있을 때만 원문 위치를 가진 주장과 동일 사건 묶음 관리 |
 | Candidate Instance Generation | SourceRecord에서 `SituationCandidate`/`DefectMechanismCandidate`를 결정적 ID로 자동 생성하고 exact fingerprint 중복을 제거 |
 | Ontology Mapping | 기존 엔티티 재사용·신설·제안 클래스·관계 후보와 배치 이유 제안 |
 | Situation Review | 후보의 승인·수정·보류·병합·분리·기각 |
+| Operational Situation Workspace | OS-L1 매핑, OS-L2 facet, OS-L3 시간선과 revision을 구성·검토 |
+| Combination Assessment | 구조·의미·시간·물리·모델 적용성 Gate와 가정·판정 근거 관리 |
 | Ontology & Model Workbench | 온톨로지 구조·원본 인스턴스·플랜트 모델 초안과 의미 바인딩 탐색·구성 |
 | Impact Explorer | 논리·증거·규칙·모델·검증·출력 영향 표시 |
 | Plant Model Registry | 모델 asset·revision·독립 `PlantModelTargetProfile`·요소·파라미터·유효영역 관리 |
 | Model Gap & Change | 승인 상황이 요구하는 표현과 모델 부족분·변경 요청 관리 |
+| Plant Model Extension Case | 승인 시나리오×대상 모델 revision의 현상·커버리지·Gap·수용 기준 추적 |
 | Validation | 상황에서 파생된 시험 명세와 revision 고정 결과 관리 |
 
 ## 그래프 경계
 
 - Base graph: ASAM OpenXOntology, 읽기 전용
+- Design graph: `CatalogDesignSource`, OS-L1 통제어휘와 source revision 계보
 - Source graph: 자료 메타데이터, snapshot, 이용권
 - Claim graph: 자료가 주장한 내용과 상충 관계
 - Incident graph: 동일 사건으로 제안된 Claim 묶음
 - Candidate graph: 자동 생성된 후보 인스턴스와 승인 전 제안 assertion
 - Review graph: 사람의 결정과 변경 이력
 - Approved graph: 불변 revision의 승인 상황
+- Scenario graph: OS-L2 Scene과 OS-L3 Event/Transition 도메인 인스턴스(목표 경계;
+  현재 로컬 앱은 패턴·step·검토 revision까지만 저장)
 - Statistics graph: TAAS·CRSS·CARE 등의 통계 맥락
 - Model graph: 모델 자산·요소·바인딩·Gap·변경·검증
 - Audit graph: 규칙·모델·사용자·출력 이력
 
 자동화 모듈은 Approved graph나 모델 release를 직접 변경할 수 없습니다.
 
-현재 구현된 첫 수직 슬라이스의 유일한 live Source Registry entry는 GDELT DOC
-2.0 `ArtList` 메타데이터입니다. 자동 탐색은 `enabled`이고 AI 처리·표시·
-메타데이터 내보내기·보존 권리와 기술 gate를 통과한 registry entry를 모두
-실행하며 포함·제외 사유를 기록합니다. NHTSA `byVehicle`은 차종 필터를 요구해
-Planned입니다. GDELT Context·계약 뉴스·일반 웹 검색 backend는 설계상
-Planned이지만 권리·backend를 확정할 때까지 실행이 Blocked됩니다. 따라서
-“모든 공개자료”는 웹 전체 크롤링이
-아니라 **registry gate를 통과한 모든 자료원**을 뜻합니다.
+현재 인터넷·공개자료 자동 탐색 실행 모드는 `Paused`입니다. 화면 진입으로
+네트워크 요청을 시작하지 않으며 기존 DiscoveryRun·SourceRecord·후보·승인
+revision은 보존합니다. 재활성화 가능한 구현 adapter는 GDELT DOC 2.0 `ArtList`
+메타데이터 하나이고, NHTSA `byVehicle`은 Planned, GDELT Context·계약 뉴스·일반
+웹 검색은 권리·backend 확정 전까지 Blocked입니다. 아래 흐름은 삭제하지 않은
+legacy capability와 기존 데이터의 의미를 설명합니다.
 
-## 공개자료 자동 탐색·후보 생성·승인 흐름
+## 보존된 공개자료 자동 탐색·후보 생성 흐름 (`Paused`)
 
 `REQ-SRC-003`~`REQ-SRC-004`, `REQ-EVD-004`~`REQ-EVD-008`, `REQ-SIT-003`~`REQ-SIT-004`,
-`REQ-REV-002`의 현재 구현은 플랜트 모델과 독립된 `EvidenceDiscoveryScope`에서
-eligible registry entries를 자동 실행하고 출처가 고정된 후보 온톨로지
+`REQ-REV-002`의 보존된 구현은 재활성화 시 플랜트 모델과 독립된
+`EvidenceDiscoveryScope`에서 eligible registry entries를 자동 실행하고 출처가 고정된 후보 온톨로지
 인스턴스를 생성합니다. 사용자는 자료원·검색어·결과 수를 직접 고르지 않습니다.
 scope의 관할은 GDELT `sourcecountry`에 적용되는 매체·출처 국가 필터입니다.
 이는 발행처 범위의 근사치이며 기사 제목만으로 사건 발생지역이나 사건 관할을
@@ -83,12 +88,13 @@ EvidenceDiscoveryScope: 관할 + 언어 + 최근 조회일수 + 온톨로지 초
 → candidate key·exact semantic fingerprint 중복 제거/근거 집약
 → OpenXOntology proposedType과 추천 이유 표시
 → 사용자가 클래스 확인·수정 후 명시적 승인
-→ ApprovedOperationalSituation/ApprovedOntologyInstance 불변 revision 생성
-→ 선택 OpenXOntology 클래스의 승인된 rdf:type 생성
+→ ApprovedOperationalSituation/ApprovedOntologyInstance 불변 승인 revision 생성
+→ 후속 domain-graph materialization에서 revision이 기술하는 실제 domain
+  instance에만 선택 OpenXOntology rdf:type 생성
 → 승인 인스턴스와 PlantModelElement의 명시적 binding
 ```
 
-UI의 `AI` 자동 탐색은 현재 생성형 모델이나 웹 전체 검색이 아닙니다.
+UI의 보존된 `AI` 자동 탐색 capability는 생성형 모델이나 웹 전체 검색이 아닙니다.
 `DeterministicOntologyAwarePlanner`가 `OntologyInstanceDiscovery-v3` 정책으로
 Source Registry, 독립 검색 범위와 구동·제동 용어를 조합하는 로컬 결정정책입니다.
 탐색 실행 ID, 상태·시각, planner 종류·version, scope snapshot·서명,
@@ -99,7 +105,8 @@ Source Registry, 독립 검색 범위와 구동·제동 용어를 조합하는 �
 planner 또는 추가 자료원은 API 키와 권리 검사를 브라우저 밖 보안 backend에서
 수행하고 gate를 통과한 계획만 동일 adapter 계약에 전달하는 후속 확장입니다.
 
-추천 탭은 유효한 scope 서명마다 첫 진입 시 한 번 자동 실행합니다. 같은
+`Paused` 중에는 추천 탭 진입이나 scope 변경으로 탐색을 실행하지 않습니다.
+재활성화된 추천 탭은 유효한 scope 서명마다 첫 진입 시 한 번 자동 실행합니다. 같은
 `EvidenceDiscoveryScope`는 명시적 `AI 다시 탐색` 전까지 반복하지 않습니다.
 scope가 바뀌면 진행 중 요청만 `AbortController`와 실행 sequence로 중단하고,
 이미 생성한 SourceRecord와 후보 인스턴스 라이브러리는 독립적으로 보존합니다.
@@ -141,10 +148,46 @@ SourceRecord 문자열의 일부일 뿐 후보의 고유 차량 속성이나 플
 현재 로컬 저장 구현은 단일 탭 편집 경계이며 다중 탭 동시 쓰기 조정이나 CAS를
 제공하지 않습니다.
 
+운용상황 작업공간 local v1은 각 stable ID의 현재 revision 한 건만 편집·보관하는
+구조입니다. 모든 상·하류 참조에는 revision을 고정하지만, 같은 stable ID의 여러
+revision을 동시에 보관·전환하거나 `supersedes` 사슬을 작성하는 UI는 아직
+제공하지 않습니다. 다중 revision 수명주기와 영향·diff/`NeedsRevalidation` 처리는
+후속 범위이며, 현재 승인된 내용은 fingerprint로 변조를 탐지하고 하류 승인 항목이
+있는 상류 revision의 재검토 재개를 차단합니다.
+
 클래스 추천은 의미 매핑 보조이며 위험도 평가가 아닙니다. E0 기사 제목만으로
 실제 차량 행동·원인·사건을 확정하지 않고 `VehicleActivity`를 보수적으로
 우선합니다. 자동 용어 일치 수와 기사 seendate는 검토 순서일 뿐 위험도·발생
 빈도·ASIL 점수가 아닙니다.
+
+## 운용상황 워크스페이스
+
+현재 주 작업 화면은 `Operational Situation Workspace`입니다. 인터넷 결과를
+검색하거나 사건 occurrence를 만드는 대신 고정된 `OPERATIONAL.md` revision에서
+다음 계층을 구성합니다.
+
+| 영역 | 책임 |
+|---|---|
+| Design source | 기준 commit·checksum·section과 가져오기 상태 표시 |
+| OS-L1 | 분류 code·역할·정의, `Exact/Close/ExtensionNeeded/Rejected` 매핑과 사람 승인 |
+| OS-L2 | Ego·도로·환경·참여자·차량/기능 조건 facet과 versioned fingerprint |
+| OS-L3 | InitialScene·TriggerEvent·Demand/Action·ObservedResponse·Outcome의 순서 graph |
+| 가능성 평가 | Gate별 상태·가정·근거와 `Feasible/ConditionallyFeasible/Infeasible/Undetermined/OutOfPlantModelScope` 판정 |
+| 모델 확장 | 대상 PlantModelRevision, 현상·요구·커버리지·Gap과 `PlantModelExtensionCase` |
+
+OS-L1은 통제어휘 인스턴스이고 실제 운용상황은 OS-L2부터 시작합니다. 승인
+revision은 reviewer와 결정 이력을 가진 별도 기록이며, `Decelerate` 같은
+OpenXOntology `rdf:type`은 승인 대상 graph의 실제 활동·참여자·조건 노드에만
+부여합니다. 시나리오 패턴과 특정 시험·시뮬레이션 실행도 분리합니다.
+
+현재 브라우저 구현은 이 규칙의 앞단인 OS-L1/2/3 패턴, step, 검토 decision과
+평가를 로컬 JSON으로 관리합니다. 별도 활동·참여자·조건 인스턴스 생성,
+`containsDomainInstance`와 OpenXOntology `rdf:type` assertion, 정식 OWL graph
+내보내기는 구현하지 않았으며 `REQ-OPS-005`의 후속 범위입니다.
+
+OS-L2는 정렬된 factor revision·역할·제약 fingerprint, OS-L3는 순서가 있는
+Scene/Event/Transition signature로 중복을 판정합니다. 구 `SituationFrame-v1`과
+새 frame version은 암묵적으로 병합하지 않습니다.
 
 ## 현재 플랜트 모델 구성 UI
 
@@ -157,6 +200,7 @@ SourceRecord 문자열의 일부일 뿐 후보의 고유 차량 속성이나 플
 | 모델 요소 | 안정적 요소 ID, 이름, OpenXOntology 클래스, 역할·종류, 요소별 P0–P6, 모델 경로, 인터페이스, 검토 메모 |
 | 요소 관계 | 출발·도착 요소, 초안 관계 종류, 도입 이유·영향 메모 |
 | 승인 인스턴스 바인딩 | 승인 상황·메커니즘 인스턴스와 모델 요소의 명시적 연결, 연결 근거 |
+| 확장 사례 | 승인 OS-L2/OS-L3와 대상 모델 revision, 물리현상·커버리지·Gap·현재/목표 P-Level·변경 요청·수용 기준·검증 명세 |
 | 무결성 | 필수 자산 참조, 중복 요소 ID, 현재 온톨로지에 없는 클래스, P-Level 범위, 없는 관계 끝점, 자기·중복 관계 검사 |
 | 교환 | 브라우저 로컬 임시 저장, 검증된 JSON 내보내기, JSON 초안 가져오기 |
 
@@ -175,32 +219,34 @@ OpenXOntology의 공식 object property 또는 승인된 Application Ontology �
 인스턴스, OpenXOntology 클래스 바인딩 및 요소 관계로 즉시 확인할 수 있습니다.
 원본 TTL 인스턴스와 초안 인스턴스는 병합하거나 혼동하지 않습니다.
 
-## 첫 수직 슬라이스
+## 현재 수직 슬라이스
 
 ```text
-GDELT DOC 2.0의 구동·제동 기사 메타데이터(E0)
-→ title·URL·domain·language·sourcecountry·seendate SourceRecord(O1 discovery)
-→ 제목 정책 용어 일치 레코드만 SituationCandidate(O2 candidate) 자동 생성
-→ proposedType 가시화
-→ 사람 승인 및 ApprovedOperationalSituation revision 생성
-→ 승인 rdf:type와 전체 계보 가시화
-→ 승인 인스턴스–PlantModelElement 명시적 binding
-→ ModelCapabilityGap
+고정된 OPERATIONAL.md CatalogDesignSource
+→ OS-L1 구동·제동 분류·역할·OpenXOntology 매핑
+→ OS-L2 차량 독립 상황 패턴
+→ OS-L3 고속도로 선행차 급제동 시간선
+→ 구조·의미·시간·물리·모델 적용성 평가
+→ 사람 승인과 불변 revision
+→ 대상 PlantModelRevision 커버리지
+→ PlantModelExtensionCase
+→ ModelGap
 → ModelChangeRequest
 → ValidationSpecification 내보내기
 ```
 
-기사 원문·본문 요약·이미지는 이 슬라이스에 저장하지 않습니다. GDELT 제공 사실과
-원 출판사의 별도 기사 권리를 표시하며, 실제 모델이 준비되기 전에는 안정적인
-요소 ID를 가진 mock 모델을 사용할 수 있습니다. 공식 API 참조는
-[GDELT DOC 2.0](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)과
-[DOC endpoint](https://api.gdeltproject.org/api/v2/doc/doc)입니다.
+속도·경사·곡률·마찰계수·하중·초기거리·제동 요구 등 필수 값이 없으면
+`Undetermined`로 유지하고 값을 추정하지 않습니다. 실제 모델이 준비되기 전에는
+안정적인 요소 ID를 가진 종방향 mock model revision을 사용할 수 있습니다.
+가능성 평가만으로 위험도·ASIL을 만들거나 모델 파일·파라미터·release를 자동
+변경하지 않습니다.
 
 ## 역할
 
 - 자료 관리자: 권리·자료원·snapshot
 - 자료 분석가: Claim·사건 군집
 - 온톨로지 검토자: 클래스·관계·수준
+- 운용상황 검토자: OS-L1 역할, OS-L2 조합과 OS-L3 시간 전개
 - 차량동역학 검토자: 구동·제동 입력과 반응
 - 모델 소유자: 모델 요소·Gap·변경·release
 - 감사자: 전체 계보와 변경 이력

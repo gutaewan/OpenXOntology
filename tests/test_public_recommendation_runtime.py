@@ -863,6 +863,16 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             }};
             const instanceLibrary = {{sourceRecords: [source], instances: [candidate]}};
             const approvedMappings = [approved];
+            function situationPatternFingerprint(pattern) {{ return pattern.id + "@" + pattern.revision; }}
+            function scenarioPatternFingerprint(scenario) {{ return scenario.id + "@" + scenario.revision; }}
+            const operationalWorkspace = {{
+              designSource: {{id: "urn:design:operational", title: "Operational baseline", kind: "CatalogDesignSource", status: "Baseline", sha256: "a".repeat(64), description: "Curated design source", path: "OPERATIONAL.md", revision: "v1"}},
+              factors: [{{id: "OS-L1-DECEL", revision: "1", label: "감속", definition: "실제 감속", reviewStatus: "Candidate", mappingStatus: "Exact", openXClassIri: classIri, mappingReason: "Direct mapping", sourceRef: "OPERATIONAL.md:84"}}],
+              situationPatterns: [{{id: "OS-L2-1", revision: "1", label: "감속 상황", description: "정적 상황", reviewStatus: "Candidate", factorRoles: [{{factorId: "OS-L1-DECEL", factorRevision: "1", role: "egoResponse"}}], constraints: [], assumptions: []}}],
+              scenarioPatterns: [{{id: "OS-L3-1", revision: "1", label: "감속 시나리오", reviewStatus: "Candidate", initialSituationId: "OS-L2-1", initialSituationRevision: "1", steps: [{{order: 0, kind: "InitialScene", label: "초기", factorRefs: [{{factorId: "OS-L1-DECEL", factorRevision: "1"}}]}}], assumptions: []}}],
+              assessments: [{{id: "ASSESS-1", scenarioId: "OS-L3-1", scenarioRevision: "1", status: "Undetermined", reviewStatus: "Candidate", rationale: "정량값 부족", gateResults: {{physical: "Unknown"}}, assumptions: []}}],
+              extensionCases: [{{id: "PMX-1", assessmentId: "ASSESS-1", targetAssetId: "PM-1", targetModelRevision: "r1", coverageStatus: "Partial", modelRequirement: "감속 응답", currentPLevel: "P1", targetPLevel: "P3", requiredPhenomena: ["brake dynamics"], acceptanceCriterion: "criterion", validationSpecification: "validation", gapSummary: "Gap", relatedModelElementIds: ["brake"], reviewStatus: "Candidate"}}]
+            }};
             const draft = {{
               asset: {{id: "PM-1", name: "Brake model", revision: "r1", target: "repo", description: "Draft"}},
               plantTargetProfile: {{jurisdiction: "KR", vehicleYear: "2025", vehicleMake: "HYUNDAI", vehicleModel: "IONIQ 5", powertrain: "EV", brakeSystem: "BBW"}},
@@ -878,6 +888,8 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const kinds = new Set(allGraph.nodes.map(node => node.kind));
             ["base", "evidence", "candidate", "approved", "asset", "draft", "class"].forEach(kind => assert(kinds.has(kind), "missing node kind " + kind));
             ["supportsCandidate", "proposedType", "approvedAs", "supportsApproved", "rdf:type", "coversSituation"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing lineage edge " + label));
+            ["operational", "assessment", "extension"].forEach(kind => assert(kinds.has(kind), "missing operational node kind " + kind));
+            ["definesFactor", "usesFactor:egoResponse", "hasInitialSituation", "assessedBy", "producesExtensionCase", "targetsRevision", "affectsElement"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing operational lineage edge " + label));
 
             instanceFilter.value = "candidate";
             const candidateGraph = buildInstanceGraph();
@@ -888,7 +900,8 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const draftGraph = buildInstanceGraph();
             assert(draftGraph.nodes.some(node => node.kind === "approved") && draftGraph.nodes.some(node => node.kind === "draft"), "model view includes the bound approved instance");
             assert(draftGraph.edges.some(edge => edge.label === "coversSituation"), "model binding remains visible");
-            assert(!draftGraph.nodes.some(node => node.kind === "evidence" || node.kind === "candidate"), "model view avoids unrelated evidence clutter");
+            assert(draftGraph.nodes.some(node => node.id.indexOf("design-source:") === 0), "model view retains OPERATIONAL.md design provenance");
+            assert(!draftGraph.nodes.some(node => node.id === "source:" + source.sourceKey || node.kind === "candidate"), "model view avoids unrelated external discovery clutter");
 
             JSON.stringify({{
               allNodes: allGraph.nodes.length,
@@ -904,7 +917,9 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
         self.assertGreaterEqual(result["candidateNodes"], 3)
         self.assertGreaterEqual(result["draftNodes"], 4)
 
-    def test_autonomous_news_generation_approval_and_plant_scope_independence_execute_in_javascript(self):
+    # Retained as a reference probe for a future explicit discovery reactivation.
+    # The active Paused contract is exercised in test_operational_instance_runtime.py.
+    def legacy_autonomous_news_generation_approval_and_plant_scope_independence_execute_in_javascript(self):
         registry_constants = section(
             self.source,
             '    const PUBLIC_SOURCE_REGISTRY_VERSION = "PublicSourceRegistry-v2";',

@@ -4,13 +4,14 @@
 
 저장소의 생성기는 현재 OpenXOntology TTL을 읽어 외부 서버 없이 동작하는
 `OpenXOntology 기반 플랜트 모델 워크벤치`를 생성합니다. 화면 전체를
-`클래스 탐색기`라고 부르지 않고 기능 경계를 다음 네 화면으로 구분합니다.
+`클래스 탐색기`라고 부르지 않고 기능 경계를 다음 다섯 화면으로 구분합니다.
 
 | 현재 화면 | 책임 |
 |---|---|
 | 온톨로지 구조 | 클래스 검색, 직접 상속·다중상속, 정의와 IRI 탐색 |
-| 인스턴스 관계 | 원본 인스턴스, SourceRecord, 자동 후보, 승인 온톨로지 인스턴스와 플랜트 모델 초안·바인딩을 구분해 가시화 |
-| AI 자료 추천 | 독립 `EvidenceDiscoveryScope`에서 registry gate를 통과한 자료원 자동 탐색, 후보 인스턴스 생성·중복 제외와 사용자 승인 |
+| 인스턴스 관계 | 원본 인스턴스, 보존된 SourceRecord·후보, OS-L1/2/3 패턴·검토 revision과 플랜트 모델 초안·바인딩을 구분해 가시화. 실제 활동·참여자·조건 도메인 인스턴스와 그 `rdf:type` materialization은 후속 범위 |
+| 운용상황 워크스페이스 | `OPERATIONAL.md` seed에서 OS-L1 매핑, OS-L2 상황, OS-L3 시간선, 가능성 평가와 PlantModelExtensionCase 구성·검토 |
+| AI 자료 추천 | 현재 `Paused`; 기존 탐색 계보 조회와 재활성화 가능한 공개자료 capability 상태 표시 |
 | 플랜트 모델 구성 | Draft 자산·독립 `PlantModelTargetProfile`·요소·클래스·P-Level·요소 관계·승인 인스턴스 바인딩 작성 및 JSON 교환 |
 
 현재 기준본에는 URI 클래스 346개(Core 71, Domain 274, 기타 1), 이름이 있는
@@ -32,14 +33,21 @@
 - 모델 자산·독립 대상 차량 프로필·요소·의미 클래스·P-Level·경로·인터페이스·
   요소 관계와 승인 인스턴스–요소 바인딩 구성
 - 원본, SourceRecord, 후보, 승인 인스턴스와 플랜트 모델 초안을 별도 표기로 표시
-- 플랜트 모델과 독립된 검색 범위로 eligible registry entries를 자동 계획·순차 실행
-- 추천 탭 첫 진입 때 scope별 한 번 자동 탐색하고 같은 scope의 반복 호출 방지
+- `OPERATIONAL.md` seed의 OS-L1/2/3과 source section·revision 표시
+- OS-L1 OpenXOntology 매핑, OS-L2 facet, OS-L3 step·시간 관계 구성과 승인
+- Gate별 가능성 평가와 PlantModelExtensionCase 생성·목록·모델 revision 연결
+- 승인 revision과 OS-L1/2/3 패턴 노드를 표시. 승인 revision이 기술하는 실제
+  활동·참여자·조건 도메인 인스턴스와 OpenXOntology `rdf:type` 생성은 아직
+  구현하지 않음
+- 인터넷 탐색 실행은 `Paused`로 표시하고 화면 진입·scope 변경 시 네트워크 요청 금지
+- 재활성화 시에만 플랜트 모델과 독립된 검색 범위로 eligible registry entries를 자동 계획·순차 실행
 - GDELT E0/O1 discovery 기사 메타데이터→O2 candidate `SituationCandidate` 자동 생성
 - 자료 키·출처 URL·E/O 수준·제안 클래스·후보 fingerprint·추천 이유 표시
 - 탐색 실행 ID·planner 정책·scope 서명·자료원 포함/제외 사유 표시
 - 중복 query·`sourceKey`·canonical URI·candidate key를 제외하고 exact semantic
   fingerprint가 같은 패턴은 근거를 집약
-- 후보 `proposedType`과 사용자 승인 뒤 생성된 `rdf:type` 승인 인스턴스를 분리
+- 후보 `proposedType`과 검토 revision을 분리하고, 보존/가져온 실제 도메인
+  인스턴스에 `rdf:type`이 있을 때 승인 기록과 별도 노드로 표시
 - 후보·승인 revision·결정 이력 JSON 가져오기·내보내기와 fingerprint 중복 방지
 - 중복 ID·클래스·P-Level·관계 끝점·자기·중복 관계 검사와 JSON 교환
 - 원본 TTL이 변경되면 동일 명령으로 재생성
@@ -48,10 +56,13 @@
 `REQ-VIS-003`을, 원본·초안 인스턴스 관계로 `REQ-VIS-004`를, 플랜트 모델
 초안 구성으로 `REQ-MDL-003`, 검색·모델 범위 분리와 바인딩으로
 `REQ-MDL-004`~`REQ-MDL-005`를 구현합니다. registry 탐색·후보 자동 생성·중복
-제거·승인으로 `REQ-SRC-003`~`REQ-SRC-004`, `REQ-EVD-004`~`REQ-EVD-008`,
+제거·승인의 보존 capability로 `REQ-SRC-003`~`REQ-SRC-004`, `REQ-EVD-004`~`REQ-EVD-008`,
 `REQ-SIT-003`~`REQ-SIT-004`, `REQ-REV-002`를 구현합니다. 출처→후보→승인→
 플랜트 모델 가시화는 `REQ-VIS-005`의 현재 범위이며 ModelGap 이후 전체 영향은
-`REQ-VIS-002`의 다음 단계입니다.
+`REQ-VIS-002`의 다음 단계입니다. 운용상황 워크스페이스는 `REQ-OPS-001`~`004`,
+`REQ-SRC-005`와 `REQ-MDL-006`·`REQ-APP-003`의 로컬 브라우저 패턴/검토 초안을
+구현합니다. `REQ-OPS-005`의 실제 도메인 인스턴스 분리와 `rdf:type`
+materialization은 승인된 목표 설계이며 아직 구현 상태가 아닙니다.
 
 ## 사용법
 
@@ -63,20 +74,23 @@ make visualize
 [`visualization/openxontology.html`](../../visualization/openxontology.html)입니다. HTML은
 외부 CDN이나 서버 없이 로컬 브라우저에서 열 수 있습니다.
 
-온톨로지 구조·로컬 인스턴스·플랜트 모델 구성은 오프라인에서도 동작합니다.
-`AI 자료 추천`의 GDELT DOC 자동 탐색만 인터넷 연결과 해당 API의 가용성·CORS
-정책이 필요합니다. `EvidenceDiscoveryScope`는 관할(`ALL/KR/US/EU`), 언어
+온톨로지 구조·로컬 인스턴스·운용상황 워크스페이스·플랜트 모델 구성은
+오프라인에서도 동작합니다. `AI 자료 추천`은 현재 `Paused`이며 탭을 열어도
+GDELT 또는 다른 외부 endpoint를 호출하지 않습니다. 기존 DiscoveryRun,
+SourceRecord, 후보와 승인 revision은 그대로 조회·교환할 수 있습니다.
+
+재활성화 가능한 legacy capability의 `EvidenceDiscoveryScope`는 관할(`ALL/KR/US/EU`), 언어
 (`ALL/KO/EN`), 최근 조회일수(1~90), 온톨로지 초점과
 `PublicSourceRegistry-v2`만 가지며
-차량 필드는 없습니다. 추천 탭에 처음 들어오면 에이전트가 registry에서
-enabled이고 권리·기술 gate를 통과한 모든 entry를 선택합니다. 현재 live entry는
-GDELT DOC 2.0 ArtList 하나이며 정책 용어와 결과 정렬을 적용해 최근 90일·최대
-250건을 조회합니다. 구동·제동 정책 초점과 `PublicSourceRegistry-v2`는 scope
-서명에 기록합니다.
+차량 필드는 없습니다. 사용자 승인과 Source Registry 재검토로 탐색이 재활성화된
+경우에만 추천 탭 첫 진입 시 agent가 enabled이고 권리·기술 gate를 통과한 entry를
+선택합니다. 구현 adapter는 GDELT DOC 2.0 ArtList 하나이며 정책 용어와 결과
+정렬을 적용해 최근 90일·최대 250건을 조회하도록 보존돼 있습니다. 구동·제동
+정책 초점과 `PublicSourceRegistry-v2`는 scope 서명에 기록합니다.
 공식 API 참조는 [GDELT DOC 2.0 API](https://blog.gdeltproject.org/gdelt-doc-2-0-api-debuts/)와
 [DOC endpoint](https://api.gdeltproject.org/api/v2/doc/doc)를 기준으로 합니다.
-사용자는 자료원·검색어·결과 수를 직접 고르지 않으며, 독립 검색 필터를 설정하고
-필요할 때 `AI 다시 탐색`으로 같은 자동 계획을 재실행할 수 있습니다.
+재활성화된 경우에도 사용자는 자료원·검색어·결과 수를 직접 고르지 않으며,
+독립 검색 필터를 설정하고 `AI 다시 탐색`으로 같은 자동 계획을 재실행합니다.
 화면의 `매체 관할`은 GDELT `sourcecountry`에 따른 발행처 범위의 근사치이며
 사건 발생지역·관할을 뜻하지 않습니다. 기사 제목만으로 사건 관할을 확정해
 표시하지 않습니다. `EU`는 `PublicSourceRegistry-v2`의 EU-27 매체 국가 OR
@@ -89,15 +103,16 @@ manifest에 남깁니다.
 기사 제목에 차종명이 있어도 SourceRecord title의 일부로만 표시하고 차량 독립
 상황 패턴 후보나 플랜트 모델 대상 차량의 고유 속성으로 표시하지 않습니다.
 
-화면의 `AI`는 `DeterministicOntologyAwarePlanner`가
+보존된 화면의 `AI` capability는 `DeterministicOntologyAwarePlanner`가
 `OntologyInstanceDiscovery-v3` 정책을 실행한다는 뜻입니다. 현재 생성형 모델이나
 웹 전체 검색은 사용하지 않으며, 생성형 planner는 API 키와 Source Registry
 권리 gate를 브라우저 밖 보안 backend에 둔 뒤 확장합니다.
 
 플랜트 모델 구성의 `PlantModelTargetProfile`은 모델 revision의 대상 차량
-구성을 설명하며 검색 scope와 자동으로 동기화되지 않습니다. 자동 생성 후보는
-승인 전 `proposedType`으로 표시하고 사람 승인 뒤에만 선택 클래스의 승인된
-`rdf:type`과 모델 요소 바인딩을 표시합니다.
+구성을 설명하며 검색 scope와 자동으로 동기화되지 않습니다. 자동 생성 후보의
+`proposedType`, 검토 revision과 모델 요소 바인딩은 표시하지만, 사람 승인 뒤
+별도 활동·참여자·조건 노드를 만들고 선택 클래스의 `rdf:type`을 부여하는
+domain-graph materialization은 후속 구현입니다.
 
 온톨로지 구조와 인스턴스 관계 그래프에서 마우스 휠 또는 트랙패드 스크롤로
 포인터 위치를 기준으로
@@ -110,18 +125,24 @@ manifest에 남깁니다.
 통과한 초안은 JSON으로 내보내고, 같은 구조의 JSON을 다시 가져올 수 있습니다.
 이 동작은 원본 TTL이나 실제 플랜트 모델 파일을 수정하지 않습니다.
 
+운용상황 워크스페이스도 브라우저 로컬 초안입니다. seed OS-L1/2/3, 검토 결정,
+가능성 평가와 확장 사례를 JSON으로 보존할 수 있지만 원본 OpenXOntology TTL,
+정식 Application Ontology OWL graph 또는 실제 플랜트 모델 파일·파라미터·release를
+직접 수정하지 않습니다.
+
 ## 목표 뷰
 
 | 뷰 | 목적 | 상태 |
 |---|---|---|
 | 전체 맵 | OpenX Core/Domain, Application, Evidence, Situation, Plant Model 범위 | Planned |
 | 클래스 계층 | 상속·다중상속·정의·제약 확인 | Implemented(명명 상속) |
-| 인스턴스 관계 | 원본·SourceRecord·후보·승인 인스턴스·모델 초안과 클래스·요소 관계 확인 | Implemented |
-| AI 자료 추천 | 독립 scope에서 eligible registry 자료원을 탐색하고 후보 인스턴스를 자동 생성·중복 제외·승인 | Implemented(GDELT DOC 2.0 E0/O1 discovery) |
-| 상황 시간선 | 입력·차량 상태·반응·환경의 전개 | Planned |
+| 인스턴스 관계 | 원본·보존 SourceRecord/후보·OS-L1/2/3 패턴·검토 revision·모델 초안 관계 확인 | Partial(패턴·revision·모델 초안 구현, 실제 도메인 인스턴스/`rdf:type` Planned) |
+| 운용상황 워크스페이스 | OS-L1 매핑, OS-L2 facet, OS-L3 시간선, 가능성 평가와 확장 사례 | Implemented(local draft) |
+| AI 자료 추천 | 보존된 탐색 계보 조회와 재활성화 가능 capability 표시 | Implemented(Paused) |
+| 상황 시간선 | InitialScene·TriggerEvent·Demand/Action·ObservedResponse·Outcome 전개 | Implemented(local draft) |
 | 출처 계보 | SourceRecord에서 후보·승인 인스턴스까지 역추적 | Implemented(current candidates) |
-| 모델 브리지 | 승인 인스턴스–모델 요소–Gap–검증 연결 | Partial(명시적 요소 binding) |
-| 수준 매트릭스 | 현재 E/O/P 수준과 목표·Gap 비교 | Partial(P-Level 입력) |
+| 모델 브리지 | 승인 OS-L2/OS-L3–모델 revision–확장 사례–Gap·검증 연결 | Implemented(local draft) |
+| 수준 매트릭스 | 현재 OS/E/O/P 수준과 목표·Gap 비교 | Partial(P-Level 및 OS-Level 표시) |
 | 영향·diff | revision 변경의 상·하류 영향과 stale 항목 | Planned |
 | 검증 오버레이 | SHACL·단위·출처·권리·ModelBinding 오류 | Planned |
 
@@ -131,18 +152,22 @@ manifest에 남깁니다.
 `rdfs:subClassOf` 관계(하위 → 상위)만 뜻합니다. Core/Domain/Other는 색상과
 텍스트 배지를 함께 사용합니다.
 
-인스턴스 관계 화면에서는 원본 TTL 인스턴스, SourceRecord, 자동 생성
-`SituationCandidate`/`DefectMechanismCandidate`, 사용자 승인
-`ApprovedOperationalSituation`/`ApprovedOntologyInstance`와 플랜트 모델 초안을
-텍스트 배지로 구분합니다. 짧은 점선(mapping)은 승인 전 `proposedType`과
-후보–승인 revision의 `approvedAs`, 타입 점선은 원본·승인 인스턴스의 `rdf:type`과
-초안 요소의 semantic class 연결입니다. 긴 파선(evidence)은 SourceRecord에서
+인스턴스 관계 화면에서는 원본 TTL 인스턴스, 보존된 SourceRecord와
+`SituationCandidate`/`DefectMechanismCandidate`, OS-L1/2/3 패턴, 사용자 검토
+revision과 플랜트 모델 초안을 텍스트 배지로 구분합니다. 짧은
+점선(mapping)은 승인 전 `proposedType`, OS-L1 OpenXOntology 매핑과 후보–승인
+revision의 `approvedAs`를 나타냅니다. 타입 점선은 원본·실제 도메인 인스턴스의
+`rdf:type`과 초안 요소의 semantic class 연결을 위한 표기입니다. 현재 로컬
+운용상황 워크스페이스는 실제 도메인 인스턴스와 그 `rdf:type` edge를 생성하지
+않으므로 이 표기는 원본/보존 데이터에 해당 edge가 있을 때만 나타납니다. 승인 기록 자체에는
+`Decelerate` 같은 활동 타입을 표시하지 않습니다. 긴 파선(evidence)은 SourceRecord에서
 후보·승인 인스턴스로 향하는 `supportsCandidate`와 `supportsApproved`이고, 실선은 원본 object property, 초안
 구성·요소 관계와 승인 인스턴스–모델 요소의 `coversSituation`,
 `requiresRepresentationOf`, `supportsMechanism`입니다. 이 MVP Application/Model
 bridge 라벨과 초안 관계는 ASAM 원본 표준 속성으로 간주하지 않습니다.
 
-AI 자료 추천 화면은 `설정 필요`, `AI 탐색 중`, `부분 완료`, `완료`, `오류`,
+AI 자료 추천 화면은 기본적으로 `탐색 중지됨(Paused)`과 보존된 실행 수를
+표시합니다. 재활성화된 경우에만 `설정 필요`, `AI 탐색 중`, `부분 완료`, `완료`, `오류`,
 `자동 생성 후보`, `사용자 승인` 상태를 텍스트로 표시합니다. 자동 탐색 계획에는
 독립 검색 범위, eligible/제외 자료원과 사유, 온톨로지 초점과 정책 version을
 표시합니다. 후보·승인 상세에는 자료 키·URL, E/O 수준, 검색시각, 탐색
@@ -153,6 +178,14 @@ fingerprint, 제안/승인 클래스, 결정 ID와
 관련·정책 제외·신규·라이브러리 중복·승인제외 건수를
 보존하고 JSON 교환에 포함합니다. 후보 자동 생성과 `승인` 표시는 자료의
 사실성·인과·결함을 자동 확정했다는 뜻이 아닙니다.
+
+운용상황 워크스페이스는 OS-L1·OS-L2·OS-L3를 별도 배지와 영역으로 표시합니다.
+OS-L1 상세에는 code·semantic role·source section·매핑 상태와 대상 클래스를,
+OS-L2에는 facet·제약·fingerprint를, OS-L3에는 순서가 있는 step과 graph
+signature를 표시합니다. 가능성 평가는 Gate별 통과·실패·정보 부족, 가정과
+최종 상태를 표시하며, 최종 상태를 위험도나 ASIL 점수로 표현하지 않습니다.
+확장 사례는 승인 시나리오 revision, 대상 PlantModelRevision, 커버리지,
+PhysicalPhenomenon, ModelGap과 수용·검증 기준을 함께 보여 줍니다.
 
 확장 뷰에서는 다음 표기를 사용합니다.
 
@@ -177,9 +210,11 @@ fingerprint, 제안/승인 클래스, 결정 ID와
 명시/추론/후보/승인 상태
 출처·원문 위치·반입 이유
 MappingProposal과 ReviewDecision
-E/O/P 수준
+OS/E/O/P 수준
+OS-L1/2/3 revision과 fingerprint/signature
+CombinationAssessment Gate·가정·판정
 상류·하류 영향
-연결된 PlantModelElement와 ValidationResult
+연결된 PlantModelExtensionCase·PlantModelElement와 ValidationResult
 ```
 
 ## 현재 단계 완료 조건 (`REQ-VIS-001`)
@@ -214,14 +249,56 @@ E/O/P 수준
 - SourceRecord→후보→승인 인스턴스→모델 요소 계보를 그래프에서 추적할 수 있다.
 - 원본 TTL, 실제 플랜트 모델 파일, 파라미터와 release를 자동 변경하지 않는다.
 
-## 공개자료 자동 탐색·후보 생성 단계 완료 조건 (`REQ-SRC-003`~`REQ-SRC-004`, `REQ-EVD-004`~`REQ-EVD-008`, `REQ-SIT-003`~`REQ-SIT-004`, `REQ-REV-002`)
+## 운용상황 워크스페이스 목표 완료 조건 (`REQ-OPS-001`~`REQ-OPS-005`, `REQ-MDL-006`, `REQ-APP-003`)
+
+다음은 승인된 목표 완료 조건입니다. 현재 로컬 구현은 OS-L1/2/3 패턴과 검토
+revision, 가능성 평가, 확장 사례 초안까지 제공하며, 아래의 실제 도메인
+인스턴스 분리·OWL `rdf:type` materialization과 정식 Application Ontology graph
+내보내기는 아직 완료하지 않았습니다.
+
+또한 local v1은 stable ID마다 현재 revision 한 건만 편집·보관합니다. 참조는
+revision에 고정되지만 동일 stable ID의 다중 revision 보관·전환 UI와
+`supersedes`/영향·diff/`NeedsRevalidation` 관리는 후속 범위입니다.
+
+- 기준 `OPERATIONAL.md` design-source revision·checksum·section과 seed ID를
+  표시한다.
+- OS-L1을 통제어휘로 표시하고 code·role·정의·OpenXOntology 매핑 상태와 검토
+  결정을 관리한다.
+- OS-L2는 역할이 있는 facet과 versioned fingerprint를, OS-L3는 순서가 있는
+  Scene/Event/Transition step과 graph signature를 가진다.
+- 승인 기록과 실제 도메인 인스턴스를 별도 노드로 만들고 OpenXOntology
+  `rdf:type`은 실제 활동·참여자·조건에만 부여한다.
+- 구조·의미·시간·물리·모델 적용성 Gate별 결과·근거·가정을 표시하고 최종
+  상태를 `Feasible`, `ConditionallyFeasible`, `Infeasible`, `Undetermined`,
+  `OutOfPlantModelScope`로 제한한다.
+- 값이나 관계가 부족하면 `Undetermined`로 두고 속도·TTC·마찰계수 등을 자동
+  추정하지 않는다.
+- `Feasible` 또는 명시적 가정이 있는 `ConditionallyFeasible` 승인 시나리오와
+  `Partial/NotCovered` 모델 커버리지만 `PlantModelExtensionCase`로 생성한다.
+- 확장 사례에서 대상 PlantModelRevision, 물리현상, 요구, 현재/목표 P-Level,
+  ModelGap, 변경 요청, 수용 기준과 검증 명세를 추적한다.
+- 동일 source·OS-L1/2/3 revision 조합의 중복을 결정적 ID와 signature로 차단한다.
+- 모든 변경은 로컬 브라우저 초안과 JSON 교환에 한정하며 원본 OWL graph와 실제
+  모델 파일·파라미터·release를 변경하지 않는다.
+- 가능성 평가나 검토 순서를 위험점수·발생 빈도·ASIL·책임 판정으로 표시하지
+  않는다.
+
+## 보존된 공개자료 탐색 capability 완료 조건 (`REQ-SRC-003`~`REQ-SRC-005`, `REQ-EVD-004`~`REQ-EVD-008`, `REQ-SIT-003`~`REQ-SIT-004`, `REQ-REV-002`)
+
+- 현재 실행 모드를 `Paused`로 표시하고 화면 진입·scope 변경·새로고침으로
+  네트워크 요청을 시작하지 않는다.
+- 기존 DiscoveryRun·SourceRecord·후보·승인 revision과 JSON 교환 capability를
+  보존한다.
+- 재활성화에는 사용자 승인과 Source Registry 권리·기술 gate 재검토가
+  필요하다고 표시한다.
+- 아래 항목은 재활성화 시에만 실행되는 보존 capability의 계약이다.
 
 - 사용자 자료원·검색어 입력 없이 독립 `EvidenceDiscoveryScope`로 질의 계획을
   만들고 구동·제동 정책 초점과 `PublicSourceRegistry-v2`를 scope 서명에 기록한다.
 - Source Registry에서 enabled이고 권리·기술 gate를 통과한 모든 entry를 실행하고
-  포함·제외 자료원과 사유를 표시한다. 현재 유일한 live entry는 GDELT DOC 2.0
-  ArtList 메타데이터이다.
-- 추천 탭 첫 진입 때 scope 서명마다 한 번 GDELT DOC 2.0 ArtList를 조회하고,
+  포함·제외 자료원과 사유를 표시한다. 현재 재활성화 가능한 구현 entry는 GDELT
+  DOC 2.0 ArtList 메타데이터 하나이다.
+- 재활성화된 추천 탭 첫 진입 때 scope 서명마다 한 번 GDELT DOC 2.0 ArtList를 조회하고,
   명시적 재탐색 전에는 같은 범위를 반복 호출하지 않는다.
 - GDELT SourceRecord는 E0/O1 discovery, 생성된 `SituationCandidate`는 O2
   candidate로 표시하고 provider attribution을 유지한다.
@@ -240,8 +317,8 @@ E/O/P 수준
 - 제목의 제동·가속 표현만으로 실제 `Decelerate`·`Accelerate`를 확정하지 않고, 추천 클래스는
   사용자가 승인 전에 수정할 수 있다.
 - 자동 후보는 Candidate graph에 즉시 나타나되 `proposedType` 제안 관계만 가진다.
-  명시적 승인 뒤에만 별도 승인 인스턴스와 선택 클래스의 승인된 `rdf:type`을
-  만든다.
+  명시적 승인 뒤에 별도 승인 record revision과 domain graph를 만들고 선택
+  클래스의 `rdf:type`은 실제 domain instance에만 부여한다.
 - 같은 query URI, `sourceKey`, canonical article URL과 candidate key를 중복 제거한다.
   exact semantic fingerprint가 같은 패턴은 서로 다른 article URL의 SourceRecord도
   근거로 집약하되 각 SourceRecord는 보존하며, 유사 제목만으로 개별 사건을

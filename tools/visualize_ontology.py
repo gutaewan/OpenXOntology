@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ONTOLOGY = ROOT / "ontology" / "OpenXOntology.ttl"
 DEFAULT_OUTPUT = ROOT / "visualization" / "openxontology.html"
 WORKBENCH_TEMPLATE = ROOT / "tools" / "templates" / "openxontology_workbench.html"
+DEFAULT_OPERATIONAL_SEED = ROOT / "data" / "operational_instance_seed.json"
 
 CORE_NAMESPACE = "http://ontology.asam.net/ontologies/Core#"
 DOMAIN_NAMESPACE = "http://ontology.asam.net/ontologies/Domain#"
@@ -30,6 +32,53 @@ def load_graph(path: Path) -> Graph:
     graph = Graph()
     graph.parse(path, format="turtle")
     return graph
+
+
+def load_operational_seed(path: Path) -> Dict[str, object]:
+    """Load and minimally validate the curated OPERATIONAL.md seed workspace."""
+    if not path.is_file():
+        raise FileNotFoundError("Operational seed file not found: {}".format(path))
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError("Invalid operational seed JSON: {}".format(error)) from error
+    if (
+        not isinstance(value, dict)
+        or value.get("kind") != "operational-instance-workspace"
+        or value.get("schemaVersion") != "1.0.0"
+    ):
+        raise ValueError(
+            "Operational seed must be an operational-instance-workspace schema 1.0.0"
+        )
+    source = value.get("designSource")
+    if not isinstance(source, dict) or source.get("path") != "OPERATIONAL.md":
+        raise ValueError("Operational seed must identify OPERATIONAL.md as designSource")
+    if source.get("revision") != "operational-md-v1" or source.get("status") != "Baseline":
+        raise ValueError(
+            "Operational seed designSource must use operational-md-v1 Baseline"
+        )
+    source_sha256 = source.get("sha256")
+    if not isinstance(source_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", source_sha256):
+        raise ValueError("Operational seed designSource.sha256 must be a lowercase SHA-256")
+    source_path = ROOT / "OPERATIONAL.md"
+    if not source_path.is_file():
+        raise FileNotFoundError("Operational design source not found: {}".format(source_path))
+    actual_sha256 = hashlib.sha256(source_path.read_bytes()).hexdigest()
+    if source_sha256 != actual_sha256:
+        raise ValueError(
+            "Operational seed designSource.sha256 does not match OPERATIONAL.md"
+        )
+    for key in (
+        "factors",
+        "situationPatterns",
+        "scenarioPatterns",
+        "assessments",
+        "reviewDecisions",
+        "extensionCases",
+    ):
+        if not isinstance(value.get(key), list):
+            raise ValueError("Operational seed {} must be an array".format(key))
+    return value
 
 
 def first_text(values: Iterable[object]) -> str:
@@ -322,16 +371,19 @@ def render_html(
     depth: int,
     max_nodes: int,
     ontology_name: str = "ASAM OpenXOntology",
+    operational_seed: Optional[Mapping[str, object]] = None,
 ) -> str:
     """Render a self-contained ontology and plant-model workbench."""
     select_neighborhood(dataset, focus_id, depth=depth, max_nodes=max_nodes)
     if not WORKBENCH_TEMPLATE.is_file():
         raise FileNotFoundError("Workbench template not found: {}".format(WORKBENCH_TEMPLATE))
     template = WORKBENCH_TEMPLATE.read_text(encoding="utf-8")
+    seed = operational_seed or load_operational_seed(DEFAULT_OPERATIONAL_SEED)
     replacements = {
         "@@TITLE@@": html.escape(ontology_name),
         "@@TITLE_JSON@@": json_for_html(ontology_name),
         "@@DATASET@@": json_for_html(dataset),
+        "@@OPERATIONAL_SEED@@": json_for_html(seed),
         "@@CONFIG@@": json_for_html(
             {"focus": focus_id, "depth": depth, "maxNodes": max_nodes}
         ),
@@ -346,11 +398,18 @@ def write_visualization(
     focus: Optional[str],
     depth: int,
     max_nodes: int,
+    operational_seed_path: Path = DEFAULT_OPERATIONAL_SEED,
 ) -> Dict[str, object]:
     """Extract, render, and write an ontology workbench."""
     dataset = extract_dataset(graph)
     focus_id = resolve_focus(dataset, focus)
-    rendered = render_html(dataset, focus_id, depth, max_nodes)
+    rendered = render_html(
+        dataset,
+        focus_id,
+        depth,
+        max_nodes,
+        operational_seed=load_operational_seed(operational_seed_path),
+    )
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(rendered, encoding="utf-8")
     return dataset
@@ -371,6 +430,12 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=DEFAULT_OUTPUT,
         help="output HTML path (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--operational-seed",
+        type=Path,
+        default=DEFAULT_OPERATIONAL_SEED,
+        help="curated OPERATIONAL.md seed JSON (default: %(default)s)",
     )
     parser.add_argument(
         "--focus",
@@ -404,6 +469,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
     input_path = args.input.expanduser().resolve()
     output_path = args.output.expanduser().resolve()
+    operational_seed_path = args.operational_seed.expanduser().resolve()
     try:
         graph = load_graph(input_path)
         dataset = write_visualization(
@@ -412,6 +478,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             focus=args.focus,
             depth=args.depth,
             max_nodes=args.max_nodes,
+            operational_seed_path=operational_seed_path,
         )
     except (FileNotFoundError, ValueError) as error:
         parser.error(str(error))

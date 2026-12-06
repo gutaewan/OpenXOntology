@@ -1,5 +1,38 @@
 # 명세 변경 이력
 
+## 0.6.0 — 2026-12-06
+
+- 인터넷·공개자료 자동 탐색을 삭제하지 않는 `Paused` 운영 모드로 전환하고
+  기존 DiscoveryRun·SourceRecord·후보·승인 revision을 보존하도록 `REQ-SRC-005`
+  추가
+- `OPERATIONAL.md`를 사건 증거가 아닌 revision이 고정된
+  `CatalogDesignSource`로 사용하고 설계 source에서 생성된 모든 개념·패턴·
+  시나리오의 section·checksum·revision 계보를 보존하도록 `REQ-OPS-001` 추가
+- OS-L1 통제어휘, OS-L2 차량 독립 상황 패턴, OS-L3 시간적 시나리오 패턴을
+  O-Level·P-Level과 구분하고 OpenXOntology 매핑 상태와 versioned fingerprint를
+  정의하는 `REQ-OPS-002`~`003` 추가
+- 구조·의미·시간·물리·모델 적용성 Gate와
+  `Feasible/ConditionallyFeasible/Infeasible/Undetermined/OutOfPlantModelScope`
+  판정을 정의하는 `REQ-OPS-004` 추가. 가능성 판정은 위험도·ASIL·책임 판단과
+  구분
+- 승인 기록과 실제 도메인 인스턴스를 분리하여 OpenXOntology `rdf:type`은 실제
+  활동·참여자·조건 노드에만 부여하도록 `REQ-OPS-005` 추가
+- 승인된 OS-L2/OS-L3에서 특정 PlantModelRevision의 커버리지와 Gap을 평가해
+  `PlantModelExtensionCase`·변경 요청·수용 기준·검증 명세로 연결하는
+  `REQ-MDL-006` 추가. 실제 모델 파일·파라미터·release 자동 변경은 계속 제외
+- 구동·제동 골든셋을 OS-L2 5개와 OS-L3 가능·모순·정보 부족 각 1개로 확정하고,
+  첫 수직 슬라이스를 `OPERATIONAL.md`에서 플랜트 모델 확장 사례까지의 계보로
+  전환하는 `REQ-APP-003` 추가
+- [운용상황 인스턴스 확장 전략](ontology/instance-extension-strategy.md)을 새
+  기준 문서로 추가하고 OS-Level, 조합 평가, revision·영향 관리와 앱 화면
+  요구사항을 통합 정리
+- 자료원 정책·MVP 아키텍처·워크벤치 명세를 `Paused` 공개자료 capability와
+  `Operational Situation Workspace` 중심 흐름으로 revision하고, 기존 탐색
+  adapter·계보·재활성화 조건은 삭제하지 않고 보존
+- 현재 로컬 구현은 OS-L1/2/3 패턴·검토 revision·평가·확장 사례 초안까지이며,
+  별도 활동·참여자·조건 도메인 인스턴스와 OpenXOntology `rdf:type`
+  materialization은 `REQ-OPS-005`의 승인된 후속 범위임을 명시
+
 ## 0.5.0 — 2026-12-06
 
 - `REQ-SRC-004`를 추가하고 `REQ-SIT-002`~`REQ-SIT-003`, `REQ-SRC-002`~`REQ-SRC-003`,

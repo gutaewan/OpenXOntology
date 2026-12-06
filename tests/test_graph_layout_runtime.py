@@ -228,6 +228,17 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, self.source)
 
+    def test_operational_stage_panels_match_the_tallest_panel(self):
+        self.assertIn(".operational-levels {", self.source)
+        operational_levels_css = section(
+            self.source,
+            "    .operational-levels {",
+            "\n    .operational-list {",
+        )
+        self.assertIn("grid-auto-rows: 1fr", operational_levels_css)
+        self.assertIn("align-items: stretch", operational_levels_css)
+        self.assertNotIn("align-items: start", operational_levels_css)
+
     def test_manual_node_drag_position_is_not_clamped_to_layout_bounds(self):
         helper = javascript_function(self.source, "unboundedGraphPosition")
         script = textwrap.dedent(

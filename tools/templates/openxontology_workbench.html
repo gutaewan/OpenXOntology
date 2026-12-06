@@ -218,7 +218,7 @@
     .review-feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-left: 4px solid var(--focus); border-radius: 5px; background: var(--panel-alt); }
     .review-feedback[data-tone="success"] { border-left-color: var(--candidate-edge); }
     .review-feedback[data-tone="warning"] { border-left-color: var(--danger); }
-    .operational-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .operational-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 16px; align-items: stretch; }
     .operational-list { display: grid; gap: 8px; max-height: 520px; overflow: auto; }
     .operational-card { display: grid; gap: 7px; padding: 11px; border: 2px solid var(--border); border-radius: 7px; background: var(--panel-alt); }
     .operational-card[data-review-status="Candidate"] { border-color: var(--candidate-edge); }

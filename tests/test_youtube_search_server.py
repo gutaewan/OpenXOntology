@@ -1,15 +1,49 @@
+import errno
 import json
 import unittest
 from datetime import datetime, timezone
 
 from tools.youtube_search_server import (
     DISCOVERY_POLICY_VERSION,
+    bind_loopback_server,
     discover_youtube_videos,
     is_driving_metadata,
 )
 
 
 class YoutubeSearchServerTests(unittest.TestCase):
+    def test_default_bind_skips_an_occupied_port(self):
+        attempts = []
+        sentinel = object()
+
+        def fake_server_factory(address, handler):
+            attempts.append(address)
+            if address[1] == 8765:
+                raise OSError(errno.EADDRINUSE, "occupied")
+            return sentinel
+
+        server, selected, occupied = bind_loopback_server(
+            8765,
+            allow_fallback=True,
+            server_factory=fake_server_factory,
+        )
+        self.assertIs(server, sentinel)
+        self.assertEqual(selected, 8766)
+        self.assertEqual(occupied, (8765,))
+        self.assertEqual(attempts, [("127.0.0.1", 8765), ("127.0.0.1", 8766)])
+
+    def test_explicit_occupied_port_does_not_silently_move(self):
+        def fake_server_factory(address, handler):
+            raise OSError(errno.EADDRINUSE, "occupied")
+
+        with self.assertRaises(OSError) as context:
+            bind_loopback_server(
+                8765,
+                allow_fallback=False,
+                server_factory=fake_server_factory,
+            )
+        self.assertEqual(context.exception.errno, errno.EADDRINUSE)
+
     def test_metadata_classifier_rejects_simulated_driving(self):
         self.assertTrue(is_driving_metadata("Night highway driving POV", "dashcam road trip"))
         self.assertTrue(is_driving_metadata("야간 차량 주행", "고속도로 블랙박스"))

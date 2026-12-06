@@ -9,6 +9,7 @@ download or proxy audiovisual content.
 from __future__ import annotations
 
 import argparse
+import errno
 import html
 import json
 import os
@@ -21,7 +22,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Type
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -333,8 +334,37 @@ def bounded_environment_integer(name: str, default: int, minimum: int, maximum: 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Serve the workbench with direct YouTube metadata search")
-    parser.add_argument("--port", type=int, default=8765, help="loopback HTTP port (default: 8765)")
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help="loopback HTTP port; when omitted, start at 8765 and skip occupied ports",
+    )
     return parser
+
+
+ServerFactory = Callable[[Tuple[str, int], Type[SimpleHTTPRequestHandler]], ThreadingHTTPServer]
+
+
+def bind_loopback_server(
+    preferred_port: int,
+    *,
+    allow_fallback: bool,
+    server_factory: ServerFactory = ThreadingHTTPServer,
+) -> Tuple[ThreadingHTTPServer, int, Sequence[int]]:
+    if preferred_port < 1 or preferred_port > 65535:
+        raise ValueError("port must be between 1 and 65535")
+    attempts = range(preferred_port, min(65535, preferred_port + (20 if allow_fallback else 0)) + 1)
+    occupied: List[int] = []
+    for port in attempts:
+        try:
+            return server_factory(("127.0.0.1", port), YouTubeWorkbenchHandler), port, tuple(occupied)
+        except OSError as error:
+            if error.errno != errno.EADDRINUSE:
+                raise
+            occupied.append(port)
+    tried = f"{preferred_port}~{attempts.stop - 1}" if allow_fallback else str(preferred_port)
+    raise OSError(errno.EADDRINUSE, f"loopback port {tried} is already in use")
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -342,12 +372,33 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     api_key = os.environ.get("YOUTUBE_API_KEY", "").strip()
     if not api_key:
         raise SystemExit("YOUTUBE_API_KEY 환경변수가 필요합니다. API 키는 HTML이나 저장소에 넣지 마세요.")
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), YouTubeWorkbenchHandler)
+    environment_port = os.environ.get("YOUTUBE_PORT", "").strip()
+    try:
+        preferred_port = args.port if args.port is not None else int(environment_port or "8765")
+    except ValueError:
+        raise SystemExit("YOUTUBE_PORT는 1~65535 범위의 정수여야 합니다.") from None
+    explicit_port = args.port is not None or bool(environment_port)
+    try:
+        server, selected_port, occupied = bind_loopback_server(
+            preferred_port,
+            allow_fallback=not explicit_port,
+        )
+    except ValueError:
+        raise SystemExit("포트는 1~65535 범위여야 합니다.") from None
+    except OSError as error:
+        if error.errno == errno.EADDRINUSE:
+            raise SystemExit(
+                f"127.0.0.1:{preferred_port} 포트가 사용 중입니다. "
+                "실행 중인 서버를 사용하거나 YOUTUBE_PORT=8766 또는 --port 8766을 지정하세요."
+            ) from None
+        raise
     server.youtube_api_key = api_key  # type: ignore[attr-defined]
     server.lookback_days = bounded_environment_integer("YOUTUBE_LOOKBACK_DAYS", 7, 1, 30)  # type: ignore[attr-defined]
     server.max_results = bounded_environment_integer("YOUTUBE_MAX_RESULTS", 25, 1, 50)  # type: ignore[attr-defined]
     server.queries = configured_queries()  # type: ignore[attr-defined]
-    print(f"OpenXOntology workbench: http://127.0.0.1:{args.port}/visualization/openxontology.html")
+    if occupied:
+        print(f"Port {', '.join(map(str, occupied))} is already in use; selected {selected_port}.")
+    print(f"OpenXOntology workbench: http://127.0.0.1:{selected_port}/visualization/openxontology.html")
     print("YouTube metadata direct search is enabled. Ctrl+C stops the local server.")
     try:
         server.serve_forever()

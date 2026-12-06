@@ -297,7 +297,10 @@ make youtube-app
 
 기본 검색 범위는 최근 7일·최대 25건이며 `YOUTUBE_LOOKBACK_DAYS`(1~30),
 `YOUTUBE_MAX_RESULTS`(1~50), `YOUTUBE_SEARCH_QUERIES`(`||` 구분)로 server policy를
-배포 시 고정할 수 있습니다. UI에는 사용자 검색어 입력을 제공하지 않습니다.
+배포 시 고정할 수 있습니다. UI에는 사용자 검색어 입력을 제공하지 않습니다. 기본
+포트 `8765`가 사용 중이면 다음 가용 loopback 포트를 자동 선택하고 실제 URL을
+출력합니다. `YOUTUBE_PORT` 또는 `--port`를 명시한 경우에는 자동 이동하지 않고
+충돌 해결 방법을 안내합니다.
 
 ## 10. 권장 라이브러리
 

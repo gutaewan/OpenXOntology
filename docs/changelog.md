@@ -2,6 +2,9 @@
 
 ## 1.1.0 — 2026-12-07
 
+- 기본 loopback 포트 `8765`가 다른 앱에 의해 사용 중일 때 traceback으로 종료하지
+  않고 다음 가용 포트를 자동 선택해 실제 workbench URL을 출력하도록 개선. 사용자가
+  `YOUTUBE_PORT`나 `--port`를 명시한 충돌은 대체 포트 지정 방법과 함께 종료
 - YouTube 신규 영상 목록의 사용자 JSON 가져오기를 제거하고 `신규 영상 검색`
   버튼과 loopback `tools/youtube_search_server.py`를 추가. backend가 공식
   `search.list`·`videos.list`를 직접 호출하고 기존 video ID·최근 조회시각을 이용해

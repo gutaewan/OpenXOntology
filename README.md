@@ -124,10 +124,12 @@ export YOUTUBE_API_KEY='Google Cloud Console에서 발급한 키'
 make youtube-app
 ```
 
-그런 다음 터미널에 표시된 `http://127.0.0.1:8765/visualization/openxontology.html`을
-열고 `YouTube 운용상황 추출 → 신규 영상 검색`을 누릅니다. 검색어는 시스템 정책에
-고정되어 사용자가 입력하지 않으며, API key는 브라우저·HTML·저장소에 기록하지
-않습니다.
+그런 다음 터미널에 표시된 workbench URL을 열고 `YouTube 운용상황 추출 → 신규
+영상 검색`을 누릅니다. 기본 포트는 `8765`이며 이미 사용 중이면 서버가 다음 가용
+포트를 선택해 실제 URL을 출력합니다. 포트를 고정하려면 `YOUTUBE_PORT=8766 make
+youtube-app` 또는 `python tools/youtube_search_server.py --port 8766`을 사용합니다.
+검색어는 시스템 정책에 고정되어 사용자가 입력하지 않으며, API key는 브라우저·
+HTML·저장소에 기록하지 않습니다.
 
 초기 운용상황 작업공간은 `OPERATIONAL.md`와 SHA-256으로 고정한
 `data/operational_instance_seed.json`의 현재 schema에서 생성됩니다. 이미 알고

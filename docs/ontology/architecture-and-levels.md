@@ -15,7 +15,17 @@
 
 ### Application Ontology
 
-원본을 import하고 다음 영역을 확장합니다.
+[`ontology/OpenXApplicationOntology.ttl`](../../ontology/OpenXApplicationOntology.ttl)은
+원본을 읽기 전용으로 import/reuse합니다. v0.1 TTL은 현재 수직 슬라이스의
+`OperationalClassificationConcept`, reified `OntologyRelationAssertion`, 관계
+rule/profile, `InferredOperationalSituation`, `TemporalScenario`를 formalize합니다.
+이 operational core class/property vocabulary의 source of truth는 TTL이며 seed
+JSON은 그 IRI·version·checksum과 versioned closed-world constraint profile을
+참조합니다.
+
+Application architecture의 전체 논리 영역은 다음과 같습니다. operational core
+밖의 evidence/review/model-bridge 항목은 현재 JSON·문서 계약이며 이후 TTL release에서
+formalize합니다.
 
 - 탐색·출처·권리: `EvidenceDiscoveryScope`, `DiscoveryRun`,
   `SourceRegistryEntry`, `SourceArtifact`, `SourceRecord`, `NewsArticleMetadata`, `SourceFragment`,
@@ -23,9 +33,10 @@
 - 증거: `Claim`, `ReportedClaim`, `OfficialEvidence`, `StatisticalObservation`
 - 사례·상황: `IncidentCase`, `SituationCandidate`, `DefectMechanismCandidate`,
   `ApprovedOperationalSituation`, `ApprovedOntologyInstance`
-- 운용상황 확장: `CatalogDesignSource`, `OperationalFactorConcept`,
-  `OperationalSituationPattern`, `OperationalScenarioPattern`, `SceneSnapshot`,
-  `ScenarioStep`, `CombinationAssessment`
+- 운용상황 확장: `CatalogDesignSource`, `OperationalClassificationConcept`,
+  `DomainOccurrence`, `OntologyRelationAssertion`,
+  `RelationInferenceRule`, `InferredOperationalSituation`, `TemporalScenario`,
+  `SceneSnapshot`, `ScenarioStep`, `CombinationAssessment`
 - 제어·반응: `BrakeDemand`, `PropulsionDemand`, `BrakingResponse`,
   `PropulsionResponse`, `InsufficientResponse`
 - 검토: `MappingProposal`, `ReviewDecision`, `ReviewStatus`, `ChangeSet`
@@ -42,7 +53,7 @@
   `ValidationResult`
 
 ```text
-ApprovedOperationalSituation
+ReviewDecision-approved InferredOperationalSituation / TemporalScenario
 → requiresRepresentationOf PhysicalPhenomenon
 → PlantModelRequirement
 → ModelCoverageAssessment
@@ -70,13 +81,29 @@ SituationCandidate / DefectMechanismCandidate
 → proposedType OpenXOntologyClass
 
 ReviewDecision(Approved)
-→ approves ApprovedOperationalSituationRevision / ApprovedOntologyInstanceRevision
-→ describesDomainGraph OperationalSituationPattern / OperationalScenarioPattern
+→ approves immutable Classification / Relation / Situation / Scenario revision
 
-OperationalSituationPattern / OperationalScenarioPattern
-→ containsDomainInstance Activity / Participant / Condition
+OperationalClassificationConcept
+→ occurrenceStatus ClassificationOnly
+→ denotesClass OpenXOntologyClass
+OntologyRelationAssertion
+→ subjectPrototype / intendedPredicate IRI / objectPrototype
+RelationInferenceRule + OntologyRelationAssertion
+→ derives InferredOperationalSituation(reviewStatus Candidate)
+ReviewDecision(Approved)
+→ approves InferredOperationalSituation revision
+TemporalScenario(candidate)
+→ hasInitialSituation InferredOperationalSituation
+→ hasStep ScenarioStep / SceneSnapshot
+
+InferredOperationalSituation / TemporalScenario
+→ mayCreate PlantModelExtensionCase
+→ mayBindTo PlantModelElement
+InferredOperationalSituation / TemporalScenario
+→ mayMaterializeDomainGraph Activity / Participant / Condition
 Domain instance
 → rdf:type OpenXOntologyClass
+→ instantiatesPrototype OperationalClassificationConcept
 SourceRecord
 → supportsApproved ApprovedOperationalSituation / ApprovedOntologyInstance
 
@@ -87,12 +114,18 @@ ApprovedOperationalSituation / ApprovedOntologyInstance
 → bindsTo PlantModelElement
 ```
 
-위 `containsDomainInstance`와 domain-instance `rdf:type`은 승인된 목표
-아키텍처입니다. 현재 로컬 앱은 `OperationalFactorConcept`,
-`OperationalSituationPattern`, `OperationalScenarioPattern`, step과 검토 revision을
-JSON 작업공간/가시화에 표현하지만, 별도 Activity·Participant·Condition 노드와
-그 OWL assertion은 생성하지 않습니다. 이 materialization이 구현·검증되기 전까지
-`REQ-OPS-005`는 `Approved` 상태를 유지합니다.
+위 `mayMaterializeDomainGraph`와 domain-instance `rdf:type`은 승인된 목표
+아키텍처입니다. `OperationalClassificationConcept`와 관계 추론 결과는 실제 사건
+occurrence가 아니므로 그 자체를 `Activity`·`Participant`·`Condition`으로
+타입화하지 않습니다. `OntologyRelationAssertion`도 prototype 참조와 intended
+predicate IRI를 담은 reified template이며 OpenXOntology base predicate triple이
+아닙니다. intended predicate는 Base 또는 Application Ontology TTL에 선언되어야
+하며, base triple은 실제 occurrence graph를 materialize할 때만 생성합니다.
+별도 occurrence graph materialization과 정식 OWL assertion 내보내기는 후속
+범위이며, 구현·검증되기 전까지 `REQ-OPS-005`는 `Approved` 상태를 유지합니다.
+legacy JSON의 `OperationalFactorConcept`, `OperationalSituationPattern`,
+`OperationalScenarioPattern`은 import migration 입력일 뿐 신규 엔티티 이름으로
+사용하지 않습니다.
 
 `EvidenceDiscoveryScope`와 `PlantModelTargetProfile`은 독립 객체입니다.
 `EvidenceDiscoveryScope`는 관할·언어·최근 조회일수·온톨로지 초점과
@@ -112,9 +145,10 @@ URI와 후보의 run ID 집합은 이 manifest에 연결되어야 합니다.
 자동화는 Candidate graph에 `SituationCandidate` 또는
 `DefectMechanismCandidate` 개체를 만들 수 있습니다. 이 개체는 Application
 Ontology 후보 클래스의 인스턴스이고 OpenXOntology 클래스에는 승인 전
-`proposedType`으로 연결됩니다. 사람 승인 뒤 별도 불변 revision의
-`ApprovedOperationalSituation` 또는 `ApprovedOntologyInstance`를 생성할 때만
-선택한 OpenXOntology 클래스의 승인된 `rdf:type`을 사용합니다.
+`proposedType`으로 연결됩니다. 사람 승인은 별도 불변 revision의
+`ApprovedOperationalSituation` 또는 `ApprovedOntologyInstance`와 승인된 class
+mapping을 만들지만, 선택 OpenXOntology 클래스의 `rdf:type`은 그 revision이
+기술하는 실제 domain occurrence를 별도로 materialize할 때만 사용합니다.
 
 승인 revision과 실제 도메인 인스턴스는 별도 노드입니다. 승인 revision은 대상
 graph, 결정, reviewer와 계보를 기술하고 `Decelerate`, `Vehicle`, `Road` 같은
@@ -145,27 +179,44 @@ Claim·IncidentCase를 자동 생성하지 않고 `supportsCandidate`로 후보�
   경우 source key를 fingerprint에 포함한다.
 - 같은 pattern fingerprint는 다시 만들지 않고 새 SourceRecord에서 기존 후보로
   `supportsCandidate` 근거를 연결한다. 각 source identity와 SourceRecord 자체는 보존한다.
-- 제목·문장 유사도만으로 동일 사건·패턴으로 자동 병합하지 않는다. 참여자 역할·
-  환경·시간·적용조건은 OS-L2/OS-L3 frame schema version에서 추가하며 구
-  `SituationFrame-v1`과 암묵적으로 병합하지 않는다.
+- 제목·문장 유사도만으로 동일 사건·패턴으로 자동 병합하지 않는다. 보존된
+  공개자료 후보 schema와 관계 추론 상황 schema는 서로 다른 provenance와
+  fingerprint version을 사용하며 암묵적으로 병합하지 않는다.
 
-## OS-Level: 운용상황 구성 수준
+## 분류 인스턴스·관계 추론·시간 시나리오
 
-OS-Level은 E/O/P-Level과 독립적으로 상황이 분류·조합·시간 전개 중 어디까지
-구성됐는지를 나타냅니다. 상세 기준과 구현 순서는
+운용상황 구성 단계는 E/O/P-Level과 독립적입니다. 기존 OS-L1/2/3 명칭은
+호환용 legacy ID에서만 보존하고, 상세 기준과 구현 순서는
 [운용상황 인스턴스 확장 전략](instance-extension-strategy.md)을 따릅니다.
 
-| 수준 | 의미 | 권장 엔티티 |
+| 단계 | 의미 | 권장 엔티티 |
 |---|---|---|
-| `OS-L1` | 행동·도로·환경·참여자·차량 상태·사건 등의 통제어휘 | `OperationalFactorConcept` |
-| `OS-L2` | 역할·제약이 있는 차량 독립 상황 조합 | `OperationalSituationPattern` |
-| `OS-L3` | 초기 Scene→사건→반응→결과의 시간적 전개 | `OperationalScenarioPattern` |
+| 분류 개념 인스턴스 | 행동·도로·환경·참여자·차량 상태·사건의 알려진 분류 값 | `OperationalClassificationConcept` |
+| 관계 추론 상황 | ontology relation assertion과 rule을 만족하는 연결된 subgraph; 후보/승인은 review status와 결정으로 구분 | `InferredOperationalSituation` |
+| 시간 시나리오 | 초기 Scene→사건→반응→결과의 시간적 전개 | `TemporalScenario` |
 
-OS-L1 항목은 `Exact`, `Close`, `ExtensionNeeded`, `Rejected` 중 하나의 상태로
-OpenXOntology와 매핑합니다. OS-L2 identity는 정렬된 factor revision·역할·제약의
-fingerprint이고, OS-L3 identity는 순서가 있는 Scene/Event/Transition graph
-signature입니다. 패턴과 실제 사고 occurrence, 시나리오와 시험·시뮬레이션
-`ScenarioExecution`은 각각 분리합니다.
+분류 개념 인스턴스는 `rdf:type app:OperationalClassificationConcept`,
+`occurrenceStatus=ClassificationOnly`를 가지며 `Exact`, `Close`,
+`ExtensionNeeded`, `Rejected` 중 하나의 상태로 OpenXOntology class에
+`denotesClass` mapping합니다. `Exact/Close`에는 target 한 개가 필수이고,
+`ExtensionNeeded`는 Application class 선언 전 target 없이 사유만 가질 수 있으며
+`Rejected`는 mapping을 만들지 않습니다. OpenXOntology domain class의 `rdf:type`은
+실제 `DomainOccurrence`에만 사용합니다.
+관계 추론 상황 identity는 rule version, node revision, predicate IRI와 제약을
+정렬하고 Base/Application Ontology checksum, inference engine과 entailment/
+closed-world profile version을 포함한 graph fingerprint입니다. 시간 시나리오 identity는 순서가 있는
+Scene/Event/Transition graph signature입니다. `OperationalClassificationConcept`와 실제 사고
+occurrence, 시간 시나리오와 시험·시뮬레이션 `ScenarioExecution`은 각각
+분리합니다.
+
+관계 추론 후보는 revision이 고정되고 schema/참조 검증을 통과한 eligible baseline
+node와 reified assertion snapshot에만 적용합니다.
+local v1은 일반 OWL open-world 추론이 아니라 versioned closed-world rule
+evaluation입니다. 현재 profile은 anchor의 명시 outgoing assertion에 대해 predicate
+허용 목록, root/object dimension, subject/object role, 역할 유일성과 min/max
+cardinality를 검사합니다. class/property hierarchy, property path entailment와
+`requires`/`excludes` closure는 후속 profile 범위입니다. 관계 없는 값의 Cartesian
+product나 무작위 조합은 허용하지 않습니다.
 
 결합 결과는 구조·의미·시간·물리·운영영역·모델 적용성 Gate를 거쳐
 `Feasible`, `ConditionallyFeasible`, `Infeasible`, `Undetermined`,

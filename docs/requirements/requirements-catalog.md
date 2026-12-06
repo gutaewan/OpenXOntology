@@ -1,4 +1,4 @@
-# 요구사항 카탈로그 v0.6.0
+# 요구사항 카탈로그 v0.7.0
 
 ## ID와 상태 규칙
 
@@ -24,11 +24,14 @@
 | `REQ-SIT-002` | MVP 대상 지역은 한국·미국·유럽이다. | 검색 scope는 `ALL/KR/US/EU`를 지원하고 자료별 지역 필드의 의미를 보존한다. GDELT `sourcecountry`는 매체·출처 국가로만 기록하며 더 강한 근거 없이 사건 발생지역·관할로 승격하지 않는다. | Approved |
 | `REQ-SIT-003` | 플랜트 모델 선택과 독립적으로 출처가 보존된 상황 후보 인스턴스를 자동 생성한다. | 권리·기술 gate를 통과한 일반 뉴스·공개 웹 메타데이터 중 제목에 구동·제동 정책 용어가 일치하는 관련 레코드마다 결정적 ID의 `SituationCandidate`를 Candidate graph에 생성하고 OpenXOntology 클래스에는 승인 전 제안 관계 `proposedType`으로 연결한다. 비관련 레코드는 SourceRecord나 후보로 보존하지 않고 `DiscoveryRun`의 정규화 제외·응답 중복·정책 제외 건수로 구분해 감사한다. 자동 생성만으로 승인된 `rdf:type` 또는 `ApprovedOperationalSituation`이 되지 않는다. | Implemented |
 | `REQ-SIT-004` | 동일한 상황 패턴의 중복 노드 대신 근거를 집약한다. | 차량 독립 `OperationalSituationPattern` 수준에서 MVP `SituationFrame-v1`의 후보 종류·제안 클래스·상황·요구·반응·구성품 계열이 모두 같은 exact semantic fingerprint일 때만 새 SourceRecord에서 기존 후보로 `supportsCandidate` 근거를 추가한다. 이는 사고 occurrence 동일성 판정이 아니며, 각 출처 레코드는 별도 SourceRecord로 보존하고 불완전 frame은 source-bound로 유지한다. 참여자·환경·시간·적용조건 확장은 후속 schema version으로 관리한다. | Implemented |
-| `REQ-OPS-001` | `OPERATIONAL.md`를 최초 운용상황 인스턴스 확장의 설계 기준으로 사용한다. | 파일을 기사·사건 증거가 아닌 `CatalogDesignSource`로 분류하고 최초 기준 commit·checksum·section을 고정한 뒤 생성된 개념·패턴·시나리오와 양방향 추적한다. revision이 고정되지 않은 내용은 승인 graph의 기준 source로 사용하지 않는다. | Approved |
-| `REQ-OPS-002` | 운용상황 구성 수준을 `OS-L1/OS-L2/OS-L3`로 분리한다. | OS-L1은 통제어휘 분류 개념, OS-L2는 차량 독립 상황 패턴, OS-L3는 시간적 시나리오 패턴으로 표현하며 O-Level·P-Level과 독립적으로 관리한다. | Approved |
-| `REQ-OPS-003` | OS-L1을 OpenXOntology와 검토 가능한 상태로 매핑하고 OS-L2/OS-L3를 결정적으로 식별한다. | 매핑을 `Exact/Close/ExtensionNeeded/Rejected`로 표시하고 역할·제약을 포함한 OS-L2 fingerprint와 순서가 있는 OS-L3 graph signature를 사용한다. 구 `SituationFrame-v1`과 새 frame version을 암묵적으로 병합하지 않는다. | Approved |
-| `REQ-OPS-004` | 결합된 운용상황의 구조·의미·시간·물리·모델 적용 가능성을 단계적으로 평가한다. | Gate별 근거와 가정을 보존하고 최종 상태를 `Feasible/ConditionallyFeasible/Infeasible/Undetermined/OutOfPlantModelScope` 중 하나로 제시한다. 값이 부족하면 불가능으로 단정하지 않으며 가능성 판정을 위험도·ASIL·책임 판정으로 사용하지 않는다. | Approved |
-| `REQ-OPS-005` | 승인 기록과 실제 도메인 인스턴스를 분리한다. | `ReviewDecision`과 불변 승인 revision은 대상 domain graph를 기술하고, `Decelerate` 등 OpenXOntology `rdf:type`은 실제 활동·참여자·조건 노드에만 부여한다. 승인 기록 자체를 도메인 활동이나 객체로 타입화하지 않는다. | Approved |
+| `REQ-OPS-001` | `OPERATIONAL.md`를 최초 운용상황 인스턴스 확장의 설계 기준으로 사용한다. | 파일을 기사·사건 증거가 아닌 `CatalogDesignSource`로 분류하고 최초 기준 commit·checksum·section을 고정한 뒤 분류 개념 인스턴스·관계 assertion/rule·추론 상황·시간 시나리오와 양방향 추적한다. revision이 고정되지 않은 내용은 승인 graph의 기준 source로 사용하지 않는다. | Approved |
+| `REQ-OPS-002` | 운용상황 구성 수준을 `OS-L1/OS-L2/OS-L3`로 분리한다. | 기존 3단계 명칭은 이력을 보존하되 `REQ-OPS-006`~`008`의 분류 개념 인스턴스→관계 추론 상황→시간 시나리오 모델로 대체한다. | Superseded |
+| `REQ-OPS-003` | OS-L1을 OpenXOntology와 검토 가능한 상태로 매핑하고 OS-L2/OS-L3를 결정적으로 식별한다. | 기존 수동 상황 조합·OS-L3 명칭을 포함한 계약은 `REQ-OPS-006`~`008`로 대체한다. 기존 stable ID는 import migration에서만 legacy alias로 보존한다. | Superseded |
+| `REQ-OPS-004` | 관계 추론 상황과 시간 시나리오의 구조·의미·시간·물리·모델 적용 가능성을 단계적으로 평가한다. | Gate별 근거와 가정을 보존하고 최종 상태를 `Feasible/ConditionallyFeasible/Infeasible/Undetermined/OutOfPlantModelScope` 중 하나로 제시한다. 값이 부족하면 불가능으로 단정하지 않으며 가능성 판정을 위험도·ASIL·책임 판정으로 사용하지 않는다. | Approved |
+| `REQ-OPS-005` | 승인 기록과 온톨로지 인스턴스를 분리한다. | `ReviewDecision`과 불변 승인 revision은 대상 graph를 기술할 뿐 분류 개념·활동·참여자·조건으로 타입화하지 않는다. 알려진 분류 개념 인스턴스는 `kind=OperationalClassificationConcept`, `occurrenceStatus=ClassificationOnly`와 별도 ID로 실제 사건 `DomainOccurrence`와 구분한다. | Approved |
+| `REQ-OPS-006` | 이미 알고 있는 운용 분류 개념을 온톨로지 인스턴스로 관리한다. | 각 분류 개념 인스턴스는 안정적 ID·revision·역할·출처, `rdf:type app:OperationalClassificationConcept`, `occurrenceStatus=ClassificationOnly`와 mapping status를 가진다. `Exact/Close`는 하나의 `app:denotesClass` target이 필수이고, `ExtensionNeeded`는 Application class 선언 전 target 없이 사유를 가질 수 있으며 `Rejected`는 mapping을 만들지 않는다. OpenXOntology domain class의 `rdf:type`은 실제 `DomainOccurrence`에만 부여한다. 기존 `OS-L1-*` ID는 opaque 호환 key로 읽을 수 있지만 UI의 주 명칭은 `분류 개념 인스턴스`다. | Approved |
+| `REQ-OPS-007` | 상황은 사용자가 직접 만들거나 무작위 조합하지 않고 온톨로지 관계 기반으로 추론한다. | prototype 사이의 관계는 `subjectPrototype/predicateIRI/objectPrototype`을 가진 reified `OntologyRelationAssertion`으로 저장하고 base predicate triple은 occurrence materialization 전에는 만들지 않는다. revision 고정·schema/참조 검증을 통과한 eligible baseline snapshot에 class/property hierarchy, domain/range, `requires/excludes`, 역할 cardinality와 versioned inference rule을 closed-world로 적용해 만족하는 연결 subgraph만 `관계 추론 상황 후보`로 생성한다. 결과에 ontology·rule·engine/profile version, 개체 revision, 관계, 제외 근거와 결정적 fingerprint를 보존하며 Cartesian product와 무근거 조합을 금지한다. 승인 graph 및 평가·확장 사례로 승격하려면 입력 분류·assertion·rule과 추론 결과의 승인 의존성을 모두 충족해야 한다. | Approved |
+| `REQ-OPS-008` | 시간 전개는 별도 `시간 시나리오`로 유지하고 `OS-L3` 명칭을 사용하지 않는다. | revision이 고정된 관계 추론 상황 후보를 초기 장면으로 참조하고 사건→요구/행동→관찰 반응→결과의 순서와 graph signature를 유지한다. 시간 시나리오의 활성 승인·평가·확장 승격에는 참조한 추론 상황과 상류 입력의 승인 의존성을 요구한다. 신규 ID는 `TS-*`를 사용하고 기존 `OS-L3-*`는 import migration용 legacy alias로만 허용한다. | Approved |
 | `REQ-SRC-001` | 자료원 접근권과 사용범위를 Source Registry에서 관리한다. | 저장·AI 처리·표시·내보내기·보존 권한을 확인하기 전 수집기가 실행되지 않는다. | Approved |
 | `REQ-SRC-002` | 허가 기사, 허용된 GDELT E0 메타데이터와 TAAS·NHTSA·유럽 공식자료를 MVP 자료로 사용한다. | GDELT는 Source Registry gate를 통과한 6개 메타데이터 필드만 사용하고 제공자 attribution을 표시한다. 기사 본문은 계약 범위에서만 사용하며 GDELT 메타데이터 이용권을 원 출판사 본문 권리로 간주하지 않는다. 공식자료는 역할·버전·제약을 보존한다. | Approved |
 | `REQ-SRC-003` | 자동 탐색은 Source Registry에서 활성화되고 권리·기술 gate를 통과한 모든 자료원을 실행한다. | 각 자료원에 `enabled`, AI 처리·표시·메타데이터 내보내기·보존 권리, adapter 가용성과 제외 사유를 기록한다. 매 실행의 계획·포함·제외·실패 자료원과 사유, 범위, 정책, raw·정규화·정규화 제외·응답 중복·정책 관련·정책 제외·신규·라이브러리 중복 건수를 `DiscoveryRun` manifest에 보존하고 결과에 표시한다. 재활성화 가능한 구현 registry entry는 GDELT DOC 2.0 메타데이터 한 자료원이며 현재 실행 모드는 `REQ-SRC-005`에 따라 `Paused`이다. | Implemented |
@@ -42,27 +45,28 @@
 | `REQ-EVD-006` | 자동 탐색 결과와 소스 자료의 중복을 제거한다. | 한 실행 안에서 같은 질의를 한 번만 수행하고, GDELT 응답은 canonical article URL로 만든 `sourceKey`와 canonical URI로 중복 제거한다. 활성 승인 인스턴스와 같은 fingerprint의 결과는 새 후보로 만들지 않고 승인 인스턴스와 일치한 SourceRecord로 보존하며, 서로 다른 기사 URL은 제목이 유사하다는 이유만으로 합치지 않는다. | Implemented |
 | `REQ-EVD-007` | 정규화된 자료에서 후보 온톨로지 인스턴스를 자동 생성하되 승인 사실로 승격하지 않는다. | 제목에 구동·제동 정책 용어가 일치한 GDELT E0/O1 discovery 기사 메타데이터에서 O2 candidate `SituationCandidate`를 자동 생성하고 출처·탐색 실행·제안 클래스·생성 정책을 연결한다. E0 근거의 후보는 기사 내용의 사실성이나 사건 발생을 확정하지 않으며, 사용자 승인 전에는 OpenXOntology 클래스의 승인된 `rdf:type` 또는 `ApprovedOperationalSituation`을 생성하지 않는다. | Implemented |
 | `REQ-EVD-008` | 중복 소스와 동일 후보 인스턴스를 결정적 키로 제외한다. | 자료는 registry ID와 canonical article URL로 중복 제거한다. 후보는 versioned 정규화 frame과 제안 클래스의 결정적 fingerprint로 중복 제거하며, exact semantic pattern이 같으면 URL이 다른 SourceRecord를 하나의 후보에 근거로 집약한다. 불완전 frame은 source-bound로 유지하고 제목 유사도만으로 기사·사건을 병합하지 않는다. | Implemented |
-| `REQ-ONT-001` | 별도 Application Ontology v0.1을 정의한다. | OpenXOntology 원본을 수정하지 않고 Source, Claim, Situation, Review, Model Bridge를 확장한다. | Approved |
+| `REQ-ONT-001` | 별도 Application Ontology v0.1을 정의한다. | [`ontology/OpenXApplicationOntology.ttl`](../../ontology/OpenXApplicationOntology.ttl)에 ontology/version IRI와 Base import 경계, `OperationalClassificationConcept`, reified `OntologyRelationAssertion`, relation rule/profile, `InferredOperationalSituation`과 `TemporalScenario`의 MVP vocabulary를 정식 RDF/OWL로 선언한다. OpenXOntology 원본은 수정하지 않으며 JSON의 `app:*` 문자열만으로 formal vocabulary를 대체하지 않는다. occurrence materialization SHACL과 전체 evidence/review/model-bridge vocabulary의 formalization은 후속 범위다. | Implemented |
 | `REQ-LVL-001` | 모든 항목에 E/O/P 수준 기준을 적용한다. | 자료 이용 수준, 의미 표현 수준, 모델 능력을 독립적으로 표시하고 승격 규칙을 검증한다. | Approved |
 | `REQ-VIS-001` | 현재 온톨로지의 클래스와 상속 관계를 시각적으로 탐색한다. | 클래스 검색, 상·하위 상속 관계 탐색, 상세 설명, 범위 필터가 가능하고 현재 TTL에서 재생성된다. | Implemented |
 | `REQ-VIS-002` | 출처·상황·모델·영향 가시화를 단계적으로 제공한다. | 출처 계보, 상황 시간선, 모델 브리지, 수준 매트릭스, 영향·diff 뷰가 추적 경로를 보인다. | Approved |
 | `REQ-VIS-003` | 관계 그래프를 동적으로 확대·축소하고 이동할 수 있어야 한다. | 포인터 기준 휠 확대·축소, 빈 공간 드래그 이동, 배율 제한, 전체 보기와 선택 중심 조작을 제공한다. | Implemented |
 | `REQ-VIS-004` | 원본 온톨로지와 플랜트 모델 초안의 인스턴스 및 관계를 구분하여 가시화한다. | 명명 인스턴스·타입·객체 관계를 추출하고, 원본이 없으면 빈 상태를 표시하며, 구성 UI에서 만든 초안 요소·클래스 바인딩·요소 관계를 즉시 별도 표기로 보여 준다. 인스턴스 그래프도 선택·확대·축소·이동할 수 있다. | Implemented |
 | `REQ-VIS-005` | 출처에서 후보·승인 인스턴스와 플랜트 모델까지의 계보를 상태별로 가시화한다. | `SourceRecord → SituationCandidate/DefectMechanismCandidate → ApprovedOperationalSituation/ApprovedOntologyInstance → PlantModelElement`를 서로 다른 노드·관계로 표시하고 후보 자동 생성과 승인 승격을 혼동하지 않는다. | Implemented |
+| `REQ-VIS-006` | 관계 그래프의 개체를 직접 드래그하고 자동 배치할 수 있어야 한다. | MVP의 `온톨로지 구조`와 `인스턴스 관계` SVG에서 노드를 드래그하면 선택 노드가 이동·고정되고 간선이 즉시 갱신된다. `Auto Layout`은 노드 충돌을 제거하고 계층·관계 방향, 간격, 컴포넌트 분리와 간선 교차 감소를 고려해 결정적으로 재배치하며 확대·축소·이동과 함께 동작한다. 이후 추가되는 운용상황·시간 시나리오 관계 그래프도 같은 상호작용 계약을 따른다. | Approved |
 | `REQ-MDL-001` | 대상 플랜트 모델 또는 mock 모델과 안정적인 요소 ID를 선정한다. | 모델 revision과 구동·제동·차체·노면 요소를 고유하게 참조한다. 세부 모델은 TBD이다. | Approved |
 | `REQ-MDL-002` | 승인 상황을 모델 요구·Gap·변경 요청·검증으로 연결한다. | 상황에서 모델 변경 필요성과 검증 결과까지 양방향 추적할 수 있다. | Approved |
 | `REQ-MDL-003` | OpenXOntology 의미 클래스에 바인딩된 플랜트 모델 초안을 구성한다. | Draft 자산, 안정적 요소 ID, 클래스 바인딩, 요소별 P-Level, 모델 경로·인터페이스와 타입 관계를 작성·편집·삭제하고 무결성을 검증하여 JSON으로 가져오거나 내보낸다. 원본 TTL·실제 모델·release는 변경하지 않는다. | Implemented |
 | `REQ-MDL-004` | 플랜트 모델 차량 범위와 공개자료 검색 범위를 분리한다. | 기존 discovery profile 결합을 폐기하고 검색 조건은 `EvidenceDiscoveryScope`, 모델 대상은 `PlantModelTargetProfile`에서 독립적으로 관리한다. `REQ-EVD-005`, `REQ-MDL-005`로 대체되며 두 범위 사이에는 자동 동기화나 암묵적 제약이 없다. | Superseded |
 | `REQ-MDL-005` | 플랜트 모델의 대상 차량 구성과 승인 인스턴스 바인딩을 독립적으로 관리한다. | `PlantModelAsset`에 모델 revision을, 독립 `PlantModelTargetProfile`에 차량 구성·파워트레인·제동 시스템을 저장하고, 승인된 온톨로지 인스턴스만 명시적 model-element binding으로 연결한다. 대상 프로필은 검색 계획·후보 생성에 영향을 주지 않는다. | Implemented |
-| `REQ-MDL-006` | 승인된 운용상황을 revision이 고정된 플랜트 모델 확장 사례로 관리한다. | `Feasible` 또는 명시적 가정을 가진 `ConditionallyFeasible` OS-L2/OS-L3와 고정된 PlantModelRevision의 커버리지가 `Partial/NotCovered`일 때 `PlantModelExtensionCase`를 만들고 현상·요구·요소·현재/목표 P-Level·Gap·변경 요청·수용 기준·검증 명세를 추적한다. 모델 파일·파라미터·release는 자동 변경하지 않는다. | Approved |
+| `REQ-MDL-006` | 승인된 운용상황을 revision이 고정된 플랜트 모델 확장 사례로 관리한다. | 승인된 관계 추론 상황 또는 시간 시나리오가 `Feasible` 또는 명시적 가정을 가진 `ConditionallyFeasible`이고 고정된 PlantModelRevision의 커버리지가 `Partial/NotCovered`일 때만 `PlantModelExtensionCase`를 만든다. 현상·요구·요소·현재/목표 P-Level·Gap·변경 요청·수용 기준·검증 명세를 추적하되 모델 파일·파라미터·release는 자동 변경하지 않는다. | Approved |
 | `REQ-REV-001` | 승인과 모델 변경에는 사람의 명시적 결정이 필요하다. | 자동화는 후보만 제안하고 ReviewDecision만 승인 상태를 변경한다. | Approved |
 | `REQ-REV-002` | 자동 생성된 후보는 사용자의 명시적 승인 뒤에만 승인 온톨로지 인스턴스로 승격한다. | 검색은 Candidate graph에 `SituationCandidate`/`DefectMechanismCandidate`를 자동 저장할 수 있으나 승인된 `rdf:type`을 만들지 않는다. 승인·취소·재승인은 삭제하지 않는 `ReviewDecision` 사슬과 불변 승인 revision으로 보존하고 `proposedType` 후보 관계와 승인 사실 관계를 구분한다. | Implemented |
 | `REQ-VAL-001` | 출처·승인·단위·E/O/P 전이를 SHACL v0.1로 검증한다. | 출처 없는 Claim, 검토 없는 승인, 잘못된 통계 승격과 단위 누락을 탐지한다. | Approved |
-| `REQ-VAL-002` | 구동·제동 골든셋을 구성한다. | OS-L2 정상·경계 패턴 5개와 OS-L3 조합 가능·의도적 모순·정보 부족 시나리오 각 1개를 포함하고 기대 매핑·Gate 결과·검토 결과를 고정한다. | Approved |
+| `REQ-VAL-002` | 구동·제동 골든셋을 구성한다. | 온톨로지 관계에서 재현되는 관계 추론 상황 5개와 시간 시나리오의 조합 가능·의도적 모순·정보 부족 사례 각 1개를 포함하고, 기대 relation trace·rule version·Gate·검토 결과를 고정한다. | Approved |
 | `REQ-VAL-003` | 자동 위험평가는 MVP에서 제외한다. | 위험점수·ASIL·책임·원인 확정이 자동 산출되지 않는다. | Approved |
 | `REQ-APP-001` | MVP 기술 스택·저장 방식·배포 경계를 확정한다. | 선택 근거와 대안을 ADR로 기록한다. 실제 선택은 TBD이다. | Approved |
 | `REQ-APP-002` | 첫 수직 슬라이스는 출처에서 모델 변경 요청까지 추적된다. | GDELT E0 SourceRecord 한 건이 O2 candidate, 사람 승인 상황, ModelGap, ChangeRequest와 검증 명세로 추적된다. E0 경로는 Claim을 자동 생성하지 않으며 본문 이용권이 있는 후속 자료만 Claim 단계를 사용한다. `REQ-APP-003`으로 대체한다. | Superseded |
-| `REQ-APP-003` | 현재 수직 슬라이스는 OPERATIONAL 설계 기준에서 플랜트 모델 확장 사례까지 추적된다. | 고정된 `OPERATIONAL.md` revision에서 OS-L1 매핑, OS-L2 패턴, OS-L3 시나리오, 사람 승인, 가능성·모델 커버리지 평가, PlantModelExtensionCase, ModelGap과 ValidationSpecification까지 추적하며 인터넷 탐색은 Paused로 유지한다. | Approved |
+| `REQ-APP-003` | 현재 수직 슬라이스는 OPERATIONAL 설계 기준에서 플랜트 모델 확장 사례까지 추적된다. | 고정된 `OPERATIONAL.md` revision에서 분류 개념 인스턴스, ontology relation assertion과 rule, 관계 추론 상황, 시간 시나리오, 사람 승인, 가능성·모델 커버리지 평가, PlantModelExtensionCase, ModelGap과 ValidationSpecification까지 추적하며 인터넷 탐색은 Paused로 유지한다. | Approved |
 
 ## 승인된 MVP 비목표
 
@@ -85,4 +89,4 @@
 | 계약 뉴스 공급자와 기사 본문 권리 범위 | `REQ-SRC-001` | Proposed/TBD |
 | 공식 데이터 snapshot의 연도·파일·checksum | `REQ-EVD-001` | Proposed/TBD |
 | 대상 플랜트 모델 도구·저장소·revision | `REQ-MDL-001` | Proposed/TBD |
-| Application Ontology namespace와 release 정책 | `REQ-ONT-001` | Proposed/TBD |
+| v0.1 이후 Application Ontology 영구 namespace·release 정책 | `REQ-ONT-001` | Proposed/TBD (`urn:openxontology:application#`은 local v0.1에 고정) |

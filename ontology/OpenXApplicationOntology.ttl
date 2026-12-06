@@ -1,0 +1,317 @@
+@prefix app: <urn:openxontology:application#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:openxontology:application> a owl:Ontology ;
+    owl:imports <http://ontology.asam.net/ontologies/OpenXOntology.owl> ;
+    owl:versionIRI <urn:openxontology:application:0.1.0> ;
+    owl:versionInfo "Version 0.1.0" ;
+    rdfs:label "OpenX Operational Application Ontology"@en ;
+    rdfs:comment "OpenXOntology를 수정하지 않고 운용 분류 prototype, reified 관계 assertion, 관계 추론 상황과 시간 시나리오를 연결하는 최소 Application Ontology vocabulary."@ko .
+
+
+#################################################################
+# Classes
+#################################################################
+
+app:DomainOccurrence a owl:Class ;
+    rdfs:label "Domain occurrence"@en ;
+    rdfs:comment "향후 실제 장면에서 물리 객체·조건·활동·사건을 materialize할 때 사용하는 occurrence 경계. 분류 prototype과는 서로소이다."@ko .
+
+app:OperationalClassificationConcept a owl:Class ;
+    owl:disjointWith app:DomainOccurrence ;
+    rdfs:label "Operational classification concept"@en ;
+    rdfs:comment "운용상황 분류 어휘를 나타내는 prototype 개체. OpenXOntology domain class의 실제 occurrence가 아니며, 매핑이 확정된 경우 denotesClass로 최대 하나의 class를 지시한다."@ko ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty app:denotesClass ;
+        owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+        owl:onClass owl:Class
+    ] .
+
+app:OntologyRelationAssertion a owl:Class ;
+    rdfs:label "Ontology relation assertion"@en ;
+    rdfs:comment "두 분류 prototype 사이에 의도된 관계를 기록하는 reified template. intended relation property를 prototype 사이의 직접 triple로 assert하지 않는다."@ko ;
+    rdfs:subClassOf
+        [
+            a owl:Restriction ;
+            owl:onProperty app:subjectPrototype ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass app:OperationalClassificationConcept
+        ] ,
+        [
+            a owl:Restriction ;
+            owl:onProperty app:objectPrototype ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass app:OperationalClassificationConcept
+        ] ,
+        [
+            a owl:Restriction ;
+            owl:onProperty app:predicateIri ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:anyURI
+        ] ,
+        [
+            a owl:Restriction ;
+            owl:onProperty app:subjectRole ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string
+        ] ,
+        [
+            a owl:Restriction ;
+            owl:onProperty app:objectRole ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string
+        ] .
+
+app:RelationInferenceRule a owl:Class ;
+    rdfs:label "Relation inference rule"@en ;
+    rdfs:comment "version이 고정된 관계 그래프 추론 규칙."@ko .
+
+app:OutgoingRelationProfile a owl:Class ;
+    rdfs:label "Outgoing relation profile"@en ;
+    rdfs:comment "anchor prototype의 허용 관계, 역할과 cardinality를 closed-world snapshot에서 검사하는 호환성 profile."@ko .
+
+app:PredicateProfile a owl:Class ;
+    rdfs:label "Predicate profile"@en ;
+    rdfs:comment "한 intended predicate에 대한 endpoint dimension, role과 cardinality 제약."@ko ;
+    rdfs:subClassOf
+        [
+            a owl:Restriction ;
+            owl:onProperty app:predicateIri ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:anyURI
+        ] ,
+        [
+            a owl:Restriction ;
+            owl:onProperty app:minCount ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:nonNegativeInteger
+        ] ,
+        [
+            a owl:Restriction ;
+            owl:onProperty app:maxCount ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:nonNegativeInteger
+        ] .
+
+app:InferredOperationalSituation a owl:Class ;
+    rdfs:label "Inferred operational situation"@en ;
+    rdfs:comment "분류 prototype의 연결 관계 subgraph가 versioned rule과 compatibility profile을 충족해 결정적으로 도출된 상황. 실제 domain occurrence materialization과 구분한다."@ko .
+
+app:TemporalScenario a owl:Class ;
+    rdfs:label "Temporal scenario"@en ;
+    rdfs:comment "관계 추론 상황을 초기 장면으로 참조하고 사건·요구·반응·결과를 시간 순서로 기술하는 시나리오."@ko .
+
+app:InferenceProvenance a owl:Class ;
+    rdfs:label "Inference provenance"@en ;
+    rdfs:comment "온톨로지, 규칙, profile, engine version과 사용 assertion revision을 고정하는 추론 계보."@ko .
+
+
+#################################################################
+# Reified metamodel object properties
+#################################################################
+
+app:denotesClass a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain app:OperationalClassificationConcept ;
+    rdfs:range owl:Class ;
+    rdfs:label "denotes class"@en ;
+    rdfs:comment "분류 prototype이 지시하는 OpenXOntology 또는 Application Ontology class. 해당 class를 prototype의 rdf:type으로 사용하지 않는다."@ko .
+
+app:subjectPrototype a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain app:OntologyRelationAssertion ;
+    rdfs:range app:OperationalClassificationConcept ;
+    rdfs:label "subject prototype"@en .
+
+app:objectPrototype a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain app:OntologyRelationAssertion ;
+    rdfs:range app:OperationalClassificationConcept ;
+    rdfs:label "object prototype"@en .
+
+app:hasPredicateProfile a owl:ObjectProperty ;
+    rdfs:domain app:OutgoingRelationProfile ;
+    rdfs:range app:PredicateProfile ;
+    rdfs:label "has predicate profile"@en .
+
+app:inferredFromPrototype a owl:ObjectProperty ;
+    rdfs:domain app:InferredOperationalSituation ;
+    rdfs:range app:OperationalClassificationConcept ;
+    rdfs:label "inferred from prototype"@en .
+
+app:usesAssertion a owl:ObjectProperty ;
+    rdfs:domain app:InferredOperationalSituation ;
+    rdfs:range app:OntologyRelationAssertion ;
+    rdfs:label "uses assertion"@en .
+
+app:matchedRule a owl:ObjectProperty ;
+    rdfs:domain app:InferredOperationalSituation ;
+    rdfs:range app:RelationInferenceRule ;
+    rdfs:label "matched rule"@en .
+
+app:matchedConstraint a owl:ObjectProperty ;
+    rdfs:domain app:InferredOperationalSituation ;
+    rdfs:range app:OutgoingRelationProfile ;
+    rdfs:label "matched constraint"@en .
+
+app:hasInferenceProvenance a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain app:InferredOperationalSituation ;
+    rdfs:range app:InferenceProvenance ;
+    rdfs:label "has inference provenance"@en .
+
+app:initialSituation a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain app:TemporalScenario ;
+    rdfs:range app:InferredOperationalSituation ;
+    rdfs:label "initial situation"@en .
+
+
+#################################################################
+# Reified metamodel datatype properties
+#################################################################
+
+app:predicateIri a owl:DatatypeProperty ;
+    rdfs:domain [
+        a owl:Class ;
+        owl:unionOf ( app:OntologyRelationAssertion app:PredicateProfile )
+    ] ;
+    rdfs:range xsd:anyURI ;
+    rdfs:label "predicate IRI"@en ;
+    rdfs:comment "intended relation property의 IRI를 기록한다. prototype endpoint 사이에 그 property triple을 직접 만들지 않는다."@ko .
+
+app:subjectRole a owl:DatatypeProperty ;
+    rdfs:domain app:OntologyRelationAssertion ;
+    rdfs:range xsd:string ;
+    rdfs:label "subject role"@en .
+
+app:objectRole a owl:DatatypeProperty ;
+    rdfs:domain app:OntologyRelationAssertion ;
+    rdfs:range xsd:string ;
+    rdfs:label "object role"@en .
+
+app:rootDimension a owl:DatatypeProperty ;
+    rdfs:domain app:OutgoingRelationProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "root dimension"@en .
+
+app:rootSemanticRole a owl:DatatypeProperty ;
+    rdfs:domain app:OutgoingRelationProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "root semantic role"@en .
+
+app:objectDimension a owl:DatatypeProperty ;
+    rdfs:domain app:PredicateProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "object dimension"@en .
+
+app:allowedSubjectRole a owl:DatatypeProperty ;
+    rdfs:domain app:PredicateProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "allowed subject role"@en .
+
+app:allowedObjectRole a owl:DatatypeProperty ;
+    rdfs:domain app:PredicateProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "allowed object role"@en .
+
+app:minCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:PredicateProfile ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "minimum count"@en .
+
+app:maxCount a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:PredicateProfile ;
+    rdfs:range xsd:nonNegativeInteger ;
+    rdfs:label "maximum count"@en .
+
+app:closedWorld a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:OutgoingRelationProfile ;
+    rdfs:range xsd:boolean ;
+    rdfs:label "closed world"@en .
+
+app:revision a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "revision"@en .
+
+app:sourceRef a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "source reference"@en .
+
+app:sourceRevision a owl:DatatypeProperty ;
+    rdfs:range xsd:string ;
+    rdfs:label "source revision"@en .
+
+app:fingerprint a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:InferenceProvenance ;
+    rdfs:range xsd:string ;
+    rdfs:label "fingerprint"@en .
+
+app:inferenceEngineVersion a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:InferenceProvenance ;
+    rdfs:range xsd:string ;
+    rdfs:label "inference engine version"@en .
+
+app:inferenceProfileVersion a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:InferenceProvenance ;
+    rdfs:range xsd:string ;
+    rdfs:label "inference profile version"@en .
+
+app:ontologyChecksum a owl:DatatypeProperty ;
+    rdfs:domain app:InferenceProvenance ;
+    rdfs:range xsd:string ;
+    rdfs:label "ontology checksum"@en .
+
+
+#################################################################
+# Intended domain-occurrence relation vocabulary
+#################################################################
+
+app:relatesDomainOccurrence a owl:ObjectProperty ;
+    rdfs:domain app:DomainOccurrence ;
+    rdfs:range app:DomainOccurrence ;
+    rdfs:label "relates domain occurrence"@en ;
+    rdfs:comment "실제 domain occurrence가 materialize된 뒤에만 직접 assert하는 상위 관계. 분류 prototype 조합은 OntologyRelationAssertion으로 reify한다."@ko .
+
+app:hasConcurrentActivity a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has concurrent activity"@en .
+
+app:hasRoadFacility a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has road facility"@en .
+
+app:hasRoadGeometry a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has road geometry"@en .
+
+app:hasRoadSurface a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has road surface"@en .
+
+app:hasEnvironmentCondition a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has environment condition"@en .
+
+app:hasParticipantRole a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has participant role"@en .
+
+app:hasFunctionState a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has function state"@en .
+
+app:hasExpectedResponse a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has expected response"@en .
+
+app:hasVehicleCondition a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has vehicle condition"@en .
+
+app:constrainedByVehicleCondition a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "constrained by vehicle condition"@en .
+
+app:hasTemporalActivityMember a owl:ObjectProperty ;
+    rdfs:subPropertyOf app:relatesDomainOccurrence ;
+    rdfs:label "has temporal activity member"@en .

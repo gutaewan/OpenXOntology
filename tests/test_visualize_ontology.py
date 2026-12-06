@@ -110,7 +110,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         seed = load_operational_seed(DEFAULT_OPERATIONAL_SEED)
 
         self.assertEqual(seed["kind"], "operational-instance-workspace")
-        self.assertEqual(seed["schemaVersion"], "1.0.0")
+        self.assertEqual(seed["schemaVersion"], "2.0.0")
         self.assertEqual(seed["designSource"]["path"], "OPERATIONAL.md")
         self.assertEqual(seed["designSource"]["kind"], "CatalogDesignSource")
         self.assertTrue(seed["designSource"]["revision"])
@@ -123,14 +123,22 @@ class VisualizeOntologyTests(unittest.TestCase):
 
         factors = seed["factors"]
         situations = seed["situationPatterns"]
+        assertions = seed["relationAssertions"]
+        role_schemas = seed["relationRoleSchemas"]
+        constraints = seed["compatibilityConstraints"]
+        rules = seed["relationInferenceRules"]
         scenarios = seed["scenarioPatterns"]
         assessments = seed["assessments"]
         self.assertGreaterEqual(len(factors), 20)
-        self.assertEqual(len(situations), 5)
+        self.assertEqual(situations, [])
+        self.assertGreaterEqual(len(assertions), 20)
+        self.assertGreaterEqual(len(role_schemas), 10)
+        self.assertEqual(len(constraints), 5)
+        self.assertEqual(len(rules), 1)
         self.assertEqual(len(scenarios), 3)
         self.assertGreaterEqual(len(assessments), 2)
 
-        for items in (factors, situations, scenarios, assessments):
+        for items in (factors, assertions, role_schemas, constraints, rules, scenarios, assessments):
             ids = [item["id"] for item in items]
             self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(factor["sourceRef"].startswith("OPERATIONAL.md:") for factor in factors))
@@ -141,23 +149,26 @@ class VisualizeOntologyTests(unittest.TestCase):
         )
 
         factor_revisions = {(factor["id"], factor["revision"]) for factor in factors}
-        situation_revisions = {
-            (situation["id"], situation["revision"]) for situation in situations
+        self.assertTrue(
+            all(
+                (assertion["subjectFactorId"], assertion["subjectFactorRevision"])
+                in factor_revisions
+                and (assertion["objectFactorId"], assertion["objectFactorRevision"])
+                in factor_revisions
+                for assertion in assertions
+            )
+        )
+        inferred_ids = {
+            "RIS-V04-CONSTANT-SPEED",
+            "RIS-V05-BRAKE-DEMAND",
+            "RIS-V03-START",
+            "RIS-V04-ACCELERATE",
+            "RIS-T11-STOP-AND-GO",
         }
         self.assertTrue(
             all(
-                (role["factorId"], role["factorRevision"]) in factor_revisions
-                for situation in situations
-                for role in situation["factorRoles"]
-            )
-        )
-        self.assertTrue(
-            all(
-                (
-                    scenario["initialSituationId"],
-                    scenario["initialSituationRevision"],
-                )
-                in situation_revisions
+                scenario["initialSituationId"] in inferred_ids
+                and scenario["initialSituationRevision"] == "1"
                 for scenario in scenarios
             )
         )
@@ -179,7 +190,7 @@ class VisualizeOntologyTests(unittest.TestCase):
                 json.dumps(
                     {
                         "kind": "operational-instance-workspace",
-                        "schemaVersion": "1.0.0",
+                        "schemaVersion": "2.0.0",
                         "designSource": {"path": "news.json"},
                         "factors": [],
                         "situationPatterns": [],
@@ -285,6 +296,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         for control_id in (
             "zoom-out",
             "zoom-in",
+            "auto-layout",
             "fit-view",
             "focus-selected",
             "zoom-status",
@@ -308,6 +320,19 @@ class VisualizeOntologyTests(unittest.TestCase):
             )
         self.assertIn("svg.setPointerCapture", rendered)
         self.assertIn("svg.getScreenCTM()?.inverse()", rendered)
+        self.assertIn('id="auto-layout" type="button" aria-label="클래스 그래프 자동 배치">Auto Layout</button>', rendered)
+        self.assertIn("노드 드래그: 개별 위치 조정", rendered)
+        self.assertIn("Auto Layout: 겹침·간선 교차 최소화", rendered)
+        self.assertIn("function graphSegmentsIntersect(", rendered)
+        self.assertIn("function layeredGraphLayout(", rendered)
+        self.assertIn("function attachGraphNodeDrag(", rendered)
+        self.assertIn('group.setPointerCapture(event.pointerId)', rendered)
+        self.assertIn('group.releasePointerCapture(event.pointerId)', rendered)
+        self.assertIn('.graph-node.is-dragging, .instance-node.is-dragging', rendered)
+        self.assertIn("svg: graph, group, nodeId: id", rendered)
+        self.assertIn("updateGeometry: updateClassGeometry", rendered)
+        self.assertIn("clippedGraphEndpoints(source, target, 78, 26)", rendered)
+        self.assertIn("마우스로 드래그해 이동할 수 있으며", rendered)
 
     def test_html_includes_instance_and_plant_model_workbench(self):
         focus = resolve_focus(self.dataset, "Vehicle")
@@ -330,13 +355,13 @@ class VisualizeOntologyTests(unittest.TestCase):
             "operational-export",
             "operational-import",
             "operational-workspace-status",
-            "situation-pattern-form",
             "scenario-pattern-form",
             "combination-assessment-form",
             "extension-case-form",
             "instance-graph",
             "instance-zoom-out",
             "instance-zoom-in",
+            "instance-auto-layout",
             "asset-id",
             "evidence-jurisdiction",
             "evidence-language",
@@ -364,6 +389,11 @@ class VisualizeOntologyTests(unittest.TestCase):
             "approved-export",
         ):
             self.assertIn('id="{}"'.format(control_id), rendered)
+        self.assertIn('id="instance-auto-layout" type="button" aria-label="인스턴스 그래프 자동 배치">Auto Layout</button>', rendered)
+        self.assertIn("svg: instanceGraph, group, nodeId: node.id", rendered)
+        self.assertIn("updateGeometry: updateInstanceGeometry", rendered)
+        self.assertIn('label.setAttribute("x"', rendered)
+        self.assertIn('label.setAttribute("y"', rendered)
         self.assertIn('role="tablist"', rendered)
         self.assertIn('role="tabpanel"', rendered)
         self.assertIn(
@@ -372,7 +402,6 @@ class VisualizeOntologyTests(unittest.TestCase):
         )
         self.assertIn('id="operational-workspace-status" class="muted" aria-live="polite"', rendered)
         for alert_id in (
-            "situation-pattern-error",
             "scenario-pattern-error",
             "combination-assessment-error",
             "extension-case-error",
@@ -423,7 +452,7 @@ class VisualizeOntologyTests(unittest.TestCase):
             operational_import.index("operationalWorkspace = imported"),
         )
         self.assertIn(r"if (/\s/.test(element.id))", rendered)
-        self.assertIn("function clippedEndpoints(source, target)", rendered)
+        self.assertIn("function clippedGraphEndpoints(source, target, halfWidth, halfHeight)", rendered)
         self.assertIn('value="approved">사람 승인 인스턴스', rendered)
         self.assertIn("https://api.gdeltproject.org/api/v2/doc/doc", rendered)
         self.assertIn('id: "gdelt-doc-news"', rendered)

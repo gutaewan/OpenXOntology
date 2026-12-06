@@ -4,8 +4,8 @@
 - 결정일: 2026-12-06
 - 관련 요구사항: `REQ-ONT-001`, `REQ-EVD-002`, `REQ-EVD-003`,
   `REQ-EVD-007`, `REQ-EVD-008`, `REQ-MDL-002`, `REQ-MDL-005`,
-  `REQ-MDL-006`, `REQ-SRC-004`, `REQ-SRC-005`, `REQ-OPS-001`~`005`,
-  `REQ-REV-001`, `REQ-VAL-003`
+  `REQ-MDL-006`, `REQ-SRC-004`, `REQ-SRC-005`, `REQ-OPS-001`~`008`,
+  `REQ-REV-001`, `REQ-VAL-003`, `REQ-VIS-006`
 
 ## 배경
 
@@ -28,8 +28,9 @@
    최근 조회일수·온톨로지 초점과 `PublicSourceRegistry-v2`만 둔다. 차량 구성은
    `PlantModelTargetProfile`에만 유지하며 어느 쪽도 다른 쪽을 암묵적으로
    변경하거나 제한하지 않는다.
-10. 자동 후보는 승인 전 제안 관계 `proposedType`을 사용하고 사람 승인 뒤에만
-    OpenXOntology 클래스의 승인된 `rdf:type`을 생성한다.
+10. 자동 후보는 승인 전 제안 관계 `proposedType`을 사용한다. 사람 승인은 불변
+    class mapping revision을 만들며, OpenXOntology 클래스의 `rdf:type`은 승인
+    기록이 기술하는 실제 domain occurrence를 별도로 materialize할 때만 생성한다.
 11. 자료원 실행은 Source Registry의 enabled·권리·기술 gate로 결정하고
     포함·제외·실패 사유와 실행 범위·정책·처리 건수를 `DiscoveryRun` 감사
     계보에 보존한다.
@@ -51,22 +52,47 @@
     기존 DiscoveryRun·SourceRecord·후보·승인 revision은 보존하고, 재활성화에는
     사용자 승인과 Source Registry gate 재검토를 요구한다.
 17. 최초 인스턴스 확장 입력은 revision과 checksum을 고정한 `OPERATIONAL.md`
-    `CatalogDesignSource`이다. 이는 실제 사건의 증거가 아니라 분류·조합 설계
+    `CatalogDesignSource`이다. 이는 실제 사건의 증거가 아니라 분류·관계 설계
     근거이며 기준 commit에 포함해 고정하기 전에는 승인 graph 기준으로 사용하지
     않는다.
-18. `OS-L1` 분류 개념, `OS-L2` 차량 독립 상황 패턴, `OS-L3` 시간적 시나리오를
-    구분하며 O-Level과 P-Level의 숫자 의미와 혼합하지 않는다.
-19. 승인 기록은 별도 불변 revision으로 유지한다. OpenXOntology `rdf:type`은 승인
-    기록이 아니라 승인 대상 graph의 실제 활동·참여자·조건 인스턴스에 부여한다.
+18. 알려진 분류 개념은 `OperationalClassificationConcept` 온톨로지 인스턴스로
+    관리하고 `occurrenceStatus=ClassificationOnly`, 안정적 ID와 class mapping으로
+    실제 사건 `DomainOccurrence`와 구분한다.
+19. 승인 기록은 별도 불변 revision으로 유지한다. `ReviewDecision`을 분류 개념,
+    활동·참여자·조건 인스턴스로 타입화하지 않는다.
 20. 결합 가능성은 구조·의미·시간·물리·모델 적용성 Gate와 사람 검토를 거쳐
     `Feasible`, `ConditionallyFeasible`, `Infeasible`, `Undetermined`,
     `OutOfPlantModelScope`로 판단한다. 이 판단으로 위험도·ASIL·책임을 자동
     산출하지 않는다.
-21. 승인된 OS-L2/OS-L3가 `Feasible` 또는 명시적 가정을 가진
+21. 승인된 관계 추론 상황 또는 시간 시나리오가 `Feasible` 또는 명시적 가정을 가진
     `ConditionallyFeasible`이고 특정 PlantModelRevision의 커버리지가
     `Partial/NotCovered`일 때만 `PlantModelExtensionCase`로 승격한다. 확장 사례는
     모델 Gap·변경 요청·수용 기준·검증 명세를 추적하지만 모델 파일·파라미터·
     release를 자동 변경하지 않는다.
+22. 관계 추론 상황은 사용자가 직접 작성하거나 모든 분류 값을 무작위·Cartesian
+    product로 조합하지 않는다. prototype 관계는 intended predicate IRI를 담은
+    reified `OntologyRelationAssertion`으로 저장하고 base predicate triple은 실제
+    occurrence materialization 전에는 만들지 않는다. revision 고정·schema/참조
+    검증을 통과한 eligible baseline assertion과 versioned rule의 hierarchy·
+    domain/range·cardinality·`requires/excludes` 조건을 만족하는 연결 subgraph만
+    결정적으로 후보 생성하고 derivation trace를 보존한다.
+23. 시간 전개는 별도 `TemporalScenario`로 유지하되 UI·문서·신규 ID에서 `OS-L3`
+    명칭을 사용하지 않는다. legacy `OS-L3-*`는 import alias로만 보존한다.
+24. 관계 그래프의 노드는 직접 드래그할 수 있고 `Auto Layout`은 노드 충돌과 간선
+    교차를 줄이도록 계층·관계 방향·컴포넌트 간격을 결정적으로 조정한다.
+25. local v1 관계 추론 후보 생성은 revision 고정·schema/참조 검증을 통과한
+    eligible baseline snapshot에 대한 versioned closed-world rule
+    evaluation이다. fingerprint에 Base/Application Ontology checksum, rule·engine·
+    entailment/closed-world profile version, node·edge revision과 제약을 포함한다.
+    후보 생성은 입력을 승인하지 않으며 downstream 활성화에는 승인 의존성을
+    별도로 검증한다.
+26. legacy 상황은 relation trace를 재구성한 경우에만 활성 관계 추론 상황으로
+    승격한다. 이를 참조하는 legacy 시나리오도 선행 상황이 승격된 경우에만
+    `TS-*`로 변환하며, 실패하면 `LegacyNeedsInference`로 차단한다.
+27. Application vocabulary의 source of truth는
+    `ontology/OpenXApplicationOntology.ttl`이다. JSON seed의 `app:*` IRI는 TTL에
+    선언된 class/property를 참조해야 하며 문자열만으로 formal ontology 정의를
+    대체하지 않는다. 실제 occurrence materialization SHACL은 후속 범위다.
 
 ## 결과
 
@@ -74,6 +100,8 @@
 - 동일 사건에 상충하는 Claim을 손실 없이 보존할 수 있다.
 - 자료의 권위와 사용 목적을 혼동하지 않는다.
 - 승인 전 후보의 OWL 추론이 승인 그래프를 오염시키지 않는다.
+- 수동 상황 작성과 무근거 조합을 제거하고 결과마다 사용한 node·edge·rule을
+  설명할 수 있다.
 - Application Ontology, SHACL, 검토 UI와 모델 registry가 추가로 필요하다.
 
 ## 재검토 조건

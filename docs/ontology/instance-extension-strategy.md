@@ -1,154 +1,258 @@
 # 운용상황 인스턴스 확장 전략
 
-## 1. 목적과 현재 전환
+## 1. 목적과 현재 경계
 
-이 문서는 `OPERATIONAL.md`의 차량 중심 운용상황 분류를 ASAM
-OpenXOntology와 결합하고, 검토된 상황을 플랜트 모델 확장 사례까지 연결하는
-기준 전략입니다.
+이 문서는 `OPERATIONAL.md`의 알려진 운용 분류 개념을 ASAM OpenXOntology의
+인스턴스로 정리하고, 온톨로지에 정의된 관계와 규칙으로 상황을 추론하여 플랜트
+모델 확장 사례까지 연결하는 기준 전략입니다.
 
-현재 인스턴스 생성의 1차 입력은 인터넷 검색 결과가 아니라
-[`OPERATIONAL.md`](../../OPERATIONAL.md)입니다. 인터넷·공개자료 자동 탐색은
-삭제하지 않고 `Paused` 상태로 전환하며, 기존 SourceRecord, 후보, 승인 revision과
-감사 이력은 보존합니다. 탐색을 다시 활성화하려면 별도 사용자 승인과 Source
-Registry gate 재검토가 필요합니다.
+인터넷·공개자료 검색은 구현 범위가 아닙니다. 기존 탐색 capability와
+DiscoveryRun·SourceRecord·후보·승인 이력은 삭제하지 않고 `Paused`로 보존하지만,
+새 분류 개념이나 상황을 인터넷에서 생성하지 않습니다. 최초 입력은 revision과
+SHA-256이 고정된 `OPERATIONAL.md` `CatalogDesignSource`입니다.
 
-`OPERATIONAL.md`는 실제 사건의 발생을 입증하는 증거가 아니라 분류·조합 규칙을
-제안하는 설계 자료입니다. 따라서 기사 메타데이터나 공식 사건 레코드와 동일한
-E-Level 증거로 취급하지 않고 `CatalogDesignSource` 또는
-`SpecificationArtifact`로 관리합니다.
-
-인스턴스 생성의 최초 기준으로 사용하기 전에 `OPERATIONAL.md`를 기준 commit에
-포함하고 checksum과 문서 revision을 고정해야 합니다. revision을 고정한 뒤
-내용이 바뀌면 기존 승인 인스턴스를 덮어쓰지 않고 영향받는 매핑을
-`Stale/ReviewRequired`로 표시합니다.
-
-## 2. 핵심 원칙
-
-1. ASAM OpenXOntology 원본은 읽기 전용 기준 모델로 유지합니다.
-2. Level 1·2·3을 같은 종류의 인스턴스로 평면화하지 않습니다.
-3. Level 1은 분류 개념, Level 2는 차량 독립 상황 패턴, Level 3은 시간적
-   시나리오 패턴입니다.
-4. 실제 사고 occurrence와 재사용 가능한 상황·시나리오 패턴을 구분합니다.
-5. 승인 기록과 실제 도메인 인스턴스를 별도 노드로 표현합니다.
-6. 제어 요구와 관찰된 차량 반응, 관찰 상태와 원인, 사건과 고장 메커니즘을
-   구분합니다.
-7. OWL 일관성은 물리적 가능성의 충분조건이 아닙니다.
-8. 가능성, 위험도, 발생 빈도, ASIL과 사고 책임은 서로 다른 판단입니다.
-9. 자동화는 후보와 검증 결과를 제시할 수 있지만 승인과 모델 변경에는 사람의
-   명시적 결정이 필요합니다.
-10. 플랜트 모델 파일·파라미터·release를 자동으로 변경하지 않습니다.
-
-## 3. OS-Level과 E/O/P-Level
-
-`OPERATIONAL.md`의 Level 1·2·3은 기존 O-Level·P-Level과 의미가 다르므로
-`OS-Level` 접두사를 사용합니다.
-
-| 체계 | 질문 | 단위 |
-|---|---|---|
-| OS-Level | 상황이 분류·조합·시간 전개 중 어디까지 구성됐는가? | `OS-L1`~`OS-L3` |
-| E-Level | 자료를 어떤 목적으로 사용할 수 있는가? | `E0`~`E6` |
-| O-Level | 온톨로지 의미가 어느 수준까지 표현됐는가? | `O0`~`O7` |
-| P-Level | 플랜트 모델이 현상을 어느 깊이까지 표현하는가? | `P0`~`P6` |
-
-하나의 `OS-L3` 시나리오는 참여자·환경·시간·입력·반응이 표현되면 O3일 수
-있고, 그 시나리오가 요구하는 브레이크 액추에이터·휠·차체 동역학은 P3,
-포화·ABS·열화는 P4일 수 있습니다. OS-Level 숫자를 O/P-Level로 자동 변환하지
+`OPERATIONAL.md`는 실제 사건의 증거가 아니라 분류 체계와 관계를 설계하는
+자료입니다. 따라서 기사·공식 사건 레코드와 같은 E-Level 증거로 승격하지
 않습니다.
 
-## 4. OS-L1: 운용상황 분류 개념
+## 2. 핵심 모델
 
-### 4.1 의미와 배치
+```text
+CatalogDesignSource
+→ OperationalClassificationConcept
+→ OntologyRelationAssertion
+→ RelationInferenceRule
+→ InferredOperationalSituation(reviewStatus=Candidate)
+→ ReviewDecision
+→ TemporalScenario
+→ CombinationAssessment
+→ PlantModelExtensionCase
+```
 
-OS-L1은 현실에서 발생한 개별 운용상황이 아니라 재사용 가능한 분류 축과
-허용 값입니다. Application Ontology의 `OperationalFactorConcept` 통제어휘
-인스턴스로 관리하고 다음 속성을 가집니다.
+핵심 원칙은 다음과 같습니다.
 
-- 안정적인 code와 label
+1. ASAM OpenXOntology 원본은 읽기 전용 분류·관계 기준입니다.
+2. 이미 알고 있는 가속·감속·젖은 노면·선행차 등의 항목을 분류 개념
+   인스턴스로 관리합니다.
+3. 상황은 사용자가 직접 조립하지 않고, revision이 고정되고 schema/참조 검증을
+   통과한 분류 인스턴스·온톨로지 관계와 versioned rule에서 후보로 추론합니다.
+4. 가능한 값의 Cartesian product나 무작위 조합은 수행하지 않습니다.
+5. 관계 근거가 부족하면 상황을 만들지 않으며 누락 관계를 표시합니다.
+6. 시간 전개는 별도 `시간 시나리오`로 유지하고 `OS-L3`라는 명칭은 사용하지
+   않습니다.
+7. 승인 기록, `OperationalClassificationConcept` 분류 인스턴스, 실제 사건
+   occurrence와 플랜트 모델 객체는 서로 다른 인스턴스입니다.
+8. 자동화는 추론 후보와 검증 결과를 제시하지만 승인·모델 변경에는 사람의
+   명시적 결정이 필요합니다.
+9. 자동 위험도·ASIL·책임·근본원인 판정과 모델 파일 자동 변경은 제외합니다.
+
+관계 vocabulary의 source of truth는
+[`ontology/OpenXApplicationOntology.ttl`](../../ontology/OpenXApplicationOntology.ttl)
+Application Ontology v0.1입니다. seed JSON은 이 vocabulary의 IRI·version을 참조하고
+closed-world rule profile을 실행하기 위한 snapshot일 뿐, 문자열만으로 class나
+property를 새로 정의하지 않습니다. 모든 `intendedPredicateIri`는 Base 또는
+Application Ontology에 선언되어야 합니다. 실제 occurrence graph용 SHACL과
+materialization은 후속 범위입니다.
+
+## 3. 수준 체계
+
+기존 `OS-L1/OS-L2/OS-L3` 3단계 명칭은 다음 모델로 대체합니다.
+
+| 현재 명칭 | 의미 | legacy 호환 |
+|---|---|---|
+| 분류 개념 인스턴스 | `OperationalClassificationConcept`로 표현한 알려진 분류 값 | 기존 `OS-L1-*` ID를 alias로 읽을 수 있음 |
+| 관계 추론 상황 | 관계·규칙을 만족하는 연결된 상황 graph | 기존 `OS-L2-*` ID를 alias로 읽을 수 있음 |
+| 시간 시나리오 | 초기 상황에서 사건·요구·반응·결과로 이어지는 시간 graph | 신규 `TS-*`; 기존 `OS-L3-*`는 import alias만 허용 |
+
+신규 ID 권장 prefix는 분류 개념 `CI-*`, relation assertion `RA-*`, inference rule
+`RULE-*`, 관계 추론 상황 `RIS-*`, 시간 시나리오 `TS-*`입니다. 이미 기준선에
+포함된 `OS-L1-*` stable ID는 참조 무결성을 위해 opaque legacy key로 보존할 수
+있지만 UI label이나 구성 수준 의미로 해석하지 않습니다.
+
+이 구성 단계는 E/O/P-Level과 독립적입니다.
+
+| 체계 | 질문 |
+|---|---|
+| E-Level | 자료를 어떤 목적으로 사용할 수 있는가? |
+| O-Level | 인스턴스·관계·시간·제약이 어느 수준까지 표현됐는가? |
+| P-Level | 플랜트 모델이 필요한 물리현상을 어느 깊이까지 표현하는가? |
+
+구성 단계의 이름이나 숫자를 O/P-Level로 자동 변환하지 않습니다.
+
+## 4. 분류 개념 인스턴스
+
+### 4.1 의미
+
+분류 개념 인스턴스는 실제 도로에서 발생한 사건 occurrence가 아니라, 현재 알고
+있는 분류 값을 재사용하기 위한 Application Ontology 개체입니다. 예를 들어
+`knownDeceleration`, `knownWetRoad`, `knownLeadVehicleRole`을 만들 수 있습니다.
+
+각 인스턴스는 최소한 다음을 가집니다.
+
+- 안정적인 ID, code, label과 revision
+- `kind = OperationalClassificationConcept`
+- `rdfTypeIri = app:OperationalClassificationConcept`
+- `occurrenceStatus = ClassificationOnly`
 - 분류 차원과 의미 역할
-- 정의와 포함·제외 기준
-- 상·하위 개념
-- 원문 section과 design-source revision
-- 적용 단위·임계값·version
+- 정의, 포함·제외 기준, 단위·임계값
+- mapping status와 선택적 `denotesClassIri` OpenXOntology/Application Ontology class mapping
+- design-source section·revision·checksum
 - 검토 상태와 reviewer
 
-의미 역할은 최소한 `EgoActivity`, `PersistentCondition`, `ParticipantRole`,
-`ParticipantBehavior`, `ChangeEvent`, `VehicleInternalCondition`,
-`FunctionState`를 구분합니다. 같은 표현이라도 역할이 다르면 동일 개념으로
-병합하지 않습니다.
+OpenXOntology class에 직접 대응할 때는 `Exact`, 일부 조건이 다르면 `Close`, 별도
+Application Ontology class/property가 필요하면 `ExtensionNeeded`, 의미가 다르면
+`Rejected`로 기록합니다. `Exact/Close`는 `denotesClassIri` 한 개가 필수입니다.
+`ExtensionNeeded`는 해당 Application class가 아직 선언되지 않았다면 빈 target과
+mapping 사유를 허용하고, class가 선언된 뒤 새 revision에서 mapping합니다.
+`Rejected`는 `denotesClassIri`를 만들지 않습니다.
 
-### 4.2 OpenXOntology 매핑 상태
+### 4.2 prototype과 occurrence의 구분
 
-각 OS-L1 항목은 다음 중 하나의 매핑 상태를 가집니다.
+`knownDeceleration`은 재사용할 분류 prototype이고, 특정 시뮬레이션 시점의
+`egoDecelerationAtT4`는 실제 활동 occurrence입니다. 둘을 같은 ID로 만들지
+않습니다.
 
-| 상태 | 의미 |
-|---|---|
-| `Exact` | 정의와 사용 조건이 동일하여 직접 재사용 가능 |
-| `Close` | 일부 조건이 추가되거나 누락되어 제한 조건과 함께 사용 |
-| `ExtensionNeeded` | 원본에 대응 개념이 없어 Application Ontology 확장 필요 |
-| `Rejected` | 이름은 비슷하지만 의미가 달라 매핑하면 안 됨 |
+```text
+knownDeceleration
+  rdf:type app:OperationalClassificationConcept
+  occurrenceStatus ClassificationOnly
+  app:denotesClass OpenXOntology:Decelerate
 
-직접·부분 재사용 범위는 다음과 같습니다.
+egoDecelerationAtT4
+  rdf:type app:DomainOccurrence
+  rdf:type OpenXOntology:Decelerate
+  instantiatesPrototype knownDeceleration
+```
 
-- 차량 행동: `Accelerate`, `Decelerate`, `Start`, `Stop`, `ChangeLane`,
-  `FollowRoadUser`, `CloseUp` 등
-- 참여자와 역할: `Vehicle`, `Car`, `Truck`, `Bus`, `Pedestrian`,
-  `Bicycle`, `Motorcycle`, `Animal`, `hasSubject`, `hasObject`,
-  `hasParticipant`
-- 상대 위치와 시간: `inFrontOf`, `behind`, `occursBefore`, `occursAfter`,
-  `ActivityState`, `State`, `Event`
-- 도로·환경: `Road`, `Lane`, `Motorway`, 교차로·교량·터널·노면·날씨·조명·
-  가시성 개념
+`ReviewDecision`은 어느 쪽도 아니며 승인 대상 revision을 기술하는 감사
+인스턴스입니다.
 
-Application Ontology 확장이 필요한 대표 영역은 다음과 같습니다.
+### 4.3 금지하는 의미 혼합
 
-- 전원·READY·기어·주차브레이크와 운행 단계
-- ACC/ADAS 활성화, takeover, fallback과 기능 상태
-- 하중·타이어·에너지·열·센서 상태
-- 운전자 주의·졸음·오조작·반응 지연
-- 제어 요구와 실제 반응
-- Scenario/Scene 컨테이너, 조합 판정과 모델 확장 사례
+- `Decelerate` 실제 속도 감소와 브레이크 요구를 동일시하지 않습니다.
+- `Start`·`Stop` 운동 변화와 시동·전원 상태를 동일시하지 않습니다.
+- `FollowRoadUser`는 대상 뒤에서 같은 속도로 주행하는 조건을 확인합니다.
+- `Parking`을 주차 동작으로, 보행자 활동 `Slide`를 차량 미끄러짐으로 재사용하지
+  않습니다.
+- `causes`를 단순 동시 발생에 사용하지 않습니다.
 
-다음 오매핑을 금지합니다.
+## 5. 온톨로지 관계 graph
 
-- `Decelerate`는 실제 속도 감소이며 브레이크 요구가 아닙니다.
-- `Start`·`Stop`은 시동/전원 상태가 아니라 속도 0과 비0 사이의 운동 변화입니다.
-- `FollowRoadUser`는 대상 뒤에서 같은 속도로 주행하는 조건이 확인될 때만
-  사용합니다.
-- `Parking`을 주차 동작으로, 보행자 활동인 `Slide`를 차량 미끄러짐으로
-  사용하지 않습니다.
-- `causes`를 단순 동시 발생이나 검토되지 않은 고장 원인으로 사용하지 않습니다.
+분류 인스턴스의 단순 목록만으로는 상황을 만들지 않습니다. 상황 추론의 입력은
+명시된 `OntologyRelationAssertion`입니다. 이는 prototype 사이에 OpenXOntology
+base property triple을 직접 assertion하는 것이 아니라 관계 template을 기술하는
+reified Application Ontology record입니다.
 
-## 5. OS-L2: 운용상황 패턴
+```text
+subjectPrototype instance revision
+intendedPredicate IRI
+objectPrototype instance revision
+relation status: Asserted | Inferred
+source revision / rule ID
+constraints and review status
+```
 
-OS-L2는 역할이 명시된 여러 OS-L1 개념을 결합한 차량 독립
-`OperationalSituationPattern`입니다. 특정 차종, 특정 사고 occurrence 또는
-플랜트 모델 revision을 ID에 포함하지 않습니다.
+예를 들어 `hasParticipant`를 prototype 사이의 실제 RDF predicate로 만들면 해당
+property의 domain/range 추론에 따라 분류 인스턴스가 `ActivityState` 또는
+`Participant` occurrence로 잘못 타입화될 수 있습니다. 따라서 UI의 관계 화살표는
+reified record의 표현이며, intended predicate triple은 실제 `DomainOccurrence`
+graph를 별도로 materialize할 때만 생성합니다.
 
-최소 facet은 다음과 같습니다.
+우선 재사용하는 OpenXOntology 관계는 `hasSubject`, `hasObject`,
+`hasParticipant`, `inFrontOf`, `behind`, `occursBefore`, `occursAfter` 등입니다.
+원본에 없는 상황 구성 관계는 Application Ontology에 먼저 정의합니다.
 
-- Ego 활동 또는 상태
-- 도로·시설과 노면
-- 외부 환경
-- 참여자, 역할, 상대 위치·운동
-- 차량 내부 조건과 기능 상태
-- 기준 Scene 또는 적용 시간
-- 가정, 제약과 완전성
-- 사용한 OS-L1 revision과 provenance
+- `hasEgoActivity`
+- `hasRoadCondition`
+- `hasEnvironmentalCondition`
+- `hasParticipantRole`
+- `hasVehicleCondition`
+- `hasFunctionState`
+- `requires`
+- `excludes`
+- `compatibleWith`
+- `precedes`
+- `transitionsTo`
 
-권장 관계는 `hasEgoActivity`, `hasRoadCondition`,
-`hasEnvironmentalCondition`, `hasParticipantRole`,
-`hasParticipantBehavior`, `hasRelativeRelation`,
-`hasVehicleCondition`, `hasFunctionState`, `usesFactor`입니다.
+UI 내부의 임의 문자열을 predicate로 사용하지 않습니다. 모든 predicate는 알려진
+IRI, domain/range, 역관계·대칭성 여부와 revision을 가져야 합니다.
 
-OS-L2의 결정적 fingerprint는 정렬된 `factor ID + revision + semantic role +
-constraint`로 만듭니다. 같은 fingerprint는 새 패턴을 만들지 않고 기존 후보를
-재사용합니다. `SituationFrame-v1`과는 암묵적으로 병합하지 않으며, 참여자·환경·
-시간·적용조건을 포함하는 새 frame version으로 관리합니다.
+## 6. 관계 기반 상황 추론
 
-## 6. OS-L3: 시간적 운용 시나리오
+### 6.1 추론 입력과 규칙
 
-OS-L3는 하나 이상의 OS-L2 Scene을 시간 순서로 연결한
-`OperationalScenarioPattern`입니다.
+목표 `RelationInferenceRule` 계약은 최소한 다음을 고정합니다.
+
+- rule ID와 version
+- anchor type 또는 anchor relation
+- 필수/선택 역할과 cardinality
+- 허용 predicate path
+- class/property hierarchy 사용 범위
+- `requires` closure와 `excludes` 제약
+- domain/range·역관계·시간 제약
+- 결과 상황 type과 설명 템플릿
+
+현재 local v1 추론은 다음 순서입니다.
+
+1. revision이 고정되고 schema/참조 검증을 통과한 eligible baseline 분류
+   인스턴스·reified relation assertion·rule의 snapshot을 입력으로 선택합니다.
+2. 단일 `OutgoingRelationStarMatch` rule이 허용 semantic role을 가진 anchor와 그
+   anchor의 명시 outgoing assertion 전체를 선택합니다.
+3. Application Ontology에 선언된 predicate allow-list와 relation role schema를
+   검사합니다.
+4. 정확히 하나의 closed-world profile에서 root/object dimension,
+   subject/object role, 역할 유일성과 min/max cardinality를 검사합니다.
+5. 중복 relation fingerprint, 누락 관계, 잘못된 역할 또는 profile 0개/복수 일치가
+   있으면 후보를 억제하고 진단을 남깁니다.
+6. 일치한 하나의 연결 star graph만 `reviewStatus=Candidate`인
+   `InferredOperationalSituation` 결과 후보로 만듭니다.
+7. 사용한 node revision, edge, rule version과 제외 이유를 trace로 저장합니다.
+
+class/property hierarchy와 property path closure, `requires`/`excludes`, 역관계 및
+복합 연결 subgraph 추론은 같은 versioned profile 계약의 후속 확장입니다. local
+v1이 이 기능을 이미 수행하는 것으로 간주하지 않습니다.
+
+모든 분류 차원의 가능한 값을 곱하는 방식, 관계 없는 인스턴스를 임의로 선택하는
+방식, 이름 유사도만으로 관계를 만드는 방식은 금지합니다.
+
+### 6.2 관계 추론 상황
+
+추론 결과의 canonical class와 JSON runtime `kind`는 승인 전후 모두
+`InferredOperationalSituation`이고 `reviewStatus`와 별도 `ReviewDecision`으로
+후보·승인을 구분합니다.
+사용자가 직접 facet을 선택해 상황을 생성하는 폼은 제공하지 않습니다. 사용자는
+입력 관계와 규칙, 추론 trace, 결과의 승인 여부를 검토합니다. 후보 생성은 baseline
+항목을 자동 승인하지 않습니다. local v1은 참조 분류 인스턴스, 추론 결과, 시간
+시나리오와 평가 revision을 사람 승인 gate로 검사하고, relation assertion·rule·
+profile은 checksum이 고정된 baseline 구성으로 검증합니다. assertion·rule별
+`ReviewDecision` UI와 최종 승인 graph의 전체 의존성 검증은 후속 범위이며,
+`REQ-OPS-007`의 목표 계약에는 계속 포함됩니다.
+
+local v1은 이 eligible baseline snapshot의 명시 관계와 역할·cardinality를 판단하는
+versioned closed-world rule evaluation입니다. 이는 일반 OWL open-world 추론 전체를
+대체하지 않으며 hierarchy/property path와 `requires/excludes` entailment는 아직
+적용하지 않습니다.
+
+결정적 fingerprint는 다음의 정규화 결과로 만듭니다.
+
+```text
+rule ID@version
++ Base ontology version@checksum
++ Application ontology/schema version@checksum
++ inference engine@version + entailment/closed-world profile@version
++ sorted(node stable ID@revision)
++ sorted(subject@revision, predicate IRI, object@revision)
++ normalized constraints
+```
+
+같은 fingerprint는 새 상황을 만들지 않습니다. 인스턴스 집합이 같아도 edge나
+rule version이 다르면 다른 결과입니다. 관계 graph가 불완전하면 억지로 상황을
+만들지 않고 `NotInferred`와 누락 조건을 표시합니다.
+
+## 7. 시간 시나리오
+
+시간 시나리오 후보는 revision이 고정된 관계 추론 상황 후보를 초기 장면으로
+참조하고 다음 순서를 표현합니다.
 
 ```text
 InitialScene
@@ -159,179 +263,124 @@ InitialScene
 → OutcomeScene
 ```
 
-최소 관계는 `hasInitialScene`, `hasTrigger`, `occursBefore/After`,
-`hasDemand`, `hasObservedResponse`, `transitionsTo`, `hasOutcome`입니다.
+기존 시간 단계·fingerprint·가능성 평가 기능은 유지합니다. 다만 UI, 문서, 신규
+ID에서 `OS-L3` 명칭을 사용하지 않습니다. 신규 ID는 `TS-*`이고 기존
+`OS-L3-*`는 schema migration에서 `legacyId`로만 보존합니다.
 
-시나리오 패턴과 특정 시험·시뮬레이션 실행은 분리합니다. 실행 결과는 별도
-`ScenarioExecution`으로 만들고 사용한 시나리오 revision, 플랜트 모델 revision,
-입력값, 실행환경과 결과를 고정합니다. `PossibleWorld`는 모든 시나리오의 기본
-타입으로 사용하지 않고, 대안 미래나 과거를 명시적으로 비교할 때만 사용합니다.
-
-OS-L3 fingerprint는 Scene/Event/Transition의 순서가 있는 graph signature로
-만듭니다. 동일 요소라도 시간 순서가 다르면 다른 시나리오입니다.
-
-## 7. 승인 기록과 도메인 인스턴스
-
-검토·승인 기록과 도메인 인스턴스를 하나의 노드로 만들지 않습니다.
-
-이 절은 목표 domain-graph 모델입니다. 현재 로컬 앱은 OS-L1 통제어휘,
-OS-L2/OS-L3 패턴, 검토 결정과 가능성 평가를 JSON 작업공간에 보존하지만,
-`egoDeceleration` 같은 별도 활동·참여자·조건 노드나 그 노드의 OWL `rdf:type`을
-아직 materialize하지 않습니다. 따라서 `REQ-OPS-005`는 승인된 요구사항이며
-구현 완료로 간주하지 않습니다.
-
-```text
-ReviewDecision
-→ approves ApprovedOperationalSituationRevision
-→ describesDomainGraph OperationalSituationPattern / OperationalScenarioPattern
-
-OperationalScenarioPattern
-→ containsActivity egoDeceleration
-
-egoDeceleration
-→ rdf:type OpenXOntology:Decelerate
-```
-
-`ApprovedOperationalSituationRevision` 자체를 `Decelerate`, `Vehicle`, `Road` 등으로
-타입화하지 않습니다. OpenXOntology `rdf:type`은 실제 활동·참여자·조건 노드에만
-부여합니다. 승인 revision은 승인 대상 graph, reviewer, 결정 시각, 근거,
-이전 revision과의 관계를 기술합니다.
+시간 단계가 참조하는 분류 인스턴스도 revision을 고정합니다. 후보는 검토 전에
+표시할 수 있지만, 시간 시나리오를 활성 승인하거나 평가·플랜트 모델 확장 사례에
+사용하려면 초기 `InferredOperationalSituation`과 모든 상류 분류·assertion·rule의
+승인 의존성을 충족해야 합니다. 특정 시험 실행은 별도 `ScenarioExecution`으로
+만들고 사용한 시나리오·모델 revision, 입력값·실행환경·결과를 기록합니다.
 
 ## 8. 결합 가능성 평가
 
-`CombinationAssessment`는 단일 OWL 추론 결과가 아니라 다음 Gate의 결과를
-집약합니다.
+`CombinationAssessment`는 다음 Gate를 분리해 기록합니다.
 
-1. 구조 완전성: 필수 facet, cardinality, 참조 revision과 관계 끝점
-2. 의미 일관성: 동일 Scene의 상호배타 상태, 역할, 요구/반응 구분
-3. 시간 일관성: 전후 Scene, 순환 없는 시간 관계, 도달 가능한 전이
-4. 물리 가능성: 속도·거리·경사·곡률·마찰·하중·제어 요구와 모델 제약
-5. 운영영역 적용성: 정의된 domain과 조건 범위
-6. 모델 적용성: 필요한 현상·상태·입출력·파라미터의 표현 여부
-7. 공학 검토: 가정과 판정 근거에 대한 사람의 승인
+1. 추론 계보: 모든 node·edge·rule revision과 필수 역할 존재
+2. 구조 완전성: cardinality, 관계 끝점과 참조 무결성
+3. 의미 일관성: 역할, 요구/반응 구분, 상호배타 관계
+4. 시간 일관성: 전후 장면과 순환 없는 시간 관계
+5. 물리 가능성: 속도·거리·경사·마찰·하중·제어 요구
+6. 모델 적용성: 필요한 현상·입출력·상태·파라미터 표현 여부
+7. 공학 검토: 가정과 근거에 대한 사람 승인
 
-최종 판정 상태는 다음과 같습니다.
-
-| 상태 | 의미 |
-|---|---|
-| `Feasible` | 필수 Gate를 통과함 |
-| `ConditionallyFeasible` | 명시된 값 범위·가정 아래에서 가능함 |
-| `Infeasible` | 의미·시간·물리 모순의 명시적 근거가 있음 |
-| `Undetermined` | 판단에 필요한 값이나 관계가 부족함 |
-| `OutOfPlantModelScope` | 상황은 유효할 수 있으나 선택한 모델의 책임 범위 밖임 |
-
-SHACL은 구조와 필수 provenance를, OWL reasoner와 조합 규칙은 의미 모순을,
-시간 규칙은 전이 구조를, 계산·시뮬레이션은 물리 제약을 검증합니다. 값이 없으면
-`Infeasible`로 단정하지 않고 `Undetermined`로 유지합니다.
-
-가능성 판정은 위험도·발생 빈도·ASIL·책임·근본원인 판정이 아닙니다. 자동
-위험평가 제외 원칙을 유지합니다.
+최종 상태는 `Feasible`, `ConditionallyFeasible`, `Infeasible`,
+`Undetermined`, `OutOfPlantModelScope` 중 하나입니다. 관계나 값이 없으면
+`Infeasible`로 단정하지 않고 `Undetermined`로 둡니다. 이 결과는 위험도·발생
+빈도·ASIL·책임 판정이 아닙니다.
 
 ## 9. 플랜트 모델 확장 사례
 
-다음 조건을 만족할 때 `PlantModelExtensionCase`를 생성합니다.
+다음 조건에서만 `PlantModelExtensionCase`를 생성합니다.
 
 ```text
-승인된 OS-L2 또는 OS-L3 revision
-+ Feasible 또는 ConditionallyFeasible
-+ 고정된 PlantModelRevision
-+ 식별된 PhysicalPhenomenon과 PlantModelRequirement
-+ ModelCoverageAssessment = Partial 또는 NotCovered
+승인된 관계 추론 상황 또는 시간 시나리오 revision
++ 승인된 Feasible/ConditionallyFeasible 평가
++ 고정된 PlantModelAsset/Revision/TargetProfile
++ Partial 또는 NotCovered 모델 커버리지
++ 필요한 현상·입출력·상태·파라미터·전이·모델 요소
 → PlantModelExtensionCase
 ```
 
-`Undetermined`는 추가 정보나 모델 평가가 필요한 `ModelAssessmentCase`로
-유지합니다. `Infeasible`는 확장 사례로 승격하지 않습니다.
-`OutOfPlantModelScope`는 해당 모델의 Gap으로 만들지 않고 책임 모델 또는 시스템
-경계를 재검토합니다.
+확장 사례는 ModelGap, ModelChangeRequest, 현재/목표 P-Level,
+AcceptanceCriterion과 ValidationSpecification을 고정합니다. 실제 모델 파일,
+파라미터와 release는 자동 변경하지 않습니다.
 
-확장 사례의 최소 필드는 다음과 같습니다.
+## 10. 구동·제동 골든셋
 
-- 승인 OS-L2/OS-L3와 모든 OS-L1 revision
-- `CombinationAssessment`, 근거와 가정
-- 대상 `PlantModelAsset`, `PlantModelRevision`, `PlantModelTargetProfile`
-- 필요한 `PhysicalPhenomenon`
-- 입력·출력·상태·파라미터·전이
-- 관련 `PlantModelElement`, 현재/목표 P-Level
-- `Covered`, `Partial`, `NotCovered`, `NotAssessable` 커버리지
-- 하나 이상의 `ModelGap`
-- `ModelChangeRequest`
-- `AcceptanceCriterion`, `ValidationSpecification`과 검토 결정
+기존 5개 상황은 더 이상 수동 seed 패턴이 아닙니다. 같은 결과가 다음 입력에서
+재현되는지 검증하는 골든셋입니다.
 
-확장 사례 identity는 `approved scenario revision + target model revision + case
-revision`입니다. 하나의 사례에 여러 Gap을 연결할 수 있지만 모델 소유자나 목표
-revision이 다르면 사례를 분리합니다. 실제 모델 변경은 별도 승인·도구 연결·검증
-절차를 거칩니다.
+- 분류 개념 인스턴스와 revision
+- 명시된 relation assertion
+- 적용 rule ID와 version
+- 기대 relation trace와 fingerprint
+- 제외되어야 하는 무관계·상호배타 조합
 
-## 10. 최초 구동·제동 골든셋
+시간 시나리오는 조합 가능, 의도적 모순, 정보 부족 사례를 각 1개 이상
+유지합니다. 대표 시나리오는 선행차 급제동에 대한 Ego 제동 요구와 관찰된 감속을
+분리합니다.
 
-전체 OS-L1 분류 구조는 후보로 등록하되 구동·제동 관련 항목부터 상세 매핑합니다.
+## 11. 승인과 변경 영향
 
-- OS-L2 정상·경계 상황 패턴 5개
-- OS-L3 조합 가능 후보 1개
-- OS-L3 의도적 의미·시간 모순 1개
-- OS-L3 정보 부족 1개
-
-첫 대표 시나리오는 `OPERATIONAL.md`의 고속도로 선행차 급제동 예시입니다.
+승인 순서는 다음과 같습니다.
 
 ```text
-InitialScene
-- Ego가 야간의 젖은 고속도로 내리막 곡선에서 선행차를 추종
-- 선행차와 후행차 존재
-- ACC 활성은 기능 상태 또는 제어 경계조건
-
-TriggerEvent
-- 선행차의 실제 Decelerate 시작
-
-Transition
-- 상대 거리 감소
-- Ego에 BrakeDemand 발생
-- Ego의 실제 Decelerate 반응을 별도 관찰
-
-Outcome
-- 안전거리 유지 / 거리 부족 / 정보 부족을 값과 근거에 따라 구분
+OperationalClassificationConcept
+→ OntologyRelationAssertion / RelationInferenceRule
+→ InferredOperationalSituation
+→ TemporalScenario
+→ CombinationAssessment
+→ PlantModelExtensionCase
 ```
 
-속도·경사·곡률·마찰계수·하중·초기거리·제동 요구가 없으면 판정은
-`Undetermined`입니다. 명시적 범위와 가정이 추가돼 검증되면
-`ConditionallyFeasible` 또는 `Feasible`이 될 수 있습니다. ACC 판단 로직이
-플랜트 모델 범위 밖이면 제동 요구를 제공하는 경계조건으로 둡니다.
+이 순서는 후보를 화면에 생성하는 순서가 아니라 승인 graph와 downstream 승격의
+의존성입니다. eligible baseline에서 관계 추론 상황·시간 시나리오 후보를 먼저
+계산해 검토할 수 있으나, 상류 항목이 승인되지 않은 후보는 평가·확장 사례의 활성
+입력으로 사용할 수 없습니다.
 
-## 11. 구현 순서와 승인 Gate
+각 `ReviewDecision`은 대상 content fingerprint를 고정합니다. 상류 node, edge 또는
+rule revision이 바뀌면 파생 상황을 새로 추론하고 기존 결과·시간 시나리오·평가·
+확장 사례는 `NeedsRevalidation` 대상이 됩니다. local v1은 stable ID별 현재
+revision 한 건만 편집하므로 다중 revision 전환·diff UI는 후속 범위입니다.
 
-1. 인터넷 탐색 실행을 `Paused`로 전환하고 기존 이력을 보존합니다.
-2. `OPERATIONAL.md` 최초 revision과 checksum을 고정합니다.
-3. OS-L1 통제어휘와 OpenXOntology 매핑 상태 후보를 생성합니다.
-4. 사용자가 OS-L1 정의와 매핑을 승인합니다.
-5. OS-L2 frame과 결정적 fingerprint를 생성합니다.
-6. OS-L3 Scene/Event/Transition graph와 fingerprint를 생성합니다.
-7. 골든셋으로 구조·의미·시간·결측 검증을 수행합니다.
-8. 실제 모델이 없으면 안정적 요소 ID를 가진 종방향 mock model revision을
-   사용합니다.
-9. 가능성·커버리지 검토 후 첫 `PlantModelExtensionCase`를 생성합니다.
-10. AcceptanceCriterion과 ValidationSpecification까지 양방향 추적성을
-    확인합니다.
+## 12. 앱 화면과 migration
 
-승인된 revision은 수정하지 않고 새 revision과 `supersedes` 관계를 만듭니다.
-상류 design-source 또는 OS-L1 revision 변경 시 영향을 받는 OS-L2, OS-L3,
-평가, 확장 사례와 검증 결과를 `NeedsRevalidation`로 표시합니다.
+워크벤치는 다음을 제공해야 합니다.
 
-## 12. 앱에 필요한 화면과 상태
+- `분류 개념 인스턴스`: 타입/mapping, 역할, source revision과 승인
+- `온톨로지 관계`: predicate IRI, 양 끝점, domain/range, 근거와 승인
+- `관계 추론 상황`: 실행 rule, trace, 누락·제외 이유, fingerprint와 승인
+- `시간 시나리오`: 초기 추론 상황과 시간 단계 구성·검토
+- 가능성 평가와 PlantModelExtensionCase
+- 인터넷 탐색 `Paused`와 기존 계보 보존
+- node drag, 확대·축소·pan, 전체 보기와 `Auto Layout`
 
-앱은 최소한 다음을 구분해 보여야 합니다.
+`Auto Layout`은 계층·관계 방향과 연결 컴포넌트를 고려하고, node collision을
+제거하며 간선 교차를 줄이는 방향으로 간격을 반복 조정합니다. 사용자가 드래그한
+노드는 고정할 수 있고 전체 자동 배치로 다시 해제할 수 있습니다.
 
-- `OPERATIONAL.md` design-source revision과 가져오기 상태
-- OS-L1 분류·역할·OpenXOntology 매핑 상태 및 승인
-- OS-L2 facet 조합과 중복 fingerprint
-- OS-L3 시간선과 Scene/Event/Transition 관계
-- Gate별 결과, 가정과 최종 가능성 판정
-- 승인 기록과 실제 도메인 인스턴스 graph(후속 구현; 현재는 패턴·검토 revision
-  graph까지만 제공)
-- 대상 PlantModelRevision, 커버리지, Gap과 확장 사례
-- 상류 revision 변경에 따른 영향과 재검토 필요 상태
-- 인터넷 탐색 `Paused` 상태와 보존된 기존 기록
+schema migration은 다음 원칙을 따릅니다.
 
-원본 온톨로지, 후보, 승인 revision, 실제 도메인 인스턴스, 플랜트 모델 초안을
-시각적으로 구분하고 모든 graph에서 선택·확대·축소·이동을 지원하는 것이 목표입니다.
-현재 앱은 실제 도메인 인스턴스를 제외한 패턴·revision·모델 초안 범위를
-가시화하며, domain graph materialization은 별도 구현·검증 뒤 추가합니다.
+- 기존 `factors`/`OS-L1-*`는 분류 개념 인스턴스로 변환합니다. 참조 중인 stable
+  ID는 참조 무결성을 위해 opaque key로 유지하거나 `legacyId`로 보존할 수 있으며,
+  신규 발급은 `CI-*`를 사용합니다. 어느 경우에도 UI의 구성 수준 명칭으로
+  해석하지 않습니다.
+- 기존 `situationPatterns`는 relation assertion과 rule trace가 재구성된 경우에만
+  `RIS-*` 관계 추론 상황으로 승격합니다. 근거가 없으면
+  `LegacyNeedsInference`입니다.
+- 기존 `scenarioPatterns`/`OS-L3-*`는 참조하는 legacy 상황의 relation trace가
+  재구성되어 활성 `RIS-*`로 승격된 경우에만 시간 시나리오/`TS-*`로 변환하고 원
+  ID를 `legacyId`로 보존합니다. 선행 상황의 추론 재구성이 실패하면 시나리오도
+  `LegacyNeedsInference`로 남겨 승인·평가·확장 사례에 사용할 수 없습니다.
+- 가져오기는 migration과 전체 참조 검증이 성공한 뒤에만 원자적으로 교체합니다.
+
+## 13. 후속 범위
+
+- v0.1 이후 영구 Application Ontology namespace·release 정책과 SWRL/SHACL rule 배포
+- evidence/review/model-bridge 전체 logical schema의 formal TTL 확장
+- 실제 활동·참여자·조건 occurrence graph materialization
+- reasoner별 추론 결과 일치성 검증
+- 다중 revision 보관, `supersedes`, 영향·diff와 `NeedsRevalidation` UI
+- 인터넷 자료 탐색 재활성화

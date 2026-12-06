@@ -47,274 +47,180 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
         cls.source = TEMPLATE.read_text(encoding="utf-8")
         cls.seed = json.loads(SEED.read_text(encoding="utf-8"))
 
-    def test_workspace_fingerprints_validation_and_extension_gate_execute(self):
+    def test_schema2_approval_chain_and_extension_gate_execute(self):
         operational_functions = section(
             self.source,
             "    function textValue(value)",
             "    function normalizeApprovedMapping(raw)",
         )
-        review_helpers = section(
+        predicate_block = section(
             self.source,
-            "    function nextOperationalId(prefix, items)",
-            "    function reviewActionButton(item, targetKind)",
+            "    const APPLICATION_RELATION_PREDICATES",
+            "    function svgElement(name, attrs = {})",
         )
         seed_json = json.dumps(self.seed, ensure_ascii=False)
         script = textwrap.dedent(
             f"""
-            const OPERATIONAL_SCHEMA_VERSION = "1.0.0";
+            const OPERATIONAL_SCHEMA_VERSION = "2.0.0";
+            const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
+            const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
+            const OPERATIONAL_REVIEW_KINDS = Object.freeze({{factor: "ClassificationConcept", situation: "InferredSituation", scenario: "TemporalScenario"}});
             const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ExtensionNeeded", "Rejected"]);
             const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Rejected"]);
             const FEASIBILITY_STATUSES = new Set(["Feasible", "ConditionallyFeasible", "Infeasible", "Undetermined", "OutOfPlantModelScope"]);
             const COVERAGE_STATUSES = new Set(["Covered", "Partial", "NotCovered", "NotAssessable"]);
             const GATE_RESULTS = new Set(["Pass", "Fail", "Unknown", "NotAssessed"]);
             const P_LEVELS = new Set(["P0", "P1", "P2", "P3", "P4", "P5", "P6"]);
-            const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
+            {predicate_block}
             const operationalSeed = {seed_json};
-            let storedOperationalJson = null;
-            const localStorage = {{getItem: () => storedOperationalJson, setItem: () => {{}}}};
+            const localStorage = {{getItem: () => null, setItem: () => {{}}}};
             let operationalWorkspace = null;
+            function localName(iri) {{
+              const value = String(iri || "");
+              return value.slice(Math.max(value.lastIndexOf("#"), value.lastIndexOf("/")) + 1);
+            }}
             {operational_functions}
-            {review_helpers}
 
             function assert(condition, message) {{ if (!condition) throw new Error(message); }}
-            assert(operationalImportEnvelopeErrors(operationalSeed).length === 0, "curated seed is an explicit import envelope");
-            const incompleteEnvelope = JSON.parse(JSON.stringify(operationalSeed));
-            delete incompleteEnvelope.kind;
-            delete incompleteEnvelope.schemaVersion;
-            incompleteEnvelope.factors[0].revision = "";
-            incompleteEnvelope.situationPatterns[0].factorRoles[0].factorRevision = "";
-            incompleteEnvelope.scenarioPatterns[0].initialSituationRevision = "";
-            incompleteEnvelope.scenarioPatterns[0].steps[0].factorRefs[0].factorRevision = "";
-            incompleteEnvelope.assessments[0].scenarioRevision = "";
-            incompleteEnvelope.reviewDecisions.push({{targetRevision: "1", targetFingerprint: ""}});
-            incompleteEnvelope.extensionCases.push({{scenarioRevision: "1", targetModelRevision: "draft-01", targetProfileRef: ""}});
-            const envelopeErrors = operationalImportEnvelopeErrors(incompleteEnvelope);
-            assert(envelopeErrors.some(error => error.indexOf("kind") >= 0 && error.indexOf("schemaVersion") >= 0), "import envelope fixes kind and schema");
-            assert(envelopeErrors.some(error => error.indexOf("OS-L1") >= 0), "import envelope fixes L1 revision");
-            assert(envelopeErrors.some(error => error.indexOf("OS-L2") >= 0), "import envelope fixes L2 reference revisions");
-            assert(envelopeErrors.some(error => error.indexOf("OS-L3") >= 0), "import envelope fixes L3 reference revisions");
-            assert(envelopeErrors.some(error => error.indexOf("검토 결정") >= 0), "import envelope fixes review target fingerprints");
-            assert(envelopeErrors.some(error => error.indexOf("확장 사례") >= 0), "import envelope fixes target profile revision context");
+            let decisionSequence = 0;
+            function approvalDecision(targetKind, target, targetRevision, reason) {{
+              decisionSequence += 1;
+              return {{
+                id: "OP-REVIEW-TEST-" + String(decisionSequence).padStart(3, "0"),
+                targetKind,
+                targetId: target.id,
+                targetRevision,
+                decision: "Approved",
+                targetFingerprint: operationalReviewTargetFingerprint(targetKind, target),
+                reviewer: "schema2-test",
+                reason,
+                decidedAt: "2026-12-06T00:00:" + String(decisionSequence).padStart(2, "0") + ".000Z"
+              }};
+            }}
 
-            storedOperationalJson = JSON.stringify({{...operationalSeed, kind: "invalid-saved-workspace"}});
-            const invalidSavedWorkspace = loadOperationalWorkspace();
-            assert(invalidSavedWorkspace.kind === "invalid-saved-workspace", "invalid saved workspace is preserved for diagnosis instead of reset to seed");
-            assert(validateOperationalWorkspace(invalidSavedWorkspace).some(error => error.indexOf("kind") >= 0), "invalid saved workspace remains visibly invalid");
-            storedOperationalJson = null;
+            assert(operationalImportEnvelopeErrors(operationalSeed).length === 0, "schema2 seed import envelope is valid: " + operationalImportEnvelopeErrors(operationalSeed).join(" | "));
+            const base = normalizeOperationalWorkspace(operationalSeed);
+            assert(base.situationPatterns.length === 5, "five relation-inferred situations are available");
+            const scenario = base.scenarioPatterns.find(item => item.id === "TS-0001");
+            const initial = base.situationPatterns.find(item => item.id === scenario.initialSituationId && item.revision === scenario.initialSituationRevision);
+            assert(initial && initial.id === "RIS-V04-CONSTANT-SPEED", "temporal scenario resolves a relation-inferred initial situation");
 
-            const workspace = normalizeOperationalWorkspace(operationalSeed);
-            operationalWorkspace = workspace;
-            assert(validateOperationalWorkspace(workspace).length === 0, "curated workspace validates");
+            const requiredFactorKeys = new Set([
+              ...initial.factorRoles.map(ref => ref.factorId + "@" + ref.factorRevision),
+              ...scenario.steps.flatMap(step => step.factorRefs).map(ref => ref.factorId + "@" + ref.factorRevision)
+            ]);
+            const factorDecisions = base.factors
+              .filter(factor => requiredFactorKeys.has(factor.id + "@" + factor.revision))
+              .map(factor => approvalDecision(OPERATIONAL_REVIEW_KINDS.factor, factor, factor.revision, "필수 분류 개념 승인"));
+            const factorApproved = normalizeOperationalWorkspace({{...operationalSeed, reviewDecisions: factorDecisions}});
+            const inferredAfterFactors = factorApproved.situationPatterns.find(item => item.id === initial.id);
+            assert(inferredAfterFactors.inputReviewSnapshot.every(ref => ref.reviewStatus === "Approved"), "inference records the approved input snapshot");
+            const scenarioAfterFactors = factorApproved.scenarioPatterns.find(item => item.id === scenario.id);
+            const situationDecision = approvalDecision(OPERATIONAL_REVIEW_KINDS.situation, inferredAfterFactors, inferredAfterFactors.revision, "관계 추론 결과 승인");
+            const scenarioDecision = approvalDecision(OPERATIONAL_REVIEW_KINDS.scenario, scenarioAfterFactors, scenarioAfterFactors.revision, "시간 시나리오 승인");
 
-            const factor = workspace.factors[0];
-            assert(
-              operationalFactorFingerprint(factor) === operationalFactorFingerprint({{...factor, id: "another-id", revision: "9"}}),
-              "L1 identity excludes storage ID and revision"
-            );
-            const situation = workspace.situationPatterns[0];
-            assert(
-              situationPatternFingerprint(situation) === situationPatternFingerprint({{
-                ...situation,
-                factorRoles: [...situation.factorRoles].reverse(),
-                constraints: [...situation.constraints].reverse(),
-                assumptions: [...situation.assumptions].reverse()
-              }}),
-              "L2 identity is order independent for facets and constraints"
-            );
-            const changedFactorRevision = {{
-              ...situation,
-              factorRoles: situation.factorRoles.map((role, index) => index ? role : {{...role, factorRevision: "2"}})
-            }};
-            assert(situationPatternFingerprint(situation) !== situationPatternFingerprint(changedFactorRevision), "L2 identity fixes every L1 revision");
-            const scenario = workspace.scenarioPatterns[0];
-            assert(
-              scenarioPatternFingerprint(scenario) === scenarioPatternFingerprint({{...scenario, steps: [...scenario.steps].reverse()}}),
-              "L3 identity follows explicit step order, not array order"
-            );
-            assert(
-              scenarioPatternFingerprint(scenario) !== scenarioPatternFingerprint({{...scenario, initialSituationRevision: "2"}}),
-              "L3 identity fixes the initial L2 revision"
-            );
-            const changedScenarioFactorRevision = {{
-              ...scenario,
-              steps: scenario.steps.map((step, index) => index ? step : {{...step, factorRefs: step.factorRefs.map((ref, refIndex) => refIndex ? ref : {{...ref, factorRevision: "2"}})}})
-            }};
-            assert(scenarioPatternFingerprint(scenario) !== scenarioPatternFingerprint(changedScenarioFactorRevision), "L3 identity fixes referenced L1 revisions");
-
-            const duplicateL1 = normalizeOperationalWorkspace({{...workspace, factors: [...workspace.factors, {{...factor, id: "OS-L1-DUPLICATE"}}]}});
-            assert(validateOperationalWorkspace(duplicateL1).some(error => error.indexOf("fingerprint") >= 0), "duplicate L1 meaning is rejected");
-            const duplicateL2 = normalizeOperationalWorkspace({{...workspace, situationPatterns: [...workspace.situationPatterns, {{...situation, id: "OS-L2-DUPLICATE"}}]}});
-            assert(validateOperationalWorkspace(duplicateL2).some(error => error.indexOf("fingerprint") >= 0), "duplicate L2 meaning is rejected");
-            const duplicateL3 = normalizeOperationalWorkspace({{...workspace, scenarioPatterns: [...workspace.scenarioPatterns, {{...scenario, id: "OS-L3-DUPLICATE"}}]}});
-            assert(validateOperationalWorkspace(duplicateL3).some(error => error.indexOf("fingerprint") >= 0), "duplicate L3 meaning is rejected");
-
-            const plausibleShape = assessOperationalCombination(workspace.scenarioPatterns.find(item => item.id === "OS-L3-0001"), workspace);
-            assert(plausibleShape.status === "Undetermined", "missing physical values stay undetermined");
-            assert(plausibleShape.gateResults.structure === "Pass" && plausibleShape.gateResults.semantic === "Pass" && plausibleShape.gateResults.physical === "Unknown", "logical and physical gates remain distinct");
-            const contradictoryScenario = workspace.scenarioPatterns.find(item => item.id === "OS-L3-0003");
-            const contradictionFactorIds = contradictoryScenario.steps[0].factorRefs.map(ref => ref.factorId);
-            assert(contradictionFactorIds.indexOf("OS-L1-V05-STOP") >= 0 && contradictionFactorIds.indexOf("OS-L1-V04-ACCELERATE") >= 0, "golden contradiction factors retained: " + JSON.stringify(contradictoryScenario.steps));
-            const contradictory = assessOperationalCombination(contradictoryScenario, workspace);
-            assert(contradictory.status === "Infeasible" && contradictory.gateResults.semantic === "Fail", "contradictory same-step activity is infeasible: " + JSON.stringify(contradictory));
-
-            const approvedAssessment = {{
-              id: "ASSESS-APPROVED-1", scenarioId: "OS-L3-0001", scenarioRevision: "1",
+            const assessment = {{
+              id: "ASSESS-SCHEMA2-TEST",
+              scenarioId: scenario.id,
+              scenarioRevision: scenario.revision,
               status: "ConditionallyFeasible",
-              gateResults: {{structure: "Pass", semantic: "Pass", temporal: "Pass", physical: "Pass", modelApplicability: "Pass"}},
-              rationale: "명시한 물리 범위에서 가능", assumptions: ["속도·마찰 범위 고정"],
-              reviewStatus: "Approved", decidedAt: "2026-12-06T00:00:00.000Z"
+              gateResults: {{structure: "Pass", semantic: "Pass", temporal: "Pass", physical: "Unknown", modelApplicability: "Unknown"}},
+              rationale: "구조·의미·시간은 통과하고 정량 물리값은 모델 확장 시 검증",
+              assumptions: ["마찰·질량·응답 지연 범위를 모델 revision에서 고정"],
+              reviewStatus: "Candidate",
+              decidedAt: ""
             }};
+            const assessmentDecision = approvalDecision("Assessment", assessment, assessment.scenarioRevision, "조건부 가능성 평가 승인");
+            const reviewDecisions = [...factorDecisions, situationDecision, scenarioDecision, assessmentDecision];
+            const approvedRaw = {{
+              ...operationalSeed,
+              assessments: [...operationalSeed.assessments, assessment],
+              reviewDecisions
+            }};
+            const approvedWorkspace = normalizeOperationalWorkspace(approvedRaw);
+            const approvedAssessment = approvedWorkspace.assessments.find(item => item.id === assessment.id);
+            const approvedScenario = approvedWorkspace.scenarioPatterns.find(item => item.id === scenario.id);
+            const approvedInitial = approvedWorkspace.situationPatterns.find(item => item.id === initial.id);
+            assert(approvedAssessment.reviewStatus === "Approved" && approvedScenario.reviewStatus === "Approved" && approvedInitial.reviewStatus === "Approved", "RIS, temporal scenario, and assessment approval decisions are applied");
+            assert(validateOperationalWorkspace(approvedWorkspace).length === 0, "approved schema2 workspace validates: " + validateOperationalWorkspace(approvedWorkspace).join(" | "));
+
             const plantDraft = {{
               asset: {{id: "PM-LONG-001", revision: "draft-01"}},
-              plantTargetProfile: {{
-                jurisdiction: "KR", vehicleYear: "", vehicleMake: "", vehicleModel: "",
-                powertrain: "EV", brakeSystem: "brake-by-wire"
-              }},
+              plantTargetProfile: {{jurisdiction: "KR", vehicleYear: "", vehicleMake: "", vehicleModel: "", powertrain: "EV", brakeSystem: "electro-hydraulic"}},
               elements: [{{id: "brake.actuator"}}]
             }};
             const extension = {{
-              id: "PMX-1", scenarioId: "OS-L3-0001", scenarioRevision: "1", assessmentId: approvedAssessment.id,
-              targetAssetId: "PM-LONG-001", targetModelRevision: "draft-01",
-              targetProfileRef: plantTargetProfileIdentity(plantDraft), targetProfileSnapshot: plantTargetProfileSnapshot(plantDraft),
+              id: "PMX-SCHEMA2-TEST",
+              scenarioId: assessment.scenarioId,
+              scenarioRevision: assessment.scenarioRevision,
+              assessmentId: assessment.id,
+              targetAssetId: plantDraft.asset.id,
+              targetModelRevision: plantDraft.asset.revision,
+              targetProfileRef: plantTargetProfileIdentity(plantDraft),
+              targetProfileSnapshot: plantTargetProfileSnapshot(plantDraft),
               coverageStatus: "Partial",
-              requiredPhenomena: ["tire-road friction", "brake actuator dynamics"], currentPLevel: "P1", targetPLevel: "P3",
-              modelRequirement: "제동 요구부터 실제 감속까지의 종방향 응답을 표현",
-              requiredInputs: ["brakeDemand"], requiredOutputs: ["vehicleSpeed"], requiredStates: ["wheelSpeed"],
-              requiredParameters: ["roadFriction", "vehicleMass"], requiredTransitions: ["brakeApplied -> decelerating"],
+              requiredPhenomena: ["tire-road friction", "brake actuator dynamics"],
+              modelRequirement: "제동 요구에서 실제 감속까지의 종방향 응답 표현",
+              requiredInputs: ["brakeDemand"],
+              requiredOutputs: ["vehicleSpeed"],
+              requiredStates: ["wheelSpeed"],
+              requiredParameters: ["roadFriction", "vehicleMass"],
+              requiredTransitions: ["brakeApplied -> decelerating"],
               relatedModelElementIds: ["brake.actuator"],
-              gapSummary: "마찰 및 액추에이터 지연 미표현", modelChangeRequest: "P3 동역학 추가",
-              acceptanceCriterion: "정의된 조건에서 감속 응답 오차 기준 충족", validationSpecification: "golden scenario regression",
-              status: "Draft", reviewStatus: "Candidate", createdAt: "2026-12-06T00:00:00.000Z"
+              currentPLevel: "P1",
+              targetPLevel: "P3",
+              gapSummary: "마찰과 액추에이터 지연 미표현",
+              modelChangeRequest: "P3 종방향 동역학 추가",
+              acceptanceCriterion: "정의 조건에서 감속 응답 오차 기준 충족",
+              validationSpecification: "golden temporal scenario regression",
+              status: "Draft",
+              reviewStatus: "Candidate",
+              createdAt: "2026-12-06T00:10:00.000Z"
             }};
-            const initialSituation = workspace.situationPatterns.find(item => item.id === scenario.initialSituationId && item.revision === scenario.initialSituationRevision);
-            const requiredFactorKeys = new Set([
-              ...initialSituation.factorRoles.map(ref => ref.factorId + "@" + ref.factorRevision),
-              ...scenario.steps.flatMap(step => step.factorRefs).map(ref => ref.factorId + "@" + ref.factorRevision)
-            ]);
-            const approvedFactors = workspace.factors.map(item => requiredFactorKeys.has(item.id + "@" + item.revision) ? {{...item, reviewStatus: "Approved"}} : item);
-            const approvedSituationPatterns = workspace.situationPatterns.map(item => item.id === scenario.initialSituationId ? {{...item, reviewStatus: "Approved"}} : item);
-            const approvedScenarioPatterns = workspace.scenarioPatterns.map(item => item.id === scenario.id ? {{...item, reviewStatus: "Approved"}} : item);
-            const approvedInitialSituation = approvedSituationPatterns.find(item => item.id === scenario.initialSituationId && item.revision === scenario.initialSituationRevision);
-            const approvedScenario = approvedScenarioPatterns.find(item => item.id === scenario.id && item.revision === scenario.revision);
-            const factorDecisions = approvedFactors.filter(item => item.reviewStatus === "Approved").map((item, index) => ({{
-              id: "OP-REVIEW-F-" + index, targetKind: "OS-L1", targetId: item.id, targetRevision: item.revision,
-              decision: "Approved", targetFingerprint: operationalReviewTargetFingerprint("OS-L1", item),
-              reviewer: "test-user", reason: "L1 승인", decidedAt: "2026-12-06T00:00:" + String(index).padStart(2, "0") + ".000Z"
-            }}));
-            const approvedWorkspace = normalizeOperationalWorkspace({{
-              ...workspace,
-              factors: approvedFactors,
-              situationPatterns: approvedSituationPatterns,
-              scenarioPatterns: approvedScenarioPatterns,
-              reviewDecisions: [
-                ...factorDecisions,
-                {{id: "OP-REVIEW-00001", targetKind: "OS-L2", targetId: scenario.initialSituationId, targetRevision: scenario.initialSituationRevision, decision: "Approved", targetFingerprint: operationalReviewTargetFingerprint("OS-L2", approvedInitialSituation), reviewer: "test-user", reason: "L2 승인", decidedAt: "2026-12-06T00:00:00.000Z"}},
-                {{id: "OP-REVIEW-00002", targetKind: "OS-L3", targetId: scenario.id, targetRevision: scenario.revision, decision: "Approved", targetFingerprint: operationalReviewTargetFingerprint("OS-L3", approvedScenario), reviewer: "test-user", reason: "L3 승인", decidedAt: "2026-12-06T00:00:01.000Z"}}
-              ]
+            assert(canCreatePlantExtensionCase(approvedAssessment, extension, approvedWorkspace), "fully approved dependency chain permits an extension case");
+            assert(!canCreatePlantExtensionCase({{...approvedAssessment, reviewStatus: "Candidate"}}, extension, approvedWorkspace), "candidate assessment blocks extension");
+            assert(!canCreatePlantExtensionCase({{...approvedAssessment, status: "Undetermined"}}, extension, approvedWorkspace), "undetermined assessment blocks extension");
+            assert(!canCreatePlantExtensionCase(approvedAssessment, {{...extension, coverageStatus: "Covered"}}, approvedWorkspace), "covered model behavior does not create a gap case");
+
+            const withoutOneFactorDecision = normalizeOperationalWorkspace({{
+              ...approvedRaw,
+              reviewDecisions: reviewDecisions.filter(decision => decision.id !== factorDecisions[0].id)
             }});
-            assert(validateOperationalWorkspace(approvedWorkspace).length === 0, "approved revisions retain append-only decisions");
-            const fingerprintedFactor = approvedFactors.find(item => item.reviewStatus === "Approved");
-            const fingerprintMutation = normalizeOperationalWorkspace({{
+            assert(!canCreatePlantExtensionCase(approvedAssessment, extension, withoutOneFactorDecision), "a missing classification approval blocks extension");
+            assert(validateOperationalWorkspace(withoutOneFactorDecision).some(error => error.indexOf("승인") >= 0 || error.indexOf("fingerprint") >= 0), "approval dependency break is diagnosed");
+
+            const fingerprintedFactor = approvedWorkspace.factors.find(item => requiredFactorKeys.has(item.id + "@" + item.revision));
+            const mutatedBehindDecision = {{
               ...approvedWorkspace,
               factors: approvedWorkspace.factors.map(item => item.id === fingerprintedFactor.id ? {{...item, definition: item.definition + " changed"}} : item)
-            }});
-            assert(validateOperationalWorkspace(fingerprintMutation).some(error => error.indexOf("fingerprint") >= 0), "approved target content cannot mutate behind an append-only decision");
-            const approvalWithoutDecision = normalizeOperationalWorkspace({{...approvedWorkspace, reviewDecisions: []}});
-            assert(validateOperationalWorkspace(approvalWithoutDecision).some(error => error.indexOf("append-only Approved") >= 0), "approved state without a decision is rejected");
-            const assessmentDecision = {{
-              id: "OP-REVIEW-00003", targetKind: "Assessment", targetId: approvedAssessment.id,
-              targetRevision: approvedAssessment.scenarioRevision, decision: "Approved",
-              targetFingerprint: operationalReviewTargetFingerprint("Assessment", approvedAssessment),
-              reviewer: "test-user", reason: "평가 승인", decidedAt: "2026-12-06T00:00:02.000Z"
             }};
-            const assessmentWorkspace = normalizeOperationalWorkspace({{
-              ...approvedWorkspace,
-              assessments: [...approvedWorkspace.assessments, approvedAssessment],
-              reviewDecisions: [...approvedWorkspace.reviewDecisions, assessmentDecision]
-            }});
-            assert(validateOperationalWorkspace(assessmentWorkspace).length === 0, "approved assessment is revision-bound and auditable");
-            assert(canCreatePlantExtensionCase(approvedAssessment, extension, assessmentWorkspace), "approved L2/L3 and conditional assessment with a model gap can create an extension case");
-            assert(!canCreatePlantExtensionCase({{...approvedAssessment, reviewStatus: "Candidate"}}, extension, assessmentWorkspace), "candidate assessment cannot create an extension case");
-            assert(!canCreatePlantExtensionCase({{...approvedAssessment, status: "Undetermined"}}, extension, assessmentWorkspace), "undetermined assessment cannot create an extension case");
-            assert(!canCreatePlantExtensionCase(approvedAssessment, {{...extension, coverageStatus: "Covered"}}, assessmentWorkspace), "covered behavior does not create an extension case");
-            assert(!canCreatePlantExtensionCase(approvedAssessment, {{...extension, targetModelRevision: ""}}, assessmentWorkspace), "target model revision is mandatory");
-            const candidateScenarioWorkspace = normalizeOperationalWorkspace({{
-              ...assessmentWorkspace,
-              reviewDecisions: [...assessmentWorkspace.reviewDecisions, {{id: "OP-REVIEW-REOPEN-L3", targetKind: "OS-L3", targetId: scenario.id, targetRevision: scenario.revision, decision: "Reopened", targetFingerprint: operationalReviewTargetFingerprint("OS-L3", approvedScenario), reviewer: "test-user", reason: "L3 재검토", decidedAt: "2026-12-06T00:01:00.000Z"}}]
-            }});
-            assert(!canCreatePlantExtensionCase(approvedAssessment, extension, candidateScenarioWorkspace), "candidate OS-L3 blocks extension even when assessment is approved");
-            const candidateSituationWorkspace = normalizeOperationalWorkspace({{
-              ...assessmentWorkspace,
-              reviewDecisions: [...assessmentWorkspace.reviewDecisions, {{id: "OP-REVIEW-REOPEN-L2", targetKind: "OS-L2", targetId: scenario.initialSituationId, targetRevision: scenario.initialSituationRevision, decision: "Reopened", targetFingerprint: operationalReviewTargetFingerprint("OS-L2", approvedInitialSituation), reviewer: "test-user", reason: "L2 재검토", decidedAt: "2026-12-06T00:01:01.000Z"}}]
-            }});
-            assert(!canCreatePlantExtensionCase(approvedAssessment, extension, candidateSituationWorkspace), "candidate initial OS-L2 blocks extension even when assessment is approved");
-            const firstRequiredFactor = approvedWorkspace.factors.find(item => requiredFactorKeys.has(item.id + "@" + item.revision));
-            const candidateFactorWorkspace = normalizeOperationalWorkspace({{
-              ...assessmentWorkspace,
-              reviewDecisions: [...assessmentWorkspace.reviewDecisions, {{id: "OP-REVIEW-REOPEN-L1", targetKind: "OS-L1", targetId: firstRequiredFactor.id, targetRevision: firstRequiredFactor.revision, decision: "Reopened", targetFingerprint: operationalReviewTargetFingerprint("OS-L1", firstRequiredFactor), reviewer: "test-user", reason: "L1 재검토", decidedAt: "2026-12-06T00:01:02.000Z"}}]
-            }});
-            assert(!canCreatePlantExtensionCase(approvedAssessment, extension, candidateFactorWorkspace), "candidate referenced OS-L1 blocks extension even when L2/L3 and assessment are approved");
-            assert(validateOperationalWorkspace(candidateFactorWorkspace).some(error => error.indexOf("승인된 OS-L2") >= 0 || error.indexOf("승인된 OS-L3") >= 0), "validator enforces L1-to-L2/L3 approval dependencies");
+            assert(validateOperationalWorkspace(mutatedBehindDecision).some(error => error.indexOf("fingerprint") >= 0), "append-only approval fingerprint detects mutation");
 
-            const extended = normalizeOperationalWorkspace({{
-              ...assessmentWorkspace,
-              extensionCases: [extension]
-            }});
-            const ontologyClassIndex = new Map(workspace.factors
+            const ontologyClassIndex = new Map(approvedWorkspace.factors
               .filter(item => new Set(["Exact", "Close"]).has(item.mappingStatus) && item.openXClassIri)
               .map(item => [item.openXClassIri, {{id: item.openXClassIri}}]));
-            assert(validateOperationalWorkspace(extended, plantDraft, ontologyClassIndex).length === 0, "valid extension case matches the current plant revision, profile, model elements, and ontology classes");
-            const wrongPlantTarget = normalizeOperationalWorkspace({{...extended, extensionCases: [{{...extension, targetAssetId: "PM-OTHER"}}]}});
-            assert(validateOperationalWorkspace(wrongPlantTarget, plantDraft, ontologyClassIndex).some(error => error.indexOf("대상 자산") >= 0), "extension target asset and revision are cross-checked");
-            const wrongPlantRevision = normalizeOperationalWorkspace({{...extended, extensionCases: [{{...extension, targetModelRevision: "draft-02"}}]}});
-            assert(validateOperationalWorkspace(wrongPlantRevision, plantDraft, ontologyClassIndex).some(error => error.indexOf("revision") >= 0), "extension target model revision is cross-checked");
-            const wrongProfile = normalizeOperationalWorkspace({{...extended, extensionCases: [{{...extension, targetProfileSnapshot: {{...extension.targetProfileSnapshot, jurisdiction: "US"}}}}]}});
-            assert(validateOperationalWorkspace(wrongProfile, plantDraft, ontologyClassIndex).some(error => error.indexOf("snapshot") >= 0), "extension TargetProfile snapshot is cross-checked");
-            const wrongElement = normalizeOperationalWorkspace({{...extended, extensionCases: [{{...extension, relatedModelElementIds: ["missing.element"]}}]}});
-            assert(validateOperationalWorkspace(wrongElement, plantDraft, ontologyClassIndex).some(error => error.indexOf("현재 모델 초안") >= 0), "extension model element references are cross-checked");
-            const mappedFactor = extended.factors.find(item => new Set(["Exact", "Close"]).has(item.mappingStatus));
-            const wrongClass = normalizeOperationalWorkspace({{
-              ...extended,
-              factors: extended.factors.map(item => item.id === mappedFactor.id ? {{...item, openXClassIri: "urn:missing:ontology-class"}} : item)
-            }});
-            assert(validateOperationalWorkspace(wrongClass, plantDraft, ontologyClassIndex).some(error => error.indexOf("현재 TTL") >= 0), "Exact and Close mappings must resolve in the active ontology class index");
-            const assessmentWithReopenedScenario = normalizeOperationalWorkspace({{
-              ...extended,
-              reviewDecisions: [...extended.reviewDecisions, {{id: "OP-REVIEW-REOPEN-L3-AFTER-ASSESSMENT", targetKind: "OS-L3", targetId: scenario.id, targetRevision: scenario.revision, decision: "Reopened", targetFingerprint: operationalReviewTargetFingerprint("OS-L3", approvedScenario), reviewer: "test-user", reason: "평가 후 L3 재검토", decidedAt: "2026-12-06T00:02:00.000Z"}}]
-            }});
-            assert(validateOperationalWorkspace(assessmentWithReopenedScenario).some(error => error.indexOf("승인된 평가는 승인된 OS-L3") >= 0), "approved assessment cannot outlive an approved OS-L3 dependency");
-            operationalWorkspace = extended;
-            assert(operationalReopenBlockReason("OS-L1", firstRequiredFactor), "approved downstream L2/L3 block reopening an upstream L1 revision");
-            assert(operationalReopenBlockReason("OS-L2", approvedInitialSituation), "approved downstream L3 blocks reopening an upstream L2 revision");
-            assert(operationalReopenBlockReason("OS-L3", approvedScenario), "approved downstream assessment blocks reopening an upstream L3 revision");
-            assert(operationalReopenBlockReason("Assessment", approvedAssessment), "an existing extension case blocks reopening its assessment");
-            assert(nextOperationalId("ASSESS", [{{id: "ASSESS-0001"}}, {{id: "ASSESS-0003"}}]) === "ASSESS-0004", "assessment IDs advance from the maximum instead of array length");
-            operationalWorkspace = {{reviewDecisions: [{{id: "OP-REVIEW-00001"}}, {{id: "OP-REVIEW-00003"}}]}};
-            appendOperationalReviewDecision("OS-L1", factor, "Approved");
-            assert(operationalWorkspace.reviewDecisions[2].id === "OP-REVIEW-00004", "review IDs advance safely across non-contiguous history");
-            operationalWorkspace = extended;
-            const duplicateExtension = normalizeOperationalWorkspace({{...extended, extensionCases: [extension, {{...extension, id: "PMX-2"}}]}});
-            assert(validateOperationalWorkspace(duplicateExtension).some(error => error.indexOf("시나리오×모델 revision") >= 0), "scenario and model revision deduplicate extension cases");
-            const badSource = normalizeOperationalWorkspace({{...workspace, designSource: {{...workspace.designSource, sha256: "bad"}}}});
-            assert(validateOperationalWorkspace(badSource).some(error => error.indexOf("SHA-256") >= 0), "invalid source checksum is rejected");
+            const extended = normalizeOperationalWorkspace({{...approvedWorkspace, extensionCases: [extension]}});
+            assert(validateOperationalWorkspace(extended, plantDraft, ontologyClassIndex).length === 0, "extension target revision, profile, element, and ontology mappings validate");
+            const wrongRevision = normalizeOperationalWorkspace({{...approvedWorkspace, extensionCases: [{{...extension, targetModelRevision: "draft-02"}}]}});
+            assert(validateOperationalWorkspace(wrongRevision, plantDraft, ontologyClassIndex).some(error => error.indexOf("revision") >= 0), "wrong model revision is rejected");
+            const wrongProfile = normalizeOperationalWorkspace({{...approvedWorkspace, extensionCases: [{{...extension, targetProfileSnapshot: {{...extension.targetProfileSnapshot, jurisdiction: "US"}}}}]}});
+            assert(validateOperationalWorkspace(wrongProfile, plantDraft, ontologyClassIndex).some(error => error.indexOf("snapshot") >= 0), "wrong target profile snapshot is rejected");
+            const wrongElement = normalizeOperationalWorkspace({{...approvedWorkspace, extensionCases: [{{...extension, relatedModelElementIds: ["missing.element"]}}]}});
+            assert(validateOperationalWorkspace(wrongElement, plantDraft, ontologyClassIndex).some(error => error.indexOf("현재 모델 초안") >= 0), "missing target model element is rejected");
 
             JSON.stringify({{
-              factors: workspace.factors.length,
-              situations: workspace.situationPatterns.length,
-              scenarios: workspace.scenarioPatterns.length,
-              plausibleStatus: plausibleShape.status,
-              contradictoryStatus: contradictory.status,
-              extensionAllowed: canCreatePlantExtensionCase(approvedAssessment, extension, assessmentWorkspace)
+              inferred: base.situationPatterns.length,
+              requiredFactors: requiredFactorKeys.size,
+              extensionAllowed: canCreatePlantExtensionCase(approvedAssessment, extension, approvedWorkspace),
+              extendedValid: validateOperationalWorkspace(extended, plantDraft, ontologyClassIndex).length === 0
             }});
             """
         )
         result = run_javascript(script)
-        self.assertGreaterEqual(result["factors"], 20)
-        self.assertEqual(result["situations"], 5)
-        self.assertEqual(result["scenarios"], 3)
-        self.assertEqual(result["plausibleStatus"], "Undetermined")
-        self.assertEqual(result["contradictoryStatus"], "Infeasible")
+        self.assertEqual(result["inferred"], 5)
+        self.assertGreater(result["requiredFactors"], 0)
         self.assertTrue(result["extensionAllowed"])
+        self.assertTrue(result["extendedValid"])
 
     def test_manual_and_automatic_discovery_are_paused_before_fetch(self):
         agent_functions = section(

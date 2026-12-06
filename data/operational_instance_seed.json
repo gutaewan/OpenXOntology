@@ -1,6 +1,6 @@
 {
   "kind": "operational-instance-workspace",
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "designSource": {
     "id": "urn:openxontology:design-source:operational-md",
     "kind": "CatalogDesignSource",
@@ -10,6 +10,25 @@
     "status": "Baseline",
     "sha256": "80dcfa22830b300f2e1ed28062db1a4c3f886a2d8ed0f9b8316516a571b43aec",
     "description": "OPERATIONAL.md에서 선별한 구동·제동 중심 1차 분류와 상황·시나리오 후보. 실제 사건 발생의 증거가 아니라 검토 대상 설계 기준이다."
+  },
+  "classificationOntology": {
+    "classIri": "urn:openxontology:application#OperationalClassificationConcept",
+    "denotesClassPropertyIri": "urn:openxontology:application#denotesClass",
+    "interpretation": "각 factor는 실제 도로·차량·활동 occurrence가 아니라 분류 어휘를 나타내는 OperationalClassificationConcept 인스턴스이다. openXClassIri/denotesClassIri는 그 인스턴스가 지시하는 클래스이며 rdf:type으로 오인하지 않는다."
+  },
+  "inferenceProfile": {
+    "engineId": "OpenXOntologyRelationMatcher",
+    "engineVersion": "1.0.0",
+    "matchPolicyVersion": "OutgoingRelationStarClosedWorld-v1",
+    "approvalSnapshotPolicyVersion": "RevisionBoundFingerprint-v2",
+    "baseOntologyPath": "ontology/OpenXOntology.ttl",
+    "baseOntologyVersion": "1.0.0",
+    "baseOntologySha256": "962a64623e785ad3050ab1c7106e8589127aa9de5cc456b27ab59bd4e1a019b6",
+    "applicationOntologyIri": "urn:openxontology:application",
+    "applicationOntologyPath": "ontology/OpenXApplicationOntology.ttl",
+    "applicationOntologyVersion": "0.1.0",
+    "applicationOntologySha256": "f21e64a434537c3f89a5b5f4930a21a0c4d380132b623f2d3046957b64167fb1",
+    "applicationOntologyRevision": "openx-application-ontology-v0.1.0"
   },
   "factors": [
     {
@@ -321,97 +340,61 @@
       "reviewStatus": "Candidate"
     }
   ],
-  "situationPatterns": [
-    {
-      "id": "OS-L2-0001",
-      "revision": "1",
-      "label": "야간 젖은 내리막 고속도로 선행차 추종",
-      "description": "ACC가 활성화된 Ego가 야간의 젖은 내리막 곡선 고속도로에서 선행차를 추종하고 후행차도 존재하는 초기 상황.",
-      "factorRoles": [
-        {"factorId": "OS-L1-V04-CONSTANT-SPEED", "factorRevision": "1", "role": "egoActivity"},
-        {"factorId": "OS-L1-V08-FOLLOW-LEAD", "factorRevision": "1", "role": "egoInteraction"},
-        {"factorId": "OS-L1-R01-MOTORWAY", "factorRevision": "1", "role": "roadType"},
-        {"factorId": "OS-L1-R02-DOWNHILL", "factorRevision": "1", "role": "roadGrade"},
-        {"factorId": "OS-L1-R02-CURVE", "factorRevision": "1", "role": "roadCurvature"},
-        {"factorId": "OS-L1-R06-WET", "factorRevision": "1", "role": "roadSurface"},
-        {"factorId": "OS-L1-E04-NIGHT", "factorRevision": "1", "role": "environment"},
-        {"factorId": "OS-L1-T01-LEAD-VEHICLE", "factorRevision": "1", "role": "leadParticipant"},
-        {"factorId": "OS-L1-T02-FOLLOWING-VEHICLE", "factorRevision": "1", "role": "followingParticipant"},
-        {"factorId": "OS-L1-I08-ACC-ACTIVE", "factorRevision": "1", "role": "functionState"}
-      ],
-      "constraints": ["leadParticipant is inFrontOf ego", "followingParticipant is behind ego"],
-      "assumptions": ["속도·경사·곡률·마찰·차간거리는 아직 정량화하지 않음"],
-      "reviewStatus": "Candidate"
-    },
-    {
-      "id": "OS-L2-0002",
-      "revision": "1",
-      "label": "젖은 내리막에서 하중 조건 제동",
-      "description": "젖은 내리막 노면에서 차량 하중 조건과 타이어 상태가 제동 반응에 영향을 줄 수 있는 상황.",
-      "factorRoles": [
-        {"factorId": "OS-L1-V05-BRAKE-DEMAND", "factorRevision": "1", "role": "egoDemand"},
-        {"factorId": "OS-L1-V04-DECELERATE", "factorRevision": "1", "role": "expectedResponse"},
-        {"factorId": "OS-L1-R02-DOWNHILL", "factorRevision": "1", "role": "roadGrade"},
-        {"factorId": "OS-L1-R06-WET", "factorRevision": "1", "role": "roadSurface"},
-        {"factorId": "OS-L1-I01-VEHICLE-LOAD", "factorRevision": "1", "role": "vehicleLoad"},
-        {"factorId": "OS-L1-I02-TIRE-CONDITION", "factorRevision": "1", "role": "tireCondition"}
-      ],
-      "constraints": ["제동 요구와 실제 감속 반응을 별도 노드로 유지"],
-      "assumptions": ["하중·마찰·제동 요구 범위는 추후 E5 근거로 정의"],
-      "reviewStatus": "Candidate"
-    },
-    {
-      "id": "OS-L2-0003",
-      "revision": "1",
-      "label": "저마찰 노면 출발",
-      "description": "저마찰 노면에서 차량이 정지 상태를 벗어나 출발하는 상황.",
-      "factorRoles": [
-        {"factorId": "OS-L1-V03-START", "factorRevision": "1", "role": "egoActivity"},
-        {"factorId": "OS-L1-R06-LOW-FRICTION", "factorRevision": "1", "role": "roadSurface"},
-        {"factorId": "OS-L1-I01-VEHICLE-LOAD", "factorRevision": "1", "role": "vehicleLoad"},
-        {"factorId": "OS-L1-I02-TIRE-CONDITION", "factorRevision": "1", "role": "tireCondition"}
-      ],
-      "constraints": ["Start는 시동 ON이 아니라 속도 0에서 주행으로의 전이"],
-      "assumptions": ["구동 토크와 마찰 한계는 아직 정량화하지 않음"],
-      "reviewStatus": "Candidate"
-    },
-    {
-      "id": "OS-L2-0004",
-      "revision": "1",
-      "label": "오르막 구동 출력 제한",
-      "description": "오르막에서 가속을 요구하지만 차량 가용 구동 출력이 제한된 상황.",
-      "factorRoles": [
-        {"factorId": "OS-L1-V04-ACCELERATE", "factorRevision": "1", "role": "expectedResponse"},
-        {"factorId": "OS-L1-R02-UPHILL", "factorRevision": "1", "role": "roadGrade"},
-        {"factorId": "OS-L1-I01-VEHICLE-LOAD", "factorRevision": "1", "role": "vehicleLoad"},
-        {"factorId": "OS-L1-I03-POWER-LIMIT", "factorRevision": "1", "role": "powerAvailability"}
-      ],
-      "constraints": ["가속 요구와 실제 가속 활동을 구분"],
-      "assumptions": ["경사·질량·출력 한계 범위는 아직 미정"],
-      "reviewStatus": "Candidate"
-    },
-    {
-      "id": "OS-L2-0005",
-      "revision": "1",
-      "label": "정체 구간 정지·재출발",
-      "description": "Stop-and-Go 교통에서 Ego가 반복적으로 감속·정지·출발하는 상황.",
-      "factorRoles": [
-        {"factorId": "OS-L1-T11-STOP-AND-GO", "factorRevision": "1", "role": "trafficFlow"},
-        {"factorId": "OS-L1-V04-DECELERATE", "factorRevision": "1", "role": "egoDeceleration"},
-        {"factorId": "OS-L1-V05-STOP", "factorRevision": "1", "role": "egoStop"},
-        {"factorId": "OS-L1-V03-START", "factorRevision": "1", "role": "egoRestart"}
-      ],
-      "constraints": ["감속·정지·출발 활동은 서로 다른 시간 구간에 배치"],
-      "assumptions": ["반복 횟수와 정지 시간은 시나리오에서 정의"],
-      "reviewStatus": "Candidate"
-    }
+  "relationAssertions": [
+    {"id":"RA-0001","revision":"1","subjectFactorId":"OS-L1-V04-CONSTANT-SPEED","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasConcurrentActivity","objectFactorId":"OS-L1-V08-FOLLOW-LEAD","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"egoInteraction","sourceRef":"OPERATIONAL.md:83-88","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0002","revision":"1","subjectFactorId":"OS-L1-V04-CONSTANT-SPEED","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasRoadFacility","objectFactorId":"OS-L1-R01-MOTORWAY","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"roadType","sourceRef":"OPERATIONAL.md:83-103","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0003","revision":"1","subjectFactorId":"OS-L1-V04-CONSTANT-SPEED","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasRoadGeometry","objectFactorId":"OS-L1-R02-DOWNHILL","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"roadGrade","sourceRef":"OPERATIONAL.md:83-104","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0004","revision":"1","subjectFactorId":"OS-L1-V04-CONSTANT-SPEED","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasRoadGeometry","objectFactorId":"OS-L1-R02-CURVE","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"roadCurvature","sourceRef":"OPERATIONAL.md:83-104","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0005","revision":"1","subjectFactorId":"OS-L1-V04-CONSTANT-SPEED","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasRoadSurface","objectFactorId":"OS-L1-R06-WET","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"roadSurface","sourceRef":"OPERATIONAL.md:83-108","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0006","revision":"1","subjectFactorId":"OS-L1-V04-CONSTANT-SPEED","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasEnvironmentCondition","objectFactorId":"OS-L1-E04-NIGHT","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"environment","sourceRef":"OPERATIONAL.md:83-123","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0007","revision":"1","subjectFactorId":"OS-L1-V04-CONSTANT-SPEED","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasParticipantRole","objectFactorId":"OS-L1-T01-LEAD-VEHICLE","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"leadParticipant","sourceRef":"OPERATIONAL.md:83-140","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0008","revision":"1","subjectFactorId":"OS-L1-V04-CONSTANT-SPEED","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasParticipantRole","objectFactorId":"OS-L1-T02-FOLLOWING-VEHICLE","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"followingParticipant","sourceRef":"OPERATIONAL.md:83-141","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0009","revision":"1","subjectFactorId":"OS-L1-V04-CONSTANT-SPEED","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasFunctionState","objectFactorId":"OS-L1-I08-ACC-ACTIVE","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"functionState","sourceRef":"OPERATIONAL.md:83-215","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0010","revision":"1","subjectFactorId":"OS-L1-V05-BRAKE-DEMAND","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasExpectedResponse","objectFactorId":"OS-L1-V04-DECELERATE","objectFactorRevision":"1","subjectRole":"egoDemand","objectRole":"expectedResponse","sourceRef":"OPERATIONAL.md:84-85","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0011","revision":"1","subjectFactorId":"OS-L1-V05-BRAKE-DEMAND","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasRoadGeometry","objectFactorId":"OS-L1-R02-DOWNHILL","objectFactorRevision":"1","subjectRole":"egoDemand","objectRole":"roadGrade","sourceRef":"OPERATIONAL.md:85-104","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0012","revision":"1","subjectFactorId":"OS-L1-V05-BRAKE-DEMAND","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasRoadSurface","objectFactorId":"OS-L1-R06-WET","objectFactorRevision":"1","subjectRole":"egoDemand","objectRole":"roadSurface","sourceRef":"OPERATIONAL.md:85-108","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0013","revision":"1","subjectFactorId":"OS-L1-V05-BRAKE-DEMAND","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasVehicleCondition","objectFactorId":"OS-L1-I01-VEHICLE-LOAD","objectFactorRevision":"1","subjectRole":"egoDemand","objectRole":"vehicleLoad","sourceRef":"OPERATIONAL.md:85-176","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0014","revision":"1","subjectFactorId":"OS-L1-V05-BRAKE-DEMAND","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasVehicleCondition","objectFactorId":"OS-L1-I02-TIRE-CONDITION","objectFactorRevision":"1","subjectRole":"egoDemand","objectRole":"tireCondition","sourceRef":"OPERATIONAL.md:85-177","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0015","revision":"1","subjectFactorId":"OS-L1-V03-START","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasRoadSurface","objectFactorId":"OS-L1-R06-LOW-FRICTION","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"roadSurface","sourceRef":"OPERATIONAL.md:83-108","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0016","revision":"1","subjectFactorId":"OS-L1-V03-START","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasVehicleCondition","objectFactorId":"OS-L1-I01-VEHICLE-LOAD","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"vehicleLoad","sourceRef":"OPERATIONAL.md:83-176","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0017","revision":"1","subjectFactorId":"OS-L1-V03-START","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasVehicleCondition","objectFactorId":"OS-L1-I02-TIRE-CONDITION","objectFactorRevision":"1","subjectRole":"egoActivity","objectRole":"tireCondition","sourceRef":"OPERATIONAL.md:83-177","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0018","revision":"1","subjectFactorId":"OS-L1-V04-ACCELERATE","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasRoadGeometry","objectFactorId":"OS-L1-R02-UPHILL","objectFactorRevision":"1","subjectRole":"expectedResponse","objectRole":"roadGrade","sourceRef":"OPERATIONAL.md:84-104","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0019","revision":"1","subjectFactorId":"OS-L1-V04-ACCELERATE","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasVehicleCondition","objectFactorId":"OS-L1-I01-VEHICLE-LOAD","objectFactorRevision":"1","subjectRole":"expectedResponse","objectRole":"vehicleLoad","sourceRef":"OPERATIONAL.md:84-176","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0020","revision":"1","subjectFactorId":"OS-L1-V04-ACCELERATE","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#constrainedByVehicleCondition","objectFactorId":"OS-L1-I03-POWER-LIMIT","objectFactorRevision":"1","subjectRole":"expectedResponse","objectRole":"powerAvailability","sourceRef":"OPERATIONAL.md:84-178","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0021","revision":"1","subjectFactorId":"OS-L1-T11-STOP-AND-GO","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasTemporalActivityMember","objectFactorId":"OS-L1-V04-DECELERATE","objectFactorRevision":"1","subjectRole":"trafficFlow","objectRole":"egoDeceleration","sourceRef":"OPERATIONAL.md:84-150","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0022","revision":"1","subjectFactorId":"OS-L1-T11-STOP-AND-GO","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasTemporalActivityMember","objectFactorId":"OS-L1-V05-STOP","objectFactorRevision":"1","subjectRole":"trafficFlow","objectRole":"egoStop","sourceRef":"OPERATIONAL.md:85-150","sourceRevision":"operational-md-v1"},
+    {"id":"RA-0023","revision":"1","subjectFactorId":"OS-L1-T11-STOP-AND-GO","subjectFactorRevision":"1","predicateIri":"urn:openxontology:application#hasTemporalActivityMember","objectFactorId":"OS-L1-V03-START","objectFactorRevision":"1","subjectRole":"trafficFlow","objectRole":"egoRestart","sourceRef":"OPERATIONAL.md:83-150","sourceRevision":"operational-md-v1"}
   ],
+  "relationRoleSchemas": [
+    {"id":"REL-SCHEMA-CONCURRENT-ACTIVITY","revision":"1","predicateIri":"urn:openxontology:application#hasConcurrentActivity","subjectRoles":["egoActivity"],"objectRoles":["egoInteraction"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-ROAD-FACILITY","revision":"1","predicateIri":"urn:openxontology:application#hasRoadFacility","subjectRoles":["egoActivity"],"objectRoles":["roadType"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-ROAD-GEOMETRY","revision":"1","predicateIri":"urn:openxontology:application#hasRoadGeometry","subjectRoles":["egoActivity","egoDemand","expectedResponse"],"objectRoles":["roadGrade","roadCurvature"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-ROAD-SURFACE","revision":"1","predicateIri":"urn:openxontology:application#hasRoadSurface","subjectRoles":["egoActivity","egoDemand"],"objectRoles":["roadSurface"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-ENVIRONMENT","revision":"1","predicateIri":"urn:openxontology:application#hasEnvironmentCondition","subjectRoles":["egoActivity"],"objectRoles":["environment"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-PARTICIPANT","revision":"1","predicateIri":"urn:openxontology:application#hasParticipantRole","subjectRoles":["egoActivity"],"objectRoles":["leadParticipant","followingParticipant"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-FUNCTION-STATE","revision":"1","predicateIri":"urn:openxontology:application#hasFunctionState","subjectRoles":["egoActivity"],"objectRoles":["functionState"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-EXPECTED-RESPONSE","revision":"1","predicateIri":"urn:openxontology:application#hasExpectedResponse","subjectRoles":["egoDemand"],"objectRoles":["expectedResponse"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-VEHICLE-CONDITION","revision":"1","predicateIri":"urn:openxontology:application#hasVehicleCondition","subjectRoles":["egoActivity","egoDemand","expectedResponse"],"objectRoles":["vehicleLoad","tireCondition"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-CONSTRAINED-VEHICLE-CONDITION","revision":"1","predicateIri":"urn:openxontology:application#constrainedByVehicleCondition","subjectRoles":["expectedResponse"],"objectRoles":["powerAvailability"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"},
+    {"id":"REL-SCHEMA-TEMPORAL-MEMBER","revision":"1","predicateIri":"urn:openxontology:application#hasTemporalActivityMember","subjectRoles":["trafficFlow"],"objectRoles":["egoDeceleration","egoStop","egoRestart"],"uniqueObjectRoles":true,"sourceRevision":"operational-application-v1"}
+  ],
+  "compatibilityConstraints": [
+    {"id":"COMP-PERSISTENT-EGO-CONTEXT","revision":"1","kind":"OutgoingRelationProfile","rootDimensions":["EgoActivity"],"rootSemanticRoles":["persistent-ego-activity"],"closedWorld":true,"predicateProfiles":[{"predicateIri":"urn:openxontology:application#hasConcurrentActivity","minCount":1,"maxCount":1,"objectDimensions":["EgoActivity"]},{"predicateIri":"urn:openxontology:application#hasRoadFacility","minCount":1,"maxCount":1,"objectDimensions":["RoadFacility"]},{"predicateIri":"urn:openxontology:application#hasRoadGeometry","minCount":2,"maxCount":2,"objectDimensions":["RoadGeometry"]},{"predicateIri":"urn:openxontology:application#hasRoadSurface","minCount":1,"maxCount":1,"objectDimensions":["RoadSurface"]},{"predicateIri":"urn:openxontology:application#hasEnvironmentCondition","minCount":1,"maxCount":1,"objectDimensions":["Environment"]},{"predicateIri":"urn:openxontology:application#hasParticipantRole","minCount":2,"maxCount":2,"objectDimensions":["Participant"]},{"predicateIri":"urn:openxontology:application#hasFunctionState","minCount":1,"maxCount":1,"objectDimensions":["FunctionState"]}],"materializationRequirements":["참여자 역할은 실제 occurrence materialization 시 공간 관계로 검증해야 함"],"sourceRef":"OPERATIONAL.md:83-215","sourceRevision":"operational-md-v1"},
+    {"id":"COMP-CONTROL-DEMAND-CONTEXT","revision":"1","kind":"OutgoingRelationProfile","rootDimensions":["EgoDemand"],"rootSemanticRoles":["control-demand"],"closedWorld":true,"predicateProfiles":[{"predicateIri":"urn:openxontology:application#hasExpectedResponse","minCount":1,"maxCount":1,"objectDimensions":["EgoActivity"]},{"predicateIri":"urn:openxontology:application#hasRoadGeometry","minCount":1,"maxCount":1,"objectDimensions":["RoadGeometry"]},{"predicateIri":"urn:openxontology:application#hasRoadSurface","minCount":1,"maxCount":1,"objectDimensions":["RoadSurface"]},{"predicateIri":"urn:openxontology:application#hasVehicleCondition","minCount":2,"maxCount":2,"objectDimensions":["VehicleCondition"]}],"materializationRequirements":["제어 요구 occurrence와 실제 반응 occurrence를 분리"],"sourceRef":"OPERATIONAL.md:84-177","sourceRevision":"operational-md-v1"},
+    {"id":"COMP-EGO-START-CONTEXT","revision":"1","kind":"OutgoingRelationProfile","rootDimensions":["EgoActivity"],"rootSemanticRoles":["ego-activity"],"closedWorld":true,"predicateProfiles":[{"predicateIri":"urn:openxontology:application#hasRoadSurface","minCount":1,"maxCount":1,"objectDimensions":["RoadSurface"]},{"predicateIri":"urn:openxontology:application#hasVehicleCondition","minCount":2,"maxCount":2,"objectDimensions":["VehicleCondition"]}],"materializationRequirements":["Start occurrence는 시동 ON이 아니라 속도 0에서 주행으로의 전이"],"sourceRef":"OPERATIONAL.md:83-177","sourceRevision":"operational-md-v1"},
+    {"id":"COMP-OBSERVED-RESPONSE-CONTEXT","revision":"1","kind":"OutgoingRelationProfile","rootDimensions":["EgoActivity"],"rootSemanticRoles":["observed-ego-response"],"closedWorld":true,"predicateProfiles":[{"predicateIri":"urn:openxontology:application#hasRoadGeometry","minCount":1,"maxCount":1,"objectDimensions":["RoadGeometry"]},{"predicateIri":"urn:openxontology:application#hasVehicleCondition","minCount":1,"maxCount":1,"objectDimensions":["VehicleCondition"]},{"predicateIri":"urn:openxontology:application#constrainedByVehicleCondition","minCount":1,"maxCount":1,"objectDimensions":["VehicleCondition"]}],"materializationRequirements":["요구 occurrence와 실제 가속 occurrence를 구분"],"sourceRef":"OPERATIONAL.md:84-178","sourceRevision":"operational-md-v1"},
+    {"id":"COMP-TRAFFIC-FLOW-TEMPORAL","revision":"1","kind":"OutgoingRelationProfile","rootDimensions":["TrafficFlow"],"rootSemanticRoles":["persistent-traffic-condition"],"closedWorld":true,"predicateProfiles":[{"predicateIri":"urn:openxontology:application#hasTemporalActivityMember","minCount":3,"maxCount":3,"objectDimensions":["EgoActivity"]}],"materializationRequirements":["활동 occurrence는 시간 시나리오의 서로 다른 시간 구간에 배치"],"sourceRef":"OPERATIONAL.md:83-150","sourceRevision":"operational-md-v1"}
+  ],
+  "relationInferenceRules": [
+    {"id":"RULE-OUTGOING-RELATION-STAR","revision":"1","kind":"OutgoingRelationStarMatch","outputIdPrefix":"RIS","outputRevision":"1","minimumAssertionCount":3,"rootSemanticRoles":["ego-activity","persistent-ego-activity","control-demand","observed-ego-response","persistent-traffic-condition"],"requiredSourceRevision":"operational-md-v1","labelTemplate":"{rootLabel} 관계 추론 상황","descriptionTemplate":"{rootLabel}을 anchor로 하는 명시 relation assertion과 호환성 제약의 closed-world match 후보.","sourceRef":"OPERATIONAL.md:83-215","sourceRevision":"operational-md-v1"}
+  ],
+  "situationPatterns": [],
   "scenarioPatterns": [
     {
-      "id": "OS-L3-0001",
+      "id": "TS-0001",
       "revision": "1",
       "label": "선행차 급제동에 대한 Ego 감속",
-      "initialSituationId": "OS-L2-0001",
+      "initialSituationId": "RIS-V04-CONSTANT-SPEED",
       "initialSituationRevision": "1",
       "steps": [
         {"id": "S0", "order": 0, "kind": "InitialScene", "label": "Ego가 선행차를 일정 차간거리로 추종", "actor": "ego", "factorRefs": [{"factorId": "OS-L1-V08-FOLLOW-LEAD", "factorRevision": "1"}]},
@@ -425,10 +408,10 @@
       "reviewStatus": "Candidate"
     },
     {
-      "id": "OS-L3-0002",
+      "id": "TS-0002",
       "revision": "1",
       "label": "하중 조건별 젖은 내리막 제동 응답",
-      "initialSituationId": "OS-L2-0002",
+      "initialSituationId": "RIS-V05-BRAKE-DEMAND",
       "initialSituationRevision": "1",
       "steps": [
         {"id": "S0", "order": 0, "kind": "InitialScene", "label": "하중 조건이 정의된 차량이 젖은 내리막을 주행", "actor": "ego", "factorRefs": [{"factorId": "OS-L1-I01-VEHICLE-LOAD", "factorRevision": "1"}, {"factorId": "OS-L1-R02-DOWNHILL", "factorRevision": "1"}, {"factorId": "OS-L1-R06-WET", "factorRevision": "1"}]},
@@ -440,10 +423,10 @@
       "reviewStatus": "Candidate"
     },
     {
-      "id": "OS-L3-0003",
+      "id": "TS-0003",
       "revision": "1",
       "label": "동일 시점 정지·가속 모순 검증 사례",
-      "initialSituationId": "OS-L2-0005",
+      "initialSituationId": "RIS-T11-STOP-AND-GO",
       "initialSituationRevision": "1",
       "steps": [
         {"id": "S0", "order": 0, "kind": "InitialScene", "label": "동일 시간 구간에 완전 정지와 연속 가속을 함께 주장", "actor": "ego", "factorRefs": [{"factorId": "OS-L1-V05-STOP", "factorRevision": "1"}, {"factorId": "OS-L1-V04-ACCELERATE", "factorRevision": "1"}]},
@@ -455,8 +438,8 @@
   ],
   "assessments": [
     {
-      "id": "ASSESS-OS-L3-0001-R1",
-      "scenarioId": "OS-L3-0001",
+      "id": "ASSESS-TS-0001-R1",
+      "scenarioId": "TS-0001",
       "scenarioRevision": "1",
       "status": "Undetermined",
       "gateResults": {
@@ -472,8 +455,8 @@
       "decidedAt": ""
     },
     {
-      "id": "ASSESS-OS-L3-0003-R1",
-      "scenarioId": "OS-L3-0003",
+      "id": "ASSESS-TS-0003-R1",
+      "scenarioId": "TS-0003",
       "scenarioRevision": "1",
       "status": "Infeasible",
       "gateResults": {

@@ -113,7 +113,8 @@
     #graph, #instance-graph { width: 100%; min-height: 600px; display: block; touch-action: none; user-select: none; cursor: grab; }
     #graph.is-panning, #instance-graph.is-panning { cursor: grabbing; }
     .edge { stroke: var(--edge); stroke-width: 1.4; marker-end: url(#class-arrow); }
-    .graph-node { cursor: pointer; }
+    .graph-node, .instance-node { cursor: grab; }
+    .graph-node.is-dragging, .instance-node.is-dragging { cursor: grabbing; }
     .graph-node rect { stroke: var(--border); stroke-width: 1.2; rx: 7; }
     .graph-node.selected rect { stroke: var(--focus); stroke-width: 3; fill: var(--selected); }
     .graph-node text { fill: var(--text); font-size: 12px; pointer-events: none; }
@@ -231,17 +232,18 @@
       </aside>
       <section class="graph-section" aria-label="클래스 관계 그래프">
         <div class="graph-toolbar">
-          <span class="interaction-hint">휠: 확대/축소 · 빈 공간 드래그: 이동</span>
+          <span class="interaction-hint">휠: 확대/축소 · 빈 공간 드래그: 이동 · 노드 드래그: 개별 위치 조정 · Auto Layout: 겹침·간선 교차 최소화</span>
           <div class="graph-actions" aria-label="클래스 그래프 보기 조작">
             <button id="zoom-out" type="button" aria-label="클래스 그래프 축소">− 축소</button>
             <button id="zoom-in" type="button" aria-label="클래스 그래프 확대">+ 확대</button>
+            <button id="auto-layout" type="button" aria-label="클래스 그래프 자동 배치">Auto Layout</button>
             <button id="fit-view" type="button">전체 보기</button>
             <button id="focus-selected" type="button">선택 중심</button>
             <output id="zoom-status" aria-live="polite" aria-label="현재 클래스 그래프 확대 배율">100%</output>
           </div>
         </div>
         <div class="legend"><span><span class="badge Core">Core</span></span><span><span class="badge Domain">Domain</span></span><span><span class="badge Other">Other</span></span><span>화살표: 하위 → 상위</span><span id="graph-status"></span></div>
-        <svg id="graph" role="group" aria-label="선택 클래스의 상위 및 하위 클래스 관계. 각 노드는 키보드로 선택할 수 있으며, 마우스 휠로 확대 또는 축소하고 빈 공간을 드래그하여 이동할 수 있습니다."></svg>
+        <svg id="graph" role="group" aria-label="선택 클래스의 상위 및 하위 클래스 관계. 각 노드는 키보드로 선택하거나 마우스로 드래그해 이동할 수 있으며, 마우스 휠로 확대 또는 축소하고 빈 공간을 드래그하여 전체 보기를 이동할 수 있습니다."></svg>
       </section>
       <aside class="details" aria-live="polite">
         <h2 id="detail-title">선택 클래스</h2>
@@ -267,17 +269,18 @@
     <div class="instance-layout">
       <section class="graph-section" aria-label="원본 인스턴스·자동 생성 후보·승인 인스턴스·플랜트 모델 초안 관계 그래프">
         <div class="graph-toolbar">
-          <span class="interaction-hint">짧은 점선: proposedType·approvedAs · 타입 점선: rdf:type · 긴 파선: 근거 계보 · 실선: 모델 관계</span>
+          <span class="interaction-hint">노드 드래그: 개별 위치 조정 · Auto Layout: 겹침·간선 교차 최소화 · 짧은 점선: proposedType·approvedAs · 타입 점선: rdf:type · 긴 파선: 근거 계보 · 실선: 모델 관계</span>
           <div class="graph-actions" aria-label="인스턴스 그래프 보기 조작">
             <button id="instance-zoom-out" type="button" aria-label="인스턴스 그래프 축소">− 축소</button>
             <button id="instance-zoom-in" type="button" aria-label="인스턴스 그래프 확대">+ 확대</button>
+            <button id="instance-auto-layout" type="button" aria-label="인스턴스 그래프 자동 배치">Auto Layout</button>
             <button id="instance-fit-view" type="button">전체 보기</button>
             <button id="instance-focus-selected" type="button">선택 중심</button>
             <output id="instance-zoom-status" aria-live="polite" aria-label="현재 인스턴스 그래프 확대 배율">100%</output>
           </div>
         </div>
-        <div class="legend"><span><span class="badge Base">원본</span> TTL</span><span><span class="badge Evidence">근거</span> SourceRecord</span><span><span class="badge Candidate">후보</span> OS-L1/L2/L3·외부 후보</span><span><span class="badge Approved">승인</span> 사람 검토</span><span><span class="badge Draft">모델</span> 평가·확장·모델 초안</span><span id="instance-graph-status"></span></div>
-        <svg id="instance-graph" role="group" aria-label="원본 온톨로지 인스턴스, 출처 레코드, 자동 생성 후보 인스턴스, 사용자 승인 인스턴스와 플랜트 모델 초안의 관계를 보여 주는 상호작용 그래프입니다. 각 노드는 키보드로 선택할 수 있습니다."></svg>
+        <div class="legend"><span><span class="badge Base">원본</span> TTL</span><span><span class="badge Evidence">근거</span> SourceRecord</span><span><span class="badge Candidate">후보</span> 분류 개념·관계 추론 상황·시간 시나리오·외부 후보</span><span><span class="badge Approved">승인</span> 사람 검토</span><span><span class="badge Draft">모델</span> 평가·확장·모델 초안</span><span id="instance-graph-status"></span></div>
+        <svg id="instance-graph" role="group" aria-label="원본 온톨로지 인스턴스, 출처 레코드, 자동 생성 후보 인스턴스, 사용자 승인 인스턴스와 플랜트 모델 초안의 관계를 보여 주는 상호작용 그래프입니다. 각 노드는 키보드로 선택하거나 마우스로 드래그해 이동할 수 있습니다."></svg>
       </section>
       <aside class="instance-details" aria-live="polite">
         <h2 id="instance-detail-title">노드를 선택하세요</h2>
@@ -289,7 +292,7 @@
 
   <section id="operational-workspace-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-operational" hidden>
     <div class="composer-boundary">
-      <strong>인스턴스 확장 경계:</strong> <code>OPERATIONAL.md</code>는 실제 사건 증거가 아니라 설계 기준입니다. OS-L1 분류 개념을 조합해 OS-L2 상황 패턴과 OS-L3 시간 시나리오를 만들고, 사람의 승인과 가능성 평가를 거친 경우에만 플랜트 모델 확장 사례를 생성합니다. 위험도·ASIL·원인·모델 파일 변경은 자동 수행하지 않습니다.
+      <strong>인스턴스 확장 경계:</strong> <code>OPERATIONAL.md</code>의 분류 개념은 실제 사건 occurrence가 아닌 <code>OperationalClassificationConcept</code> 인스턴스입니다. 명시된 온톨로지 관계 assertion·추론 규칙·호환성 제약이 모두 일치할 때만 관계 추론 상황 후보를 만들며, 실제 도메인 occurrence를 materialize하지 않습니다. 시간 시나리오와 사람의 승인·가능성 평가를 거친 경우에만 플랜트 모델 확장 사례를 생성합니다. 위험도·ASIL·원인·모델 파일 변경은 자동 수행하지 않습니다.
     </div>
     <div class="operational-shell">
       <section class="form-panel" aria-labelledby="operational-source-title">
@@ -299,7 +302,7 @@
             <p id="operational-source-summary" class="muted"></p>
           </div>
           <div class="button-row">
-            <label>표시 수준<select id="operational-level-filter"><option value="all">OS-L1 · L2 · L3 전체</option><option value="OS-L1">OS-L1 분류 개념</option><option value="OS-L2">OS-L2 상황 패턴</option><option value="OS-L3">OS-L3 시간 시나리오</option></select></label>
+            <label>표시 수준<select id="operational-level-filter"><option value="all">전체</option><option value="ClassificationConcept">분류 개념 인스턴스</option><option value="InferredSituation">관계 추론 상황</option><option value="TemporalScenario">시간 시나리오</option></select></label>
             <label>작업공간 JSON 가져오기<input id="operational-import" type="file" accept="application/json,.json"></label>
             <button id="operational-export" type="button">작업공간 JSON 내보내기</button>
             <button id="operational-reset" type="button" class="danger">초기 seed로 복원</button>
@@ -309,33 +312,24 @@
       </section>
 
       <div class="operational-levels">
-        <section class="form-panel" data-operational-level="OS-L1" aria-labelledby="operational-factor-title">
-          <h2 id="operational-factor-title">OS-L1 분류 개념 <span id="operational-factor-count" class="muted"></span></h2>
-          <p class="muted">통제어휘 후보이며 개별 운용상황 인스턴스가 아닙니다. 직접·부분 매핑과 Application Ontology 확장 필요성을 검토합니다.</p>
+        <section class="form-panel" data-operational-level="ClassificationConcept" aria-labelledby="operational-factor-title">
+          <h2 id="operational-factor-title">분류 개념 인스턴스 <span id="operational-factor-count" class="muted"></span></h2>
+          <p class="muted">각 항목은 실제 젖은 노면·차량·활동 occurrence가 아니라 분류 어휘를 나타내는 OperationalClassificationConcept 인스턴스입니다. denotesClass/openXClassIri로 OpenXOntology 클래스를 지시하며 rdf:type으로 직접 형식화하지 않습니다.</p>
           <div id="operational-factor-list" class="operational-list"></div>
         </section>
 
-        <section class="form-panel" data-operational-level="OS-L2" aria-labelledby="situation-pattern-title">
-          <h2 id="situation-pattern-title">OS-L2 상황 패턴 <span id="situation-pattern-count" class="muted"></span></h2>
-          <form id="situation-pattern-form" novalidate>
-            <div class="form-grid">
-              <label class="span-2">패턴 이름 *<input id="situation-pattern-label" autocomplete="off" placeholder="예: 젖은 내리막 제동"></label>
-              <label class="span-2">L1 요소 *<select id="situation-pattern-factors" multiple></select></label>
-              <label class="span-2">제약<textarea id="situation-pattern-constraints" placeholder="한 줄에 하나"></textarea></label>
-              <label class="span-2">가정<textarea id="situation-pattern-assumptions" placeholder="한 줄에 하나"></textarea></label>
-            </div>
-            <p id="situation-pattern-error" class="error-text" role="alert"></p>
-            <div class="form-actions"><button type="submit" class="primary">L2 후보 추가</button></div>
-          </form>
+        <section class="form-panel" data-operational-level="InferredSituation" aria-labelledby="situation-pattern-title">
+          <h2 id="situation-pattern-title">관계 추론 상황 <span id="situation-pattern-count" class="muted"></span></h2>
+          <p class="muted">사용자가 패턴을 직접 만들거나 무작위 조합하지 않습니다. seed에 revision이 고정된 relation assertions, inference rules, compatibility constraints가 모두 일치한 결과만 결정적으로 표시합니다. 각 카드는 rule match provenance를 공개하며 실제 도메인 occurrence와 구분됩니다.</p>
           <div id="situation-pattern-list" class="operational-list"></div>
         </section>
 
-        <section class="form-panel" data-operational-level="OS-L3" aria-labelledby="scenario-pattern-title">
-          <h2 id="scenario-pattern-title">OS-L3 시간 시나리오 <span id="scenario-pattern-count" class="muted"></span></h2>
+        <section class="form-panel" data-operational-level="TemporalScenario" aria-labelledby="scenario-pattern-title">
+          <h2 id="scenario-pattern-title">시간 시나리오 <span id="scenario-pattern-count" class="muted"></span></h2>
           <form id="scenario-pattern-form" novalidate>
             <div class="form-grid">
               <label class="span-2">시나리오 이름 *<input id="scenario-pattern-label" autocomplete="off"></label>
-              <label class="span-2">초기 L2 상황 *<select id="scenario-initial-situation"></select></label>
+              <label class="span-2">초기 관계 추론 상황 *<select id="scenario-initial-situation"></select></label>
               <label>촉발 사건<select id="scenario-trigger-factor"></select></label>
               <label>제어 요구<select id="scenario-demand-factor"></select></label>
               <label>관찰 반응<select id="scenario-response-factor"></select></label>
@@ -343,7 +337,7 @@
               <label class="span-2">가정<textarea id="scenario-pattern-assumptions" placeholder="한 줄에 하나"></textarea></label>
             </div>
             <p id="scenario-pattern-error" class="error-text" role="alert"></p>
-            <div class="form-actions"><button type="submit" class="primary">L3 후보 추가</button></div>
+            <div class="form-actions"><button type="submit" class="primary">시간 시나리오 후보 추가</button></div>
           </form>
           <div id="scenario-pattern-list" class="operational-list"></div>
         </section>
@@ -354,7 +348,7 @@
           <h2 id="combination-assessment-title">조합 가능성 평가</h2>
           <form id="combination-assessment-form" novalidate>
             <div class="form-grid">
-              <label class="span-2">OS-L3 시나리오 *<select id="assessment-scenario"></select></label>
+              <label class="span-2">시간 시나리오 *<select id="assessment-scenario"></select></label>
               <label>최종 판정 *<select id="assessment-status"><option>Undetermined</option><option>Feasible</option><option>ConditionallyFeasible</option><option>Infeasible</option><option>OutOfPlantModelScope</option></select></label>
               <label>검토 상태<select id="assessment-review-status"><option>Candidate</option><option>Approved</option></select></label>
               <label>구조<select id="assessment-gate-structure"><option>Pass</option><option>Fail</option><option>Unknown</option></select></label>
@@ -575,7 +569,7 @@
         <div class="approved-toolbar">
           <div>
             <h2 id="composer-extension-title">플랜트 모델 확장 사례 <span id="composer-extension-count" class="muted"></span></h2>
-            <p class="muted">승인된 OS-L2/OS-L3와 가능성 평가에서 도출한 시나리오×모델 revision 추적입니다. 실제 모델·파라미터·release는 자동 변경하지 않습니다.</p>
+            <p class="muted">승인된 관계 추론 상황·시간 시나리오와 가능성 평가에서 도출한 시나리오×모델 revision 추적입니다. 실제 모델·파라미터·release는 자동 변경하지 않습니다.</p>
           </div>
           <button id="open-operational-workspace" type="button">운용상황에서 관리</button>
         </div>
@@ -615,8 +609,10 @@
     const MIN_ZOOM = 0.35;
     const MAX_ZOOM = 8;
     const STORAGE_KEY = "openxontology-plant-model-draft-v1";
-    const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
-    const OPERATIONAL_SCHEMA_VERSION = "1.0.0";
+    const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
+    const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
+    const OPERATIONAL_SCHEMA_VERSION = "2.0.0";
+    const OPERATIONAL_REVIEW_KINDS = Object.freeze({factor: "ClassificationConcept", situation: "InferredSituation", scenario: "TemporalScenario"});
     const DISCOVERY_MODE = "Paused";
     const APPROVED_STORAGE_KEY = "openxontology-approved-instance-mappings-v1";
     const EVIDENCE_SCOPE_STORAGE_KEY = "openxontology-evidence-discovery-scope-v1";
@@ -662,6 +658,19 @@
     const FEASIBILITY_STATUSES = new Set(["Feasible", "ConditionallyFeasible", "Infeasible", "Undetermined", "OutOfPlantModelScope"]);
     const COVERAGE_STATUSES = new Set(["Covered", "Partial", "NotCovered", "NotAssessable"]);
     const GATE_RESULTS = new Set(["Pass", "Fail", "Unknown", "NotAssessed"]);
+    const APPLICATION_RELATION_PREDICATES = new Set([
+      "urn:openxontology:application#hasConcurrentActivity",
+      "urn:openxontology:application#hasRoadFacility",
+      "urn:openxontology:application#hasRoadGeometry",
+      "urn:openxontology:application#hasRoadSurface",
+      "urn:openxontology:application#hasEnvironmentCondition",
+      "urn:openxontology:application#hasParticipantRole",
+      "urn:openxontology:application#hasFunctionState",
+      "urn:openxontology:application#hasExpectedResponse",
+      "urn:openxontology:application#hasVehicleCondition",
+      "urn:openxontology:application#constrainedByVehicleCondition",
+      "urn:openxontology:application#hasTemporalActivityMember"
+    ]);
 
     function svgElement(name, attrs = {}) {
       const element = document.createElementNS("http://www.w3.org/2000/svg", name);
@@ -681,6 +690,190 @@
       const hash = iri.lastIndexOf("#");
       const slash = iri.lastIndexOf("/");
       return iri.slice(Math.max(hash, slash) + 1) || iri;
+    }
+
+    function graphSegmentsIntersect(aStart, aEnd, bStart, bEnd) {
+      const cross = (origin, first, second) =>
+        (first.x - origin.x) * (second.y - origin.y) - (first.y - origin.y) * (second.x - origin.x);
+      const aSideStart = cross(aStart, aEnd, bStart);
+      const aSideEnd = cross(aStart, aEnd, bEnd);
+      const bSideStart = cross(bStart, bEnd, aStart);
+      const bSideEnd = cross(bStart, bEnd, aEnd);
+      const epsilon = 1e-9;
+      return ((aSideStart > epsilon && aSideEnd < -epsilon) || (aSideStart < -epsilon && aSideEnd > epsilon)) &&
+        ((bSideStart > epsilon && bSideEnd < -epsilon) || (bSideStart < -epsilon && bSideEnd > epsilon));
+    }
+
+    function countGraphEdgeCrossings(edges, positions) {
+      const visibleEdges = edges.filter(edge =>
+        edge && edge.source !== edge.target && positions.has(edge.source) && positions.has(edge.target)
+      );
+      let crossings = 0;
+      for (let left = 0; left < visibleEdges.length; left += 1) {
+        const first = visibleEdges[left];
+        for (let right = left + 1; right < visibleEdges.length; right += 1) {
+          const second = visibleEdges[right];
+          if (first.source === second.source || first.source === second.target ||
+              first.target === second.source || first.target === second.target) continue;
+          if (graphSegmentsIntersect(
+            positions.get(first.source), positions.get(first.target),
+            positions.get(second.source), positions.get(second.target)
+          )) crossings += 1;
+        }
+      }
+      return crossings;
+    }
+
+    function graphLayoutSignature(nodes, edges) {
+      const normalizedNodes = nodes.map(node => [
+        String(node.id), Number.isFinite(Number(node.rank)) ? Number(node.rank) : 0,
+        String(node.orderKey === undefined ? node.id : node.orderKey)
+      ]).sort((left, right) => left[0].localeCompare(right[0]));
+      const ids = new Set(normalizedNodes.map(node => node[0]));
+      const normalizedEdges = edges
+        .filter(edge => edge && ids.has(String(edge.source)) && ids.has(String(edge.target)))
+        .map(edge => [String(edge.source), String(edge.target)])
+        .sort((left, right) => left[0].localeCompare(right[0]) || left[1].localeCompare(right[1]));
+      return JSON.stringify([normalizedNodes, normalizedEdges]);
+    }
+
+    function layeredGraphLayout(nodes, edges, options = {}) {
+      const orientation = options.orientation === "horizontal" ? "horizontal" : "vertical";
+      const nodeWidth = Math.max(1, Number(options.nodeWidth) || 160);
+      const nodeHeight = Math.max(1, Number(options.nodeHeight) || 56);
+      const nodeGap = Math.max(0, Number(options.nodeGap) || 28);
+      const componentGap = Math.max(nodeGap, Number(options.componentGap) || nodeGap + Math.max(24, nodeGap));
+      const layerGap = Math.max(0, Number(options.layerGap) || 80);
+      const margin = Math.max(0, Number(options.margin) || 30);
+      const minWidth = Math.max(1, Number(options.minWidth) || 1);
+      const minHeight = Math.max(1, Number(options.minHeight) || 1);
+      const nodesById = new Map();
+      nodes.forEach(node => {
+        if (!node || node.id === undefined || nodesById.has(String(node.id))) return;
+        const id = String(node.id);
+        nodesById.set(id, {
+          id,
+          rank: Number.isFinite(Number(node.rank)) ? Number(node.rank) : 0,
+          orderKey: String(node.orderKey === undefined ? id : node.orderKey)
+        });
+      });
+      const stableCompare = (left, right) =>
+        left.orderKey.localeCompare(right.orderKey) || left.id.localeCompare(right.id);
+      const ranks = [...new Set([...nodesById.values()].map(node => node.rank))].sort((left, right) => left - right);
+      const layers = ranks.map(rank => [...nodesById.values()].filter(node => node.rank === rank).sort(stableCompare));
+      const rankIndexById = new Map();
+      layers.forEach((layerNodes, layerIndex) => layerNodes.forEach(node => rankIndexById.set(node.id, layerIndex)));
+      const adjacency = new Map([...nodesById.keys()].map(id => [id, new Set()]));
+      const visibleEdges = [];
+      edges.forEach(edge => {
+        if (!edge) return;
+        const source = String(edge.source);
+        const target = String(edge.target);
+        if (source === target || !nodesById.has(source) || !nodesById.has(target)) return;
+        visibleEdges.push({...edge, source, target});
+        adjacency.get(source).add(target);
+        adjacency.get(target).add(source);
+      });
+      const componentById = new Map();
+      let componentIndex = 0;
+      [...nodesById.values()].sort(stableCompare).forEach(startNode => {
+        if (componentById.has(startNode.id)) return;
+        const queue = [startNode.id];
+        componentById.set(startNode.id, componentIndex);
+        while (queue.length) {
+          const id = queue.shift();
+          const neighbors = [...adjacency.get(id)]
+            .map(neighborId => nodesById.get(neighborId))
+            .sort(stableCompare);
+          neighbors.forEach(neighbor => {
+            if (componentById.has(neighbor.id)) return;
+            componentById.set(neighbor.id, componentIndex);
+            queue.push(neighbor.id);
+          });
+        }
+        componentIndex += 1;
+      });
+      const componentCompare = (left, right) =>
+        componentById.get(left.id) - componentById.get(right.id) || stableCompare(left, right);
+      layers.forEach(layerNodes => layerNodes.sort(componentCompare));
+
+      function reorderLayer(layerIndex, referenceDirection) {
+        const layerNodes = layers[layerIndex];
+        const referencePositions = new Map();
+        layers.forEach(referenceLayer => referenceLayer.forEach((node, index) => {
+          const denominator = Math.max(referenceLayer.length - 1, 1);
+          referencePositions.set(node.id, index / denominator);
+        }));
+        const scored = layerNodes.map(node => {
+          const references = [...adjacency.get(node.id)].filter(neighborId => {
+            const neighborLayer = rankIndexById.get(neighborId);
+            return referenceDirection < 0 ? neighborLayer < layerIndex : neighborLayer > layerIndex;
+          });
+          const barycenter = references.length
+            ? references.reduce((sum, neighborId) => sum + referencePositions.get(neighborId), 0) / references.length
+            : null;
+          return {node, barycenter};
+        });
+        scored.sort((left, right) => {
+          const componentOrder = componentById.get(left.node.id) - componentById.get(right.node.id);
+          if (componentOrder) return componentOrder;
+          if (left.barycenter === null && right.barycenter !== null) return 1;
+          if (left.barycenter !== null && right.barycenter === null) return -1;
+          if (left.barycenter !== null && right.barycenter !== null && left.barycenter !== right.barycenter) {
+            return left.barycenter - right.barycenter;
+          }
+          return stableCompare(left.node, right.node);
+        });
+        layers[layerIndex] = scored.map(item => item.node);
+      }
+
+      for (let sweep = 0; sweep < 6; sweep += 1) {
+        for (let layerIndex = 1; layerIndex < layers.length; layerIndex += 1) reorderLayer(layerIndex, -1);
+        for (let layerIndex = layers.length - 2; layerIndex >= 0; layerIndex -= 1) reorderLayer(layerIndex, 1);
+      }
+
+      const crossNodeSize = orientation === "vertical" ? nodeWidth : nodeHeight;
+      const primaryNodeSize = orientation === "vertical" ? nodeHeight : nodeWidth;
+      const layerCrossSize = layerNodes => {
+        if (!layerNodes.length) return 0;
+        let size = layerNodes.length * crossNodeSize;
+        for (let index = 1; index < layerNodes.length; index += 1) {
+          size += componentById.get(layerNodes[index - 1].id) === componentById.get(layerNodes[index].id)
+            ? nodeGap : componentGap;
+        }
+        return size;
+      };
+      const maximumLayerCrossSize = Math.max(0, ...layers.map(layerCrossSize));
+      const naturalCrossSize = margin * 2 + maximumLayerCrossSize;
+      const naturalPrimarySize = margin * 2 + layers.length * primaryNodeSize + Math.max(0, layers.length - 1) * layerGap;
+      const width = Math.max(minWidth, orientation === "vertical" ? naturalCrossSize : naturalPrimarySize);
+      const height = Math.max(minHeight, orientation === "vertical" ? naturalPrimarySize : naturalCrossSize);
+      const positions = new Map();
+      layers.forEach((layerNodes, layerIndex) => {
+        const currentLayerCrossSize = layerCrossSize(layerNodes);
+        const canvasCrossSize = orientation === "vertical" ? width : height;
+        let cross = (canvasCrossSize - currentLayerCrossSize) / 2 + crossNodeSize / 2;
+        const primary = margin + primaryNodeSize / 2 + layerIndex * (primaryNodeSize + layerGap);
+        layerNodes.forEach((node, nodeIndex) => {
+          positions.set(node.id, orientation === "vertical" ? {x: cross, y: primary} : {x: primary, y: cross});
+          if (nodeIndex >= layerNodes.length - 1) return;
+          const gap = componentById.get(node.id) === componentById.get(layerNodes[nodeIndex + 1].id) ? nodeGap : componentGap;
+          cross += crossNodeSize + gap;
+        });
+      });
+      return {positions, width, height, crossings: countGraphEdgeCrossings(visibleEdges, positions)};
+    }
+
+    function clippedGraphEndpoints(source, target, halfWidth, halfHeight) {
+      const dx = target.x - source.x;
+      const dy = target.y - source.y;
+      if (!dx && !dy) return {start: {...source}, end: {...target}};
+      const denominator = Math.max(Math.abs(dx) / Math.max(1, halfWidth), Math.abs(dy) / Math.max(1, halfHeight));
+      const scale = Math.min(0.49, 1 / denominator);
+      return {
+        start: {x: source.x + dx * scale, y: source.y + dy * scale},
+        end: {x: target.x - dx * scale, y: target.y - dy * scale}
+      };
     }
 
     function createGraphCamera(svg, zoomOutput) {
@@ -794,6 +987,89 @@
       return {fit, setBase, zoomBy, focusAt};
     }
 
+    function attachGraphNodeDrag({svg, group, nodeId, positions, nodeWidth, nodeHeight, width, height, updateGeometry, onMoved, onActivate}) {
+      let dragState = null;
+      let suppressClick = false;
+
+      function clientToGraphPoint(clientX, clientY, inverseMatrix) {
+        const point = svg.createSVGPoint();
+        point.x = clientX;
+        point.y = clientY;
+        return point.matrixTransform(inverseMatrix);
+      }
+
+      group.addEventListener("pointerdown", event => {
+        if (event.button !== 0 || event.isPrimary === false) return;
+        const position = positions.get(nodeId);
+        const screenMatrix = svg.getScreenCTM();
+        if (!position || !screenMatrix) return;
+        const inverseMatrix = screenMatrix.inverse();
+        const point = clientToGraphPoint(event.clientX, event.clientY, inverseMatrix);
+        dragState = {
+          pointerId: event.pointerId,
+          inverseMatrix,
+          offsetX: point.x - position.x,
+          offsetY: point.y - position.y,
+          startClientX: event.clientX,
+          startClientY: event.clientY,
+          moved: false
+        };
+        group.setPointerCapture(event.pointerId);
+        event.stopPropagation();
+      });
+
+      group.addEventListener("pointermove", event => {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        const distance = Math.hypot(event.clientX - dragState.startClientX, event.clientY - dragState.startClientY);
+        if (!dragState.moved && distance < 4) return;
+        if (!dragState.moved) {
+          dragState.moved = true;
+          group.classList.add("is-dragging");
+        }
+        const point = clientToGraphPoint(event.clientX, event.clientY, dragState.inverseMatrix);
+        const halfWidth = nodeWidth / 2;
+        const halfHeight = nodeHeight / 2;
+        const position = {
+          x: clamp(point.x - dragState.offsetX, halfWidth, Math.max(halfWidth, width - halfWidth)),
+          y: clamp(point.y - dragState.offsetY, halfHeight, Math.max(halfHeight, height - halfHeight))
+        };
+        positions.set(nodeId, position);
+        updateGeometry();
+        if (onMoved) onMoved(nodeId, position);
+        event.stopPropagation();
+        event.preventDefault();
+      });
+
+      function endDrag(event) {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        const moved = dragState.moved;
+        dragState = null;
+        group.classList.remove("is-dragging");
+        if (group.hasPointerCapture(event.pointerId)) group.releasePointerCapture(event.pointerId);
+        if (moved) {
+          suppressClick = true;
+          setTimeout(() => { suppressClick = false; }, 0);
+        }
+      }
+      group.addEventListener("pointerup", endDrag);
+      group.addEventListener("pointercancel", endDrag);
+      group.addEventListener("lostpointercapture", event => {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        if (dragState.moved) suppressClick = true;
+        dragState = null;
+        group.classList.remove("is-dragging");
+        setTimeout(() => { suppressClick = false; }, 0);
+      });
+      group.addEventListener("click", event => {
+        if (suppressClick) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        if (onActivate) onActivate();
+      });
+    }
+
     const panels = new Map([
       ["ontology", document.getElementById("ontology-panel")],
       ["instances", document.getElementById("instances-panel")],
@@ -839,6 +1115,7 @@
     const classCamera = createGraphCamera(graph, document.getElementById("zoom-status"));
     let selected = config.focus;
     let classPositions = new Map();
+    let classLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
     depthInput.value = String(config.depth);
     maxNodesInput.value = String(config.maxNodes);
 
@@ -905,38 +1182,70 @@
     function drawClassGraph() {
       const neighborhood = collectNeighborhood();
       const levels = neighborhood.levels;
-      document.getElementById("graph-status").textContent = neighborhood.truncated ? `· ${neighborhood.maxNodes}개 제한으로 일부 노드 생략` : "";
-      const groups = new Map();
-      levels.forEach((levelValue, id) => {
-        if (!groups.has(levelValue)) groups.set(levelValue, []);
-        groups.get(levelValue).push(id);
+      const layoutNodes = [...levels].map(([id, rank]) => ({id, rank, orderKey: `${byId.get(id).label}\u0000${id}`}));
+      const visibleEdges = data.edges.filter(edge => levels.has(edge.source) && levels.has(edge.target));
+      const signature = graphLayoutSignature(layoutNodes, visibleEdges);
+      const layout = layeredGraphLayout(layoutNodes, visibleEdges, {
+        orientation: "vertical", nodeWidth: 156, nodeHeight: 52,
+        nodeGap: 34, layerGap: 98, margin: 36, minWidth: 680, minHeight: 460
       });
-      groups.forEach(ids => ids.sort((a, b) => byId.get(a).label.localeCompare(byId.get(b).label)));
-      const orderedLevels = [...groups.keys()].sort((a, b) => a - b);
-      const maxPerLevel = Math.max(...[...groups.values()].map(ids => ids.length), 1);
-      const width = Math.max(680, maxPerLevel * 190 + 40);
-      const height = Math.max(460, orderedLevels.length * 150 + 60);
+      const positions = new Map([...layout.positions].map(([id, position]) => [id, {...position}]));
+      if (classLayoutState.signature === signature) {
+        classLayoutState.manualIds.forEach(id => {
+          const previous = classLayoutState.positions.get(id);
+          if (!previous || !positions.has(id)) return;
+          positions.set(id, {
+            x: clamp(previous.x, 78, Math.max(78, layout.width - 78)),
+            y: clamp(previous.y, 26, Math.max(26, layout.height - 26))
+          });
+        });
+      } else {
+        classLayoutState.manualIds = new Set();
+      }
+      const width = layout.width;
+      const height = layout.height;
+      classLayoutState.signature = signature;
+      classLayoutState.positions = positions;
       graph.replaceChildren();
       const defs = svgElement("defs");
       const marker = svgElement("marker", {id: "class-arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse"});
       marker.append(svgElement("path", {d: "M 0 0 L 10 5 L 0 10 z", fill: "var(--edge)"}));
       defs.append(marker);
       graph.append(defs);
-      const positions = new Map();
-      orderedLevels.forEach((levelValue, row) => {
-        const ids = groups.get(levelValue);
-        const gap = width / (ids.length + 1);
-        ids.forEach((id, col) => positions.set(id, {x: gap * (col + 1), y: 65 + row * 150}));
+      const edgeElements = visibleEdges.map(edge => {
+        const line = svgElement("line", {class: "edge"});
+        graph.append(line);
+        return {edge, line};
       });
-      data.edges.forEach(edge => {
-        if (!positions.has(edge.source) || !positions.has(edge.target)) return;
-        const source = positions.get(edge.source);
-        const target = positions.get(edge.target);
-        graph.append(svgElement("line", {x1: source.x, y1: source.y - 26, x2: target.x, y2: target.y + 26, class: "edge"}));
-      });
+      const nodeElements = new Map();
+
+      function updateClassGeometry() {
+        nodeElements.forEach((group, id) => {
+          const position = positions.get(id);
+          if (position) group.setAttribute("transform", `translate(${position.x - 78} ${position.y - 26})`);
+        });
+        edgeElements.forEach(({edge, line}) => {
+          const source = positions.get(edge.source);
+          const target = positions.get(edge.target);
+          if (!source || !target) return;
+          const clipped = clippedGraphEndpoints(source, target, 78, 26);
+          line.setAttribute("x1", String(clipped.start.x));
+          line.setAttribute("y1", String(clipped.start.y));
+          line.setAttribute("x2", String(clipped.end.x));
+          line.setAttribute("y2", String(clipped.end.y));
+        });
+      }
+
+      function updateClassLayoutStatus(mode) {
+        const parts = [];
+        if (neighborhood.truncated) parts.push(`${neighborhood.maxNodes}개 제한으로 일부 노드 생략`);
+        parts.push(`${positions.size}개 노드`, `${visibleEdges.length}개 관계`, mode, `간선 교차 ${countGraphEdgeCrossings(visibleEdges, positions)}개`);
+        document.getElementById("graph-status").textContent = `· ${parts.join(" · ")}`;
+      }
+
       positions.forEach((position, id) => {
         const node = byId.get(id);
-        const group = svgElement("g", {class: `graph-node${id === selected ? " selected" : ""}`, transform: `translate(${position.x - 78} ${position.y - 26})`, role: "button", tabindex: "0", "aria-label": node.label});
+        const group = svgElement("g", {class: `graph-node${id === selected ? " selected" : ""}`, transform: `translate(${position.x - 78} ${position.y - 26})`, role: "button", tabindex: "0", "aria-label": `${node.label}, 마우스로 드래그해 이동 가능`});
         const fill = node.layer === "Core" ? "var(--core)" : node.layer === "Domain" ? "var(--domain)" : "var(--other)";
         group.append(svgElement("rect", {width: "156", height: "52", fill}));
         const layerText = svgElement("text", {x: "78", y: "16", "text-anchor": "middle"});
@@ -944,7 +1253,17 @@
         const labelText = svgElement("text", {x: "78", y: "36", "text-anchor": "middle"});
         labelText.textContent = shortText(node.label, 23);
         group.append(layerText, labelText);
-        group.addEventListener("click", () => selectClass(id));
+        nodeElements.set(id, group);
+        attachGraphNodeDrag({
+          svg: graph, group, nodeId: id, positions,
+          nodeWidth: 156, nodeHeight: 52, width, height,
+          updateGeometry: updateClassGeometry,
+          onMoved: () => {
+            classLayoutState.manualIds.add(id);
+            updateClassLayoutStatus("수동 조정");
+          },
+          onActivate: () => selectClass(id)
+        });
         group.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
@@ -953,6 +1272,8 @@
         });
         graph.append(group);
       });
+      updateClassGeometry();
+      updateClassLayoutStatus(classLayoutState.manualIds.size ? "수동 조정" : "Auto Layout");
       classPositions = positions;
       classCamera.setBase({x: 0, y: 0, width, height});
     }
@@ -1002,6 +1323,11 @@
     maxNodesInput.addEventListener("change", drawClassGraph);
     document.getElementById("zoom-out").addEventListener("click", () => classCamera.zoomBy(1 / 1.25));
     document.getElementById("zoom-in").addEventListener("click", () => classCamera.zoomBy(1.25));
+    document.getElementById("auto-layout").addEventListener("click", () => {
+      classLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
+      drawClassGraph();
+      classCamera.fit();
+    });
     document.getElementById("fit-view").addEventListener("click", classCamera.fit);
     document.getElementById("focus-selected").addEventListener("click", () => classCamera.focusAt(classPositions.get(selected)));
 
@@ -1048,15 +1374,55 @@
         .join("|");
     }
 
+    function relationAssertionFingerprint(assertion) {
+      return [
+        `${textValue(assertion?.subjectFactorId).trim()}@${textValue(assertion?.subjectFactorRevision).trim()}`,
+        textValue(assertion?.predicateIri).trim(),
+        `${textValue(assertion?.objectFactorId).trim()}@${textValue(assertion?.objectFactorRevision).trim()}`,
+        textValue(assertion?.subjectRole).trim().toLocaleLowerCase(),
+        textValue(assertion?.objectRole).trim().toLocaleLowerCase()
+      ].join("|");
+    }
+
     function situationPatternFingerprint(pattern) {
-      const roles = (Array.isArray(pattern?.factorRoles) ? pattern.factorRoles : [])
-        .map(item => `${textValue(item?.factorId).trim()}@${textValue(item?.factorRevision).trim()}:${textValue(item?.role).trim().toLocaleLowerCase()}`)
+      const provenance = pattern?.provenance || {};
+      const assertions = (Array.isArray(pattern?.relationAssertions) ? pattern.relationAssertions : [])
+        .map(relationAssertionFingerprint)
+        .sort();
+      const assertionRefs = (Array.isArray(provenance.relationAssertionRefs) ? provenance.relationAssertionRefs : [])
+        .map(ref => `${textValue(ref?.id).trim()}@${textValue(ref?.revision).trim()}`)
+        .sort();
+      const constraintRefs = (Array.isArray(provenance.compatibilityConstraintRefs) ? provenance.compatibilityConstraintRefs : [])
+        .map(ref => `${textValue(ref?.id).trim()}@${textValue(ref?.revision).trim()}`)
+        .sort();
+      const roleSchemaRefs = (Array.isArray(provenance.relationRoleSchemaRefs) ? provenance.relationRoleSchemaRefs : [])
+        .map(ref => `${textValue(ref?.id).trim()}@${textValue(ref?.revision).trim()}`)
+        .sort();
+      const profile = provenance.inferenceProfileSnapshot || {};
+      const inputReview = (Array.isArray(pattern?.inputReviewSnapshot) ? pattern.inputReviewSnapshot : [])
+        .map(ref => `${textValue(ref?.factorId)}@${textValue(ref?.factorRevision)}:${textValue(ref?.reviewStatus)}`)
         .sort();
       return [
-        ...roles,
-        ...uniqueSorted(textArray(pattern?.constraints).map(value => `constraint:${value.toLocaleLowerCase()}`)),
-        ...uniqueSorted(textArray(pattern?.assumptions).map(value => `assumption:${value.toLocaleLowerCase()}`))
+        `rule:${textValue(provenance.ruleId).trim()}@${textValue(provenance.ruleRevision).trim()}`,
+        ...assertions.map(value => `assertion:${value}`),
+        ...assertionRefs.map(value => `assertion-ref:${value}`),
+        ...constraintRefs.map(value => `constraint-ref:${value}`),
+        ...roleSchemaRefs.map(value => `role-schema-ref:${value}`),
+        `engine:${textValue(profile.engineId)}@${textValue(profile.engineVersion)}`,
+        `match-policy:${textValue(profile.matchPolicyVersion)}`,
+        `approval-policy:${textValue(profile.approvalSnapshotPolicyVersion)}`,
+        `base-ontology:${textValue(profile.baseOntologyVersion)}:${textValue(profile.baseOntologySha256)}`,
+        `application-ontology:${textValue(profile.applicationOntologyRevision)}:${textValue(profile.applicationOntologySha256)}`,
+        ...inputReview.map(value => `input-review:${value}`),
+        ...uniqueSorted(textArray(provenance.sourceRevisions).map(value => `source-revision:${value}`))
       ].join("|");
+    }
+
+    function legacySituationMatchKey(pattern) {
+      return (Array.isArray(pattern?.factorRoles) ? pattern.factorRoles : [])
+        .map(item => `${textValue(item?.factorId).trim()}@${textValue(item?.factorRevision).trim()}:${textValue(item?.role).trim().toLocaleLowerCase()}`)
+        .sort()
+        .join("|");
     }
 
     function scenarioPatternFingerprint(scenario) {
@@ -1094,19 +1460,226 @@
     }
 
     function operationalReviewTargetFingerprint(targetKind, item) {
-      if (targetKind === "OS-L1") return JSON.stringify([item.id, item.revision, item.code, item.label, item.dimension, item.semanticRole, item.definition, item.mappingStatus, item.openXClassIri, item.mappingReason, item.sourceRef]);
-      if (targetKind === "OS-L2") return JSON.stringify([item.id, item.revision, item.label, item.description, situationPatternFingerprint(item)]);
-      if (targetKind === "OS-L3") return JSON.stringify([item.id, item.revision, item.label, scenarioPatternFingerprint(item), uniqueSorted(textArray(item.assumptions))]);
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) return JSON.stringify([item.id, item.revision, item.instanceIri, item.rdfTypeIri, item.denotesClassIri, item.code, item.label, item.dimension, item.semanticRole, item.definition, item.mappingStatus, item.mappingReason, item.sourceRef]);
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.situation) return JSON.stringify([item.id, item.revision, item.kind, item.materializationStatus, item.label, item.description, situationPatternFingerprint(item)]);
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) return JSON.stringify([item.id, item.revision, item.label, scenarioPatternFingerprint(item), uniqueSorted(textArray(item.assumptions))]);
       if (targetKind === "Assessment") return JSON.stringify([item.id, item.scenarioId, item.scenarioRevision, item.status, item.gateResults, item.rationale, uniqueSorted(textArray(item.assumptions))]);
       if (targetKind === "PlantModelExtensionCase") return JSON.stringify([item.id, item.scenarioId, item.scenarioRevision, item.assessmentId, item.targetAssetId, item.targetModelRevision, item.targetProfileRef, item.targetProfileSnapshot, item.coverageStatus, uniqueSorted(textArray(item.requiredPhenomena)), item.modelRequirement, uniqueSorted(textArray(item.requiredInputs)), uniqueSorted(textArray(item.requiredOutputs)), uniqueSorted(textArray(item.requiredStates)), uniqueSorted(textArray(item.requiredParameters)), uniqueSorted(textArray(item.requiredTransitions)), uniqueSorted(textArray(item.relatedModelElementIds)), item.currentPLevel, item.targetPLevel, item.gapSummary, item.modelChangeRequest, item.acceptanceCriterion, item.validationSpecification]);
       return "";
     }
 
+    function safeJsonClone(value, fallback) {
+      try { return JSON.parse(JSON.stringify(value)); } catch (error) { return fallback; }
+    }
+
+    function normalizeRelationAssertion(assertion) {
+      return {
+        id: textValue(assertion?.id),
+        revision: textValue(assertion?.revision),
+        subjectFactorId: textValue(assertion?.subjectFactorId),
+        subjectFactorRevision: textValue(assertion?.subjectFactorRevision),
+        predicateIri: textValue(assertion?.predicateIri),
+        objectFactorId: textValue(assertion?.objectFactorId),
+        objectFactorRevision: textValue(assertion?.objectFactorRevision),
+        subjectRole: textValue(assertion?.subjectRole),
+        objectRole: textValue(assertion?.objectRole),
+        sourceRef: textValue(assertion?.sourceRef),
+        sourceRevision: textValue(assertion?.sourceRevision)
+      };
+    }
+
+    function normalizeRelationRoleSchema(schema) {
+      return {
+        id: textValue(schema?.id),
+        revision: textValue(schema?.revision),
+        predicateIri: textValue(schema?.predicateIri),
+        subjectRoles: uniqueSorted(textArray(schema?.subjectRoles)),
+        objectRoles: uniqueSorted(textArray(schema?.objectRoles)),
+        uniqueObjectRoles: schema?.uniqueObjectRoles === true,
+        sourceRevision: textValue(schema?.sourceRevision)
+      };
+    }
+
+    function normalizeCompatibilityConstraint(constraint) {
+      return {
+        id: textValue(constraint?.id),
+        revision: textValue(constraint?.revision),
+        kind: textValue(constraint?.kind),
+        rootDimensions: uniqueSorted(textArray(constraint?.rootDimensions)),
+        rootSemanticRoles: uniqueSorted(textArray(constraint?.rootSemanticRoles)),
+        closedWorld: constraint?.closedWorld === true,
+        predicateProfiles: (Array.isArray(constraint?.predicateProfiles) ? constraint.predicateProfiles : []).map(profile => ({
+          predicateIri: textValue(profile?.predicateIri),
+          minCount: Number.isInteger(Number(profile?.minCount)) ? Number(profile.minCount) : -1,
+          maxCount: Number.isInteger(Number(profile?.maxCount)) ? Number(profile.maxCount) : -1,
+          objectDimensions: uniqueSorted(textArray(profile?.objectDimensions)),
+          objectSemanticRoles: uniqueSorted(textArray(profile?.objectSemanticRoles))
+        })),
+        materializationRequirements: textArray(constraint?.materializationRequirements),
+        sourceRef: textValue(constraint?.sourceRef),
+        sourceRevision: textValue(constraint?.sourceRevision)
+      };
+    }
+
+    function normalizeRelationInferenceRule(rule) {
+      return {
+        id: textValue(rule?.id),
+        revision: textValue(rule?.revision),
+        kind: textValue(rule?.kind),
+        outputIdPrefix: textValue(rule?.outputIdPrefix),
+        outputRevision: textValue(rule?.outputRevision),
+        minimumAssertionCount: Number.isInteger(Number(rule?.minimumAssertionCount)) ? Number(rule.minimumAssertionCount) : -1,
+        rootSemanticRoles: uniqueSorted(textArray(rule?.rootSemanticRoles)),
+        requiredSourceRevision: textValue(rule?.requiredSourceRevision),
+        labelTemplate: textValue(rule?.labelTemplate),
+        descriptionTemplate: textValue(rule?.descriptionTemplate),
+        sourceRef: textValue(rule?.sourceRef),
+        sourceRevision: textValue(rule?.sourceRevision)
+      };
+    }
+
+    function compatibilityConstraintMatches(constraint, root, factors, assertions, relationRoleSchemas) {
+      if (!constraint || constraint.kind !== "OutgoingRelationProfile" || !constraint.closedWorld || !root) return false;
+      if (!constraint.rootDimensions.includes(root.dimension) || !constraint.rootSemanticRoles.includes(root.semanticRole)) return false;
+      const factorByKey = new Map(factors.map(factor => [`${factor.id}@${factor.revision}`, factor]));
+      const allowedPredicates = new Set(constraint.predicateProfiles.map(profile => profile.predicateIri));
+      if (assertions.some(assertion => !allowedPredicates.has(assertion.predicateIri))) return false;
+      const roleSchemaByPredicate = new Map(relationRoleSchemas.map(schema => [schema.predicateIri, schema]));
+      const rolesMatch = assertions.every(assertion => {
+        const schema = roleSchemaByPredicate.get(assertion.predicateIri);
+        return schema && schema.subjectRoles.includes(assertion.subjectRole) && schema.objectRoles.includes(assertion.objectRole);
+      });
+      if (!rolesMatch) return false;
+      const uniqueRolesMatch = [...new Set(assertions.map(assertion => assertion.predicateIri))].every(predicateIri => {
+        const schema = roleSchemaByPredicate.get(predicateIri);
+        if (!schema?.uniqueObjectRoles) return true;
+        const roles = assertions.filter(assertion => assertion.predicateIri === predicateIri).map(assertion => assertion.objectRole);
+        return new Set(roles).size === roles.length;
+      });
+      if (!uniqueRolesMatch) return false;
+      return constraint.predicateProfiles.every(profile => {
+        const matching = assertions.filter(assertion => assertion.predicateIri === profile.predicateIri);
+        if (matching.length < profile.minCount || matching.length > profile.maxCount) return false;
+        return matching.every(assertion => {
+          const object = factorByKey.get(`${assertion.objectFactorId}@${assertion.objectFactorRevision}`);
+          return Boolean(object) && (!profile.objectDimensions.length || profile.objectDimensions.includes(object.dimension)) && (!profile.objectSemanticRoles.length || profile.objectSemanticRoles.includes(object.semanticRole));
+        });
+      });
+    }
+
+    function inferRelationSituations(factors, relationAssertions, relationRoleSchemas, compatibilityConstraints, relationInferenceRules, inferenceProfile = {}) {
+      const factorKeys = new Set(factors.map(factor => `${factor.id}@${factor.revision}`));
+      const situations = [];
+      const diagnostics = [];
+      const fingerprints = new Set();
+      const outputIds = new Set();
+      [...relationInferenceRules].sort((a, b) => a.id.localeCompare(b.id) || a.revision.localeCompare(b.revision)).forEach(rule => {
+        const context = `${rule.id}@${rule.revision}`;
+        if (!rule.id || !rule.revision || rule.kind !== "OutgoingRelationStarMatch" || !rule.outputIdPrefix || !rule.outputRevision || rule.minimumAssertionCount < 1 || !rule.rootSemanticRoles.length || !rule.requiredSourceRevision || !rule.labelTemplate) {
+          diagnostics.push(`${context}: generic outgoing relation rule 계약이 유효하지 않습니다.`);
+          return;
+        }
+        const roots = factors.filter(factor => rule.rootSemanticRoles.includes(factor.semanticRole) && relationAssertions.some(assertion => assertion.subjectFactorId === factor.id && assertion.subjectFactorRevision === factor.revision && assertion.sourceRevision === rule.requiredSourceRevision)).sort((a, b) => a.id.localeCompare(b.id) || a.revision.localeCompare(b.revision));
+        roots.forEach(root => {
+          const rootKey = `${root.id}@${root.revision}`;
+          const assertions = relationAssertions.filter(assertion => assertion.subjectFactorId === root.id && assertion.subjectFactorRevision === root.revision && assertion.sourceRevision === rule.requiredSourceRevision).sort((a, b) => a.id.localeCompare(b.id));
+          if (assertions.length < rule.minimumAssertionCount) return;
+          if (assertions.some(assertion => !factorKeys.has(`${assertion.objectFactorId}@${assertion.objectFactorRevision}`))) {
+            diagnostics.push(`${context}/${rootKey}: relation assertion endpoint revision이 존재하지 않습니다.`);
+            return;
+          }
+          const relationFingerprints = assertions.map(relationAssertionFingerprint);
+          if (new Set(relationFingerprints).size !== relationFingerprints.length) {
+            diagnostics.push(`${context}/${rootKey}: duplicate relation assertion fingerprint로 후보를 억제했습니다.`);
+            return;
+          }
+          const constraints = compatibilityConstraints.filter(constraint => compatibilityConstraintMatches(constraint, root, factors, assertions, relationRoleSchemas));
+          if (!constraints.length) {
+            const expectedProfiles = compatibilityConstraints.filter(constraint => constraint.rootDimensions.includes(root.dimension) && constraint.rootSemanticRoles.includes(root.semanticRole));
+            const expected = expectedProfiles.flatMap(constraint => constraint.predicateProfiles.map(profile => `${localName(profile.predicateIri)}=${profile.minCount}..${profile.maxCount}`)).join(", ") || "적용 가능한 root profile 없음";
+            const actual = assertions.map(assertion => `${localName(assertion.predicateIri)}:${assertion.subjectRole}->${assertion.objectRole}`).join(", ");
+            diagnostics.push(`${context}/${rootKey}: compatibility profile 미일치로 후보를 억제했습니다. expected [${expected}], actual [${actual}]`);
+            return;
+          }
+          if (constraints.length > 1) {
+            diagnostics.push(`${context}/${rootKey}: compatibility profile이 ${constraints.map(constraint => `${constraint.id}@${constraint.revision}`).join(", ")}로 모호하여 후보를 억제했습니다.`);
+            return;
+          }
+          const constraint = constraints[0];
+          const factorRoleByKey = new Map();
+          assertions.forEach(assertion => {
+            factorRoleByKey.set(`${assertion.subjectFactorId}@${assertion.subjectFactorRevision}|${assertion.subjectRole}`, {factorId: assertion.subjectFactorId, factorRevision: assertion.subjectFactorRevision, role: assertion.subjectRole});
+            factorRoleByKey.set(`${assertion.objectFactorId}@${assertion.objectFactorRevision}|${assertion.objectRole}`, {factorId: assertion.objectFactorId, factorRevision: assertion.objectFactorRevision, role: assertion.objectRole});
+          });
+          const profileSnapshot = {
+            engineId: textValue(inferenceProfile.engineId),
+            engineVersion: textValue(inferenceProfile.engineVersion),
+            matchPolicyVersion: textValue(inferenceProfile.matchPolicyVersion),
+            approvalSnapshotPolicyVersion: textValue(inferenceProfile.approvalSnapshotPolicyVersion),
+            baseOntologyVersion: textValue(inferenceProfile.baseOntologyVersion),
+            baseOntologySha256: textValue(inferenceProfile.baseOntologySha256),
+            applicationOntologyIri: textValue(inferenceProfile.applicationOntologyIri),
+            applicationOntologyVersion: textValue(inferenceProfile.applicationOntologyVersion),
+            applicationOntologySha256: textValue(inferenceProfile.applicationOntologySha256),
+            applicationOntologyRevision: textValue(inferenceProfile.applicationOntologyRevision)
+          };
+          const provenance = {
+            kind: "OntologyRelationRuleMatch",
+            ruleId: rule.id,
+            ruleRevision: rule.revision,
+            relationAssertionRefs: assertions.map(assertion => ({id: assertion.id, revision: assertion.revision})),
+            compatibilityConstraintRefs: [{id: constraint.id, revision: constraint.revision}],
+            relationRoleSchemaRefs: uniqueSorted(assertions.map(assertion => assertion.predicateIri)).map(predicateIri => {
+              const schema = relationRoleSchemas.find(item => item.predicateIri === predicateIri);
+              return {id: schema?.id || "", revision: schema?.revision || ""};
+            }),
+            sourceRevisions: uniqueSorted([rule.sourceRevision, ...assertions.map(assertion => assertion.sourceRevision), constraint.sourceRevision].filter(Boolean)),
+            sourceRefs: uniqueSorted([rule.sourceRef, ...assertions.map(assertion => assertion.sourceRef), constraint.sourceRef].filter(Boolean)),
+            inferenceProfileSnapshot: profileSnapshot
+          };
+          const stableAnchor = root.id.replace(/^OS-L1-/, "").replace(/[^A-Za-z0-9-]+/g, "-");
+          const situation = {
+            id: `${rule.outputIdPrefix}-${stableAnchor}`,
+            revision: rule.outputRevision,
+            kind: "InferredOperationalSituation",
+            generationMethod: "OntologyRelationInference",
+            materializationStatus: "NotMaterialized",
+            label: rule.labelTemplate.replace("{rootLabel}", root.label),
+            description: rule.descriptionTemplate.replace("{rootLabel}", root.label),
+            factorRoles: [...factorRoleByKey.values()].sort((a, b) => `${a.factorId}|${a.role}`.localeCompare(`${b.factorId}|${b.role}`)),
+            relationAssertions: assertions.map(assertion => ({...assertion})),
+            constraints: [...constraint.materializationRequirements],
+            assumptions: [],
+            provenance,
+            inputReviewSnapshot: [...factorRoleByKey.values()].map(ref => {
+              const factor = factors.find(item => item.id === ref.factorId && item.revision === ref.factorRevision);
+              return {factorId: ref.factorId, factorRevision: ref.factorRevision, reviewStatus: factor?.reviewStatus || "Candidate"};
+            }).sort((a, b) => `${a.factorId}@${a.factorRevision}`.localeCompare(`${b.factorId}@${b.factorRevision}`)),
+            reviewStatus: "Candidate",
+            createdAt: ""
+          };
+          const fingerprint = situationPatternFingerprint(situation);
+          if (outputIds.has(situation.id) || fingerprints.has(fingerprint)) diagnostics.push(`${context}/${rootKey}: duplicate inferred situation fingerprint로 후보를 억제했습니다.`);
+          else {
+            outputIds.add(situation.id);
+            fingerprints.add(fingerprint);
+            situations.push(situation);
+          }
+        });
+      });
+      return {situations, diagnostics};
+    }
+
     function normalizeOperationalWorkspace(raw) {
       const value = raw && typeof raw === "object" ? raw : {};
       const source = value.designSource && typeof value.designSource === "object" ? value.designSource : {};
+      const classificationOntology = value.classificationOntology && typeof value.classificationOntology === "object" ? value.classificationOntology : {};
+      const inferenceProfile = value.inferenceProfile && typeof value.inferenceProfile === "object" ? value.inferenceProfile : {};
       const factors = Array.isArray(value.factors) ? value.factors : [];
-      const situationPatterns = Array.isArray(value.situationPatterns) ? value.situationPatterns : [];
+      const relationAssertions = (Array.isArray(value.relationAssertions) ? value.relationAssertions : []).map(normalizeRelationAssertion);
+      const relationRoleSchemas = (Array.isArray(value.relationRoleSchemas) ? value.relationRoleSchemas : []).map(normalizeRelationRoleSchema);
+      const compatibilityConstraints = (Array.isArray(value.compatibilityConstraints) ? value.compatibilityConstraints : []).map(normalizeCompatibilityConstraint);
+      const relationInferenceRules = (Array.isArray(value.relationInferenceRules) ? value.relationInferenceRules : []).map(normalizeRelationInferenceRule);
       const scenarioPatterns = Array.isArray(value.scenarioPatterns) ? value.scenarioPatterns : [];
       const assessments = Array.isArray(value.assessments) ? value.assessments : [];
       const reviewDecisions = Array.isArray(value.reviewDecisions) ? value.reviewDecisions : [];
@@ -1124,9 +1697,33 @@
           sha256: textValue(source.sha256).toLocaleLowerCase(),
           description: textValue(source.description)
         },
+        classificationOntology: {
+          classIri: textValue(classificationOntology.classIri),
+          denotesClassPropertyIri: textValue(classificationOntology.denotesClassPropertyIri),
+          interpretation: textValue(classificationOntology.interpretation)
+        },
+        inferenceProfile: {
+          engineId: textValue(inferenceProfile.engineId),
+          engineVersion: textValue(inferenceProfile.engineVersion),
+          matchPolicyVersion: textValue(inferenceProfile.matchPolicyVersion),
+          approvalSnapshotPolicyVersion: textValue(inferenceProfile.approvalSnapshotPolicyVersion),
+          baseOntologyPath: textValue(inferenceProfile.baseOntologyPath),
+          baseOntologyVersion: textValue(inferenceProfile.baseOntologyVersion),
+          baseOntologySha256: textValue(inferenceProfile.baseOntologySha256).toLocaleLowerCase(),
+          applicationOntologyIri: textValue(inferenceProfile.applicationOntologyIri),
+          applicationOntologyPath: textValue(inferenceProfile.applicationOntologyPath),
+          applicationOntologyVersion: textValue(inferenceProfile.applicationOntologyVersion),
+          applicationOntologySha256: textValue(inferenceProfile.applicationOntologySha256).toLocaleLowerCase(),
+          applicationOntologyRevision: textValue(inferenceProfile.applicationOntologyRevision)
+        },
         factors: factors.map(factor => ({
           id: textValue(factor?.id),
           revision: textValue(factor?.revision),
+          kind: "OperationalClassificationConcept",
+          instanceIri: textValue(factor?.instanceIri) || `urn:openxontology:classification-concept:${encodeURIComponent(textValue(factor?.id))}`,
+          rdfTypeIri: textValue(classificationOntology.classIri),
+          denotesClassIri: textValue(factor?.denotesClassIri) || textValue(factor?.openXClassIri),
+          occurrenceStatus: "ClassificationOnly",
           code: textValue(factor?.code),
           label: textValue(factor?.label),
           dimension: textValue(factor?.dimension),
@@ -1138,21 +1735,12 @@
           sourceRef: textValue(factor?.sourceRef),
           reviewStatus: textValue(factor?.reviewStatus) || "Candidate"
         })),
-        situationPatterns: situationPatterns.map(pattern => ({
-          id: textValue(pattern?.id),
-          revision: textValue(pattern?.revision),
-          label: textValue(pattern?.label),
-          description: textValue(pattern?.description),
-          factorRoles: (Array.isArray(pattern?.factorRoles) ? pattern.factorRoles : []).map(item => ({
-            factorId: textValue(item?.factorId),
-            factorRevision: textValue(item?.factorRevision),
-            role: textValue(item?.role)
-          })),
-          constraints: textArray(pattern?.constraints),
-          assumptions: textArray(pattern?.assumptions),
-          reviewStatus: textValue(pattern?.reviewStatus) || "Candidate",
-          createdAt: textValue(pattern?.createdAt)
-        })),
+        relationAssertions,
+        relationRoleSchemas,
+        compatibilityConstraints,
+        relationInferenceRules,
+        situationPatterns: [],
+        inferenceDiagnostics: [],
         scenarioPatterns: scenarioPatterns.map(scenario => ({
           id: textValue(scenario?.id),
           revision: textValue(scenario?.revision),
@@ -1236,12 +1824,26 @@
           status: textValue(extension?.status) || "Draft",
           reviewStatus: textValue(extension?.reviewStatus) || "Candidate",
           createdAt: textValue(extension?.createdAt)
-        }))
+        })),
+        migration: value.migration && typeof value.migration === "object" ? {
+          status: textValue(value.migration.status),
+          sourceSchemaVersion: textValue(value.migration.sourceSchemaVersion),
+          approvalTransfer: textValue(value.migration.approvalTransfer),
+          note: textValue(value.migration.note)
+        } : null,
+        legacyArchive: value.legacyArchive && typeof value.legacyArchive === "object" ? safeJsonClone(value.legacyArchive, null) : null
       };
+      normalized.reviewDecisions.filter(decision => decision.targetKind === OPERATIONAL_REVIEW_KINDS.factor).forEach(decision => {
+        const factor = normalized.factors.find(item => item.id === decision.targetId && item.revision === decision.targetRevision);
+        if (factor && new Set(["Approved", "Reopened"]).has(decision.decision)) factor.reviewStatus = decision.decision === "Approved" ? "Approved" : "Candidate";
+      });
+      const inference = inferRelationSituations(normalized.factors, normalized.relationAssertions, normalized.relationRoleSchemas, normalized.compatibilityConstraints, normalized.relationInferenceRules, normalized.inferenceProfile);
+      normalized.situationPatterns = inference.situations;
+      normalized.inferenceDiagnostics = inference.diagnostics;
       const targetCollections = {
-        "OS-L1": normalized.factors,
-        "OS-L2": normalized.situationPatterns,
-        "OS-L3": normalized.scenarioPatterns,
+        [OPERATIONAL_REVIEW_KINDS.factor]: normalized.factors,
+        [OPERATIONAL_REVIEW_KINDS.situation]: normalized.situationPatterns,
+        [OPERATIONAL_REVIEW_KINDS.scenario]: normalized.scenarioPatterns,
         Assessment: normalized.assessments,
         PlantModelExtensionCase: normalized.extensionCases
       };
@@ -1255,22 +1857,63 @@
       return normalized;
     }
 
+    function migrateLegacyOperationalWorkspace(raw, currentSeed) {
+      const legacy = raw && typeof raw === "object" ? raw : {};
+      const seed = currentSeed && typeof currentSeed === "object" ? currentSeed : operationalSeed;
+      const migrated = safeJsonClone(seed, {});
+      migrated.kind = "operational-instance-workspace";
+      migrated.schemaVersion = OPERATIONAL_SCHEMA_VERSION;
+      migrated.migration = {
+        status: "LegacyWorkspaceArchived",
+        sourceSchemaVersion: textValue(legacy.schemaVersion) || "unknown",
+        approvalTransfer: "None",
+        note: "기존 수동 상황 패턴·시간 시나리오·검토 결정·평가·확장 사례는 비활성 archive에 보존했습니다. 관계 추론 산출물 또는 승인 산출물로 승격하지 않았습니다."
+      };
+      migrated.legacyArchive = {
+        kind: "UntrustedLegacyManualWorkspaceArchive",
+        active: false,
+        approvalTransfer: "None",
+        sourceKind: textValue(legacy.kind),
+        sourceSchemaVersion: textValue(legacy.schemaVersion),
+        designSource: safeJsonClone(legacy.designSource, null),
+        factors: safeJsonClone(Array.isArray(legacy.factors) ? legacy.factors : [], []),
+        manualSituationPatterns: safeJsonClone(Array.isArray(legacy.situationPatterns) ? legacy.situationPatterns : [], []),
+        temporalScenarios: safeJsonClone(Array.isArray(legacy.scenarioPatterns) ? legacy.scenarioPatterns : [], []),
+        assessments: safeJsonClone(Array.isArray(legacy.assessments) ? legacy.assessments : [], []),
+        reviewDecisions: safeJsonClone(Array.isArray(legacy.reviewDecisions) ? legacy.reviewDecisions : [], []),
+        extensionCases: safeJsonClone(Array.isArray(legacy.extensionCases) ? legacy.extensionCases : [], [])
+      };
+      return normalizeOperationalWorkspace(migrated);
+    }
+
     function operationalImportEnvelopeErrors(raw) {
       const errors = [];
       if (!raw || typeof raw !== "object") return ["JSON 객체가 필요합니다."];
-      if (raw.kind !== "operational-instance-workspace" || raw.schemaVersion !== OPERATIONAL_SCHEMA_VERSION) errors.push("kind와 schemaVersion 1.0.0을 명시해야 합니다.");
+      if (raw.kind !== "operational-instance-workspace") errors.push("kind는 operational-instance-workspace여야 합니다.");
+      if (raw.schemaVersion === "1.0.0") {
+        for (const key of ["factors", "situationPatterns", "scenarioPatterns", "assessments", "reviewDecisions", "extensionCases"]) if (!Array.isArray(raw[key])) errors.push(`legacy ${key} 배열을 명시해야 합니다.`);
+        return errors;
+      }
+      if (raw.schemaVersion !== OPERATIONAL_SCHEMA_VERSION) errors.push(`schemaVersion ${OPERATIONAL_SCHEMA_VERSION} 또는 archive migration 대상 1.0.0이어야 합니다.`);
       if (!raw.designSource || !textValue(raw.designSource.revision) || !textValue(raw.designSource.sha256)) errors.push("designSource revision과 SHA-256을 명시해야 합니다.");
-      for (const key of ["factors", "situationPatterns", "scenarioPatterns", "assessments", "reviewDecisions", "extensionCases"]) if (!Array.isArray(raw[key])) errors.push(`${key} 배열을 명시해야 합니다.`);
-      (Array.isArray(raw.factors) ? raw.factors : []).forEach((factor, index) => { if (!textValue(factor?.revision)) errors.push(`OS-L1 ${index + 1}: revision을 명시해야 합니다.`); });
-      (Array.isArray(raw.situationPatterns) ? raw.situationPatterns : []).forEach((pattern, index) => {
-        if (!textValue(pattern?.revision)) errors.push(`OS-L2 ${index + 1}: revision을 명시해야 합니다.`);
-        (Array.isArray(pattern?.factorRoles) ? pattern.factorRoles : []).forEach(ref => { if (!textValue(ref?.factorRevision)) errors.push(`OS-L2 ${index + 1}: 모든 L1 참조 revision을 명시해야 합니다.`); });
+      for (const key of ["factors", "relationAssertions", "relationRoleSchemas", "compatibilityConstraints", "relationInferenceRules", "situationPatterns", "scenarioPatterns", "assessments", "reviewDecisions", "extensionCases"]) if (!Array.isArray(raw[key])) errors.push(`${key} 배열을 명시해야 합니다.`);
+      (Array.isArray(raw.factors) ? raw.factors : []).forEach((factor, index) => { if (!textValue(factor?.revision)) errors.push(`분류 개념 ${index + 1}: revision을 명시해야 합니다.`); });
+      (Array.isArray(raw.relationAssertions) ? raw.relationAssertions : []).forEach((assertion, index) => { if (!textValue(assertion?.revision) || !textValue(assertion?.subjectFactorRevision) || !textValue(assertion?.objectFactorRevision)) errors.push(`관계 assertion ${index + 1}: assertion과 양 endpoint revision을 명시해야 합니다.`); });
+      (Array.isArray(raw.relationInferenceRules) ? raw.relationInferenceRules : []).forEach((rule, index) => {
+        const minimumAssertionCount = Number(rule?.minimumAssertionCount);
+        if (!textValue(rule?.id) || !textValue(rule?.revision) || rule?.kind !== "OutgoingRelationStarMatch" ||
+            !textValue(rule?.outputIdPrefix) || !textValue(rule?.outputRevision) ||
+            !Number.isInteger(minimumAssertionCount) || minimumAssertionCount < 1 ||
+            !textArray(rule?.rootSemanticRoles).length || !textValue(rule?.requiredSourceRevision) ||
+            !textValue(rule?.labelTemplate) || !textValue(rule?.sourceRevision)) {
+          errors.push(`추론 규칙 ${index + 1}: generic outgoing relation rule의 ID·revision·anchor criteria·출처를 명시해야 합니다.`);
+        }
       });
       (Array.isArray(raw.scenarioPatterns) ? raw.scenarioPatterns : []).forEach((scenario, index) => {
-        if (!textValue(scenario?.revision) || !textValue(scenario?.initialSituationRevision)) errors.push(`OS-L3 ${index + 1}: 시나리오와 초기 L2 revision을 명시해야 합니다.`);
-        (Array.isArray(scenario?.steps) ? scenario.steps : []).forEach(step => (Array.isArray(step?.factorRefs) ? step.factorRefs : []).forEach(ref => { if (!textValue(ref?.factorRevision)) errors.push(`OS-L3 ${index + 1}: 모든 단계 L1 참조 revision을 명시해야 합니다.`); }));
+        if (!textValue(scenario?.revision) || !textValue(scenario?.initialSituationRevision)) errors.push(`시간 시나리오 ${index + 1}: 시나리오와 초기 추론 상황 revision을 명시해야 합니다.`);
+        (Array.isArray(scenario?.steps) ? scenario.steps : []).forEach(step => (Array.isArray(step?.factorRefs) ? step.factorRefs : []).forEach(ref => { if (!textValue(ref?.factorRevision)) errors.push(`시간 시나리오 ${index + 1}: 모든 단계 분류 개념 revision을 명시해야 합니다.`); }));
       });
-      (Array.isArray(raw.assessments) ? raw.assessments : []).forEach((assessment, index) => { if (!textValue(assessment?.scenarioRevision)) errors.push(`평가 ${index + 1}: OS-L3 revision을 명시해야 합니다.`); });
+      (Array.isArray(raw.assessments) ? raw.assessments : []).forEach((assessment, index) => { if (!textValue(assessment?.scenarioRevision)) errors.push(`평가 ${index + 1}: 시간 시나리오 revision을 명시해야 합니다.`); });
       (Array.isArray(raw.reviewDecisions) ? raw.reviewDecisions : []).forEach((decision, index) => { if (!textValue(decision?.targetRevision) || !textValue(decision?.targetFingerprint)) errors.push(`검토 결정 ${index + 1}: 대상 revision과 fingerprint를 명시해야 합니다.`); });
       (Array.isArray(raw.extensionCases) ? raw.extensionCases : []).forEach((extension, index) => { if (!textValue(extension?.scenarioRevision) || !textValue(extension?.targetModelRevision) || !textValue(extension?.targetProfileRef)) errors.push(`확장 사례 ${index + 1}: 시나리오·모델 revision과 TargetProfile 참조를 명시해야 합니다.`); });
       return errors;
@@ -1353,23 +1996,31 @@
       const value = normalizeOperationalWorkspace(workspace);
       const errors = [];
       if (value.kind !== "operational-instance-workspace") errors.push("운용상황 작업공간 kind가 유효하지 않습니다.");
-      if (value.schemaVersion !== OPERATIONAL_SCHEMA_VERSION) errors.push("운용상황 작업공간 schemaVersion은 1.0.0이어야 합니다.");
+      if (value.schemaVersion !== OPERATIONAL_SCHEMA_VERSION) errors.push(`운용상황 작업공간 schemaVersion은 ${OPERATIONAL_SCHEMA_VERSION}이어야 합니다.`);
       if (value.designSource.kind !== "CatalogDesignSource" || value.designSource.path !== "OPERATIONAL.md") errors.push("설계 기준은 OPERATIONAL.md CatalogDesignSource여야 합니다.");
       if (!value.designSource.revision) errors.push("설계 기준 revision이 필요합니다.");
       if (!/^[a-f0-9]{64}$/.test(value.designSource.sha256)) errors.push("설계 기준 SHA-256이 필요합니다.");
       if (value.designSource.status !== "Baseline") errors.push("설계 기준 상태는 Baseline이어야 합니다.");
       if (value.designSource.revision !== operationalSeed.designSource.revision || value.designSource.sha256 !== operationalSeed.designSource.sha256) errors.push("설계 기준 revision과 SHA-256이 내장된 OPERATIONAL.md baseline과 일치해야 합니다.");
+      if (value.classificationOntology.classIri !== "urn:openxontology:application#OperationalClassificationConcept" || value.classificationOntology.denotesClassPropertyIri !== "urn:openxontology:application#denotesClass") errors.push("분류 개념은 OperationalClassificationConcept와 denotesClass 의미 경계를 사용해야 합니다.");
+      if (!value.inferenceProfile.engineId || !value.inferenceProfile.engineVersion || !value.inferenceProfile.matchPolicyVersion || !value.inferenceProfile.approvalSnapshotPolicyVersion || !value.inferenceProfile.baseOntologyVersion || !/^[a-f0-9]{64}$/.test(value.inferenceProfile.baseOntologySha256) || !value.inferenceProfile.applicationOntologyIri || !value.inferenceProfile.applicationOntologyVersion || !/^[a-f0-9]{64}$/.test(value.inferenceProfile.applicationOntologySha256) || !value.inferenceProfile.applicationOntologyRevision) errors.push("추론 profile에는 engine·match/approval policy·base/application ontology snapshot이 필요합니다.");
+      if (JSON.stringify(value.inferenceProfile) !== JSON.stringify(normalizeOperationalWorkspace(operationalSeed).inferenceProfile)) errors.push("추론 profile의 base/application ontology·engine·policy snapshot이 내장 seed와 일치해야 합니다.");
+      if (value.legacyArchive && (value.legacyArchive.active !== false || value.legacyArchive.approvalTransfer !== "None")) errors.push("legacy archive는 비활성이며 승인 이전이 없어야 합니다.");
+      value.inferenceDiagnostics.forEach(diagnostic => errors.push(`관계 추론: ${diagnostic}`));
 
       const factorIds = new Set();
       const factorFingerprints = new Set();
       value.factors.forEach((factor, index) => {
-        const prefix = `OS-L1 ${index + 1}`;
+        const prefix = `분류 개념 ${index + 1}`;
         if (!factor.id || !factor.revision || !factor.code || !factor.label || !factor.dimension || !factor.semanticRole) errors.push(`${prefix}: ID·revision·코드·이름·차원·역할이 필요합니다.`);
         if (factorIds.has(factor.id)) errors.push(`${prefix}: ID ${factor.id}가 중복됩니다.`);
         factorIds.add(factor.id);
         const fingerprint = operationalFactorFingerprint(factor);
         if (factorFingerprints.has(fingerprint)) errors.push(`${prefix}: 같은 분류 의미 fingerprint가 중복됩니다.`);
         factorFingerprints.add(fingerprint);
+        if (factor.kind !== "OperationalClassificationConcept" || factor.rdfTypeIri !== value.classificationOntology.classIri || factor.occurrenceStatus !== "ClassificationOnly") errors.push(`${prefix}: 실제 occurrence가 아닌 OperationalClassificationConcept 인스턴스로 표현해야 합니다.`);
+        if (!factor.instanceIri) errors.push(`${prefix}: 분류 개념 인스턴스 IRI가 필요합니다.`);
+        if (factor.denotesClassIri !== factor.openXClassIri) errors.push(`${prefix}: denotesClassIri와 openXClassIri 매핑이 일치해야 합니다.`);
         if (!OPERATIONAL_MAPPING_STATUSES.has(factor.mappingStatus)) errors.push(`${prefix}: 매핑 상태가 유효하지 않습니다.`);
         if (!OPERATIONAL_REVIEW_STATUSES.has(factor.reviewStatus)) errors.push(`${prefix}: 검토 상태가 유효하지 않습니다.`);
         if (new Set(["Exact", "Close"]).has(factor.mappingStatus) && !factor.openXClassIri) errors.push(`${prefix}: 직접·부분 매핑에는 OpenXOntology 클래스가 필요합니다.`);
@@ -1378,11 +2029,51 @@
         if (!factor.mappingReason || !factor.sourceRef) errors.push(`${prefix}: 매핑 이유와 원문 위치가 필요합니다.`);
       });
 
+      const factorKeys = new Set(value.factors.map(factor => `${factor.id}@${factor.revision}`));
+      const assertionIds = new Set();
+      const assertionFingerprints = new Set();
+      value.relationAssertions.forEach((assertion, index) => {
+        const prefix = `관계 assertion ${index + 1}`;
+        if (!assertion.id || !assertion.revision || !assertion.predicateIri || !assertion.subjectRole || !assertion.objectRole || !assertion.sourceRef || !assertion.sourceRevision) errors.push(`${prefix}: ID·revision·predicate·역할·출처 revision이 필요합니다.`);
+        if (assertionIds.has(assertion.id)) errors.push(`${prefix}: ID ${assertion.id}가 중복됩니다.`);
+        assertionIds.add(assertion.id);
+        const fingerprint = relationAssertionFingerprint(assertion);
+        if (assertionFingerprints.has(fingerprint)) errors.push(`${prefix}: 같은 relation assertion fingerprint가 중복됩니다.`);
+        assertionFingerprints.add(fingerprint);
+        if (!APPLICATION_RELATION_PREDICATES.has(assertion.predicateIri)) errors.push(`${prefix}: Application Ontology 허용 predicate vocabulary 밖의 관계입니다.`);
+        if (!factorKeys.has(`${assertion.subjectFactorId}@${assertion.subjectFactorRevision}`) || !factorKeys.has(`${assertion.objectFactorId}@${assertion.objectFactorRevision}`)) errors.push(`${prefix}: 양 endpoint 분류 개념 revision이 존재해야 합니다.`);
+      });
+      const roleSchemaIds = new Set();
+      const roleSchemaPredicates = new Set();
+      value.relationRoleSchemas.forEach((schema, index) => {
+        const prefix = `관계 역할 schema ${index + 1}`;
+        if (!schema.id || !schema.revision || !APPLICATION_RELATION_PREDICATES.has(schema.predicateIri) || !schema.subjectRoles.length || !schema.objectRoles.length || !schema.uniqueObjectRoles || !schema.sourceRevision) errors.push(`${prefix}: 허용 predicate·subject/object role·revision·고유 role 정책이 필요합니다.`);
+        if (roleSchemaIds.has(schema.id) || roleSchemaPredicates.has(schema.predicateIri)) errors.push(`${prefix}: ID 또는 predicate schema가 중복됩니다.`);
+        roleSchemaIds.add(schema.id);
+        roleSchemaPredicates.add(schema.predicateIri);
+      });
+      if ([...APPLICATION_RELATION_PREDICATES].some(predicate => !roleSchemaPredicates.has(predicate))) errors.push("모든 허용 Application Ontology relation predicate에 역할 schema가 필요합니다.");
+      const constraintIds = new Set();
+      value.compatibilityConstraints.forEach((constraint, index) => {
+        const prefix = `호환성 제약 ${index + 1}`;
+        if (!constraint.id || !constraint.revision || constraint.kind !== "OutgoingRelationProfile" || !constraint.rootDimensions.length || !constraint.rootSemanticRoles.length || !constraint.closedWorld || !constraint.predicateProfiles.length || !constraint.sourceRef || !constraint.sourceRevision) errors.push(`${prefix}: closed-world outgoing profile과 revision·root·predicate·출처가 필요합니다.`);
+        if (constraintIds.has(constraint.id)) errors.push(`${prefix}: ID ${constraint.id}가 중복됩니다.`);
+        constraintIds.add(constraint.id);
+        constraint.predicateProfiles.forEach(profile => { if (!APPLICATION_RELATION_PREDICATES.has(profile.predicateIri) || profile.minCount < 0 || profile.maxCount < profile.minCount || !profile.objectDimensions.length) errors.push(`${prefix}: predicate별 유효한 domain/range cardinality profile이 필요합니다.`); });
+      });
+      const ruleIds = new Set();
+      value.relationInferenceRules.forEach((rule, index) => {
+        const prefix = `관계 추론 규칙 ${index + 1}`;
+        if (!rule.id || !rule.revision || rule.kind !== "OutgoingRelationStarMatch" || !rule.outputIdPrefix || !rule.outputRevision || rule.minimumAssertionCount < 1 || !rule.rootSemanticRoles.length || !rule.requiredSourceRevision || !rule.labelTemplate || !rule.sourceRevision) errors.push(`${prefix}: generic outgoing star match·revision·anchor criteria·출처가 필요합니다.`);
+        if (ruleIds.has(rule.id)) errors.push(`${prefix}: ID ${rule.id}가 중복됩니다.`);
+        ruleIds.add(rule.id);
+      });
+
       const situationIds = new Set();
       const situationFingerprints = new Set();
       value.situationPatterns.forEach((pattern, index) => {
-        const prefix = `OS-L2 ${index + 1}`;
-        if (!pattern.id || !pattern.label || !pattern.revision || !pattern.factorRoles.length) errors.push(`${prefix}: ID·revision·이름·L1 역할이 필요합니다.`);
+        const prefix = `관계 추론 상황 ${index + 1}`;
+        if (!pattern.id || !pattern.label || !pattern.revision || !pattern.factorRoles.length) errors.push(`${prefix}: ID·revision·이름·분류 개념 역할이 필요합니다.`);
         if (situationIds.has(pattern.id)) errors.push(`${prefix}: ID ${pattern.id}가 중복됩니다.`);
         situationIds.add(pattern.id);
         const fingerprint = situationPatternFingerprint(pattern);
@@ -1390,18 +2081,21 @@
         situationFingerprints.add(fingerprint);
         pattern.factorRoles.forEach(item => {
           const factor = value.factors.find(candidate => candidate.id === item.factorId && candidate.revision === item.factorRevision);
-          if (!factor || !item.role) errors.push(`${prefix}: revision이 고정된 L1 요소와 역할을 지정해야 합니다.`);
+          if (!factor || !item.role) errors.push(`${prefix}: revision이 고정된 분류 개념과 역할이 필요합니다.`);
         });
+        if (pattern.kind !== "InferredOperationalSituation" || pattern.generationMethod !== "OntologyRelationInference" || pattern.materializationStatus !== "NotMaterialized") errors.push(`${prefix}: rule match 후보이며 실제 occurrence를 materialize하지 않아야 합니다.`);
+        if (pattern.provenance?.kind !== "OntologyRelationRuleMatch" || !pattern.provenance?.ruleId || !pattern.provenance?.ruleRevision || !pattern.provenance?.relationAssertionRefs?.length || !pattern.provenance?.compatibilityConstraintRefs?.length || !pattern.provenance?.relationRoleSchemaRefs?.length || !pattern.provenance?.sourceRevisions?.length || !pattern.provenance?.inferenceProfileSnapshot?.engineVersion) errors.push(`${prefix}: rule·assertion·role schema·constraint·source·engine/ontology provenance가 필요합니다.`);
+        if (pattern.inputReviewSnapshot.length !== pattern.factorRoles.length || pattern.inputReviewSnapshot.some(ref => !OPERATIONAL_REVIEW_STATUSES.has(ref.reviewStatus))) errors.push(`${prefix}: 입력 분류 개념 review snapshot이 필요합니다.`);
         if (!OPERATIONAL_REVIEW_STATUSES.has(pattern.reviewStatus)) errors.push(`${prefix}: 검토 상태가 유효하지 않습니다.`);
-        if (pattern.reviewStatus === "Approved" && pattern.factorRoles.some(ref => !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"))) errors.push(`${prefix}: 승인된 OS-L2는 참조하는 모든 OS-L1 revision이 승인되어야 합니다.`);
+        if (pattern.reviewStatus === "Approved" && pattern.factorRoles.some(ref => !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"))) errors.push(`${prefix}: 승인된 관계 추론 상황은 참조하는 모든 분류 개념 revision이 승인되어야 합니다.`);
       });
 
       const scenarioIds = new Set();
       const scenarioFingerprints = new Set();
       value.scenarioPatterns.forEach((scenario, index) => {
-        const prefix = `OS-L3 ${index + 1}`;
+        const prefix = `시간 시나리오 ${index + 1}`;
         const initialSituation = value.situationPatterns.find(pattern => pattern.id === scenario.initialSituationId && pattern.revision === scenario.initialSituationRevision);
-        if (!scenario.id || !scenario.label || !scenario.revision || !initialSituation) errors.push(`${prefix}: ID·revision·이름·revision이 고정된 초기 L2 상황이 필요합니다.`);
+        if (!scenario.id || !scenario.label || !scenario.revision || !initialSituation) errors.push(`${prefix}: ID·revision·이름·revision이 고정된 초기 관계 추론 상황이 필요합니다.`);
         if (scenarioIds.has(scenario.id)) errors.push(`${prefix}: ID ${scenario.id}가 중복됩니다.`);
         scenarioIds.add(scenario.id);
         const fingerprint = scenarioPatternFingerprint(scenario);
@@ -1412,22 +2106,22 @@
           if (!step.id || step.order < 0 || !step.kind || !step.label || !step.actor) errors.push(`${prefix}: 각 단계에 ID·순서·종류·설명·행위자가 필요합니다.`);
           if (orders.has(step.order)) errors.push(`${prefix}: 단계 순서 ${step.order}가 중복됩니다.`);
           orders.add(step.order);
-          step.factorRefs.forEach(ref => { if (!factorIds.has(ref.factorId) || !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision)) errors.push(`${prefix}: L1 참조 ${ref.factorId}@${ref.factorRevision}가 존재하지 않습니다.`); });
+          step.factorRefs.forEach(ref => { if (!factorIds.has(ref.factorId) || !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision)) errors.push(`${prefix}: 분류 개념 참조 ${ref.factorId}@${ref.factorRevision}가 존재하지 않습니다.`); });
         });
         if (!OPERATIONAL_REVIEW_STATUSES.has(scenario.reviewStatus)) errors.push(`${prefix}: 검토 상태가 유효하지 않습니다.`);
-        if (scenario.reviewStatus === "Approved" && (initialSituation?.reviewStatus !== "Approved" || scenario.steps.flatMap(step => step.factorRefs).some(ref => !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved")))) errors.push(`${prefix}: 승인된 OS-L3는 초기 OS-L2와 모든 단계 OS-L1 revision이 승인되어야 합니다.`);
+        if (scenario.reviewStatus === "Approved" && (initialSituation?.reviewStatus !== "Approved" || scenario.steps.flatMap(step => step.factorRefs).some(ref => !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved")))) errors.push(`${prefix}: 승인된 시간 시나리오는 초기 관계 추론 상황과 모든 단계 분류 개념 revision이 승인되어야 합니다.`);
       });
 
       const assessmentIds = new Set();
       value.assessments.forEach((assessment, index) => {
         const prefix = `가능성 평가 ${index + 1}`;
         const scenario = value.scenarioPatterns.find(item => item.id === assessment.scenarioId && item.revision === assessment.scenarioRevision);
-        if (!assessment.id || !scenario) errors.push(`${prefix}: 대상 OS-L3 revision이 존재하지 않습니다.`);
+        if (!assessment.id || !scenario) errors.push(`${prefix}: 대상 시간 시나리오 revision이 존재하지 않습니다.`);
         if (assessmentIds.has(assessment.id)) errors.push(`${prefix}: ID ${assessment.id}가 중복됩니다.`);
         assessmentIds.add(assessment.id);
         if (!FEASIBILITY_STATUSES.has(assessment.status)) errors.push(`${prefix}: 판정 상태가 유효하지 않습니다.`);
         if (!OPERATIONAL_REVIEW_STATUSES.has(assessment.reviewStatus)) errors.push(`${prefix}: 검토 상태가 유효하지 않습니다.`);
-        if (assessment.reviewStatus === "Approved" && scenario?.reviewStatus !== "Approved") errors.push(`${prefix}: 승인된 평가는 승인된 OS-L3 revision을 대상으로 해야 합니다.`);
+        if (assessment.reviewStatus === "Approved" && scenario?.reviewStatus !== "Approved") errors.push(`${prefix}: 승인된 평가는 승인된 시간 시나리오 revision을 대상으로 해야 합니다.`);
         Object.values(assessment.gateResults).forEach(result => { if (!GATE_RESULTS.has(result)) errors.push(`${prefix}: Gate 결과가 유효하지 않습니다.`); });
         if (!assessment.rationale) errors.push(`${prefix}: 판정 근거가 필요합니다.`);
         if (assessment.status === "ConditionallyFeasible" && !assessment.assumptions.length) errors.push(`${prefix}: 조건부 가능에는 명시적 가정이 필요합니다.`);
@@ -1439,9 +2133,9 @@
       });
 
       const reviewTargets = new Map([
-        ...value.factors.map(item => [`OS-L1|${item.id}|${item.revision}`, item]),
-        ...value.situationPatterns.map(item => [`OS-L2|${item.id}|${item.revision}`, item]),
-        ...value.scenarioPatterns.map(item => [`OS-L3|${item.id}|${item.revision}`, item]),
+        ...value.factors.map(item => [`${OPERATIONAL_REVIEW_KINDS.factor}|${item.id}|${item.revision}`, item]),
+        ...value.situationPatterns.map(item => [`${OPERATIONAL_REVIEW_KINDS.situation}|${item.id}|${item.revision}`, item]),
+        ...value.scenarioPatterns.map(item => [`${OPERATIONAL_REVIEW_KINDS.scenario}|${item.id}|${item.revision}`, item]),
         ...value.assessments.map(item => [`Assessment|${item.id}|${item.scenarioRevision}`, item]),
         ...value.extensionCases.map(item => [`PlantModelExtensionCase|${item.id}|${item.targetModelRevision}`, item])
       ]);
@@ -1473,14 +2167,14 @@
       value.extensionCases.forEach((extension, index) => {
         const prefix = `확장 사례 ${index + 1}`;
         const assessment = value.assessments.find(item => item.id === extension.assessmentId);
-        if (!extension.id || !assessment || assessment.scenarioId !== extension.scenarioId || assessment.scenarioRevision !== extension.scenarioRevision) errors.push(`${prefix}: 승인 가능성 평가와 OS-L3 revision 연결이 필요합니다.`);
+        if (!extension.id || !assessment || assessment.scenarioId !== extension.scenarioId || assessment.scenarioRevision !== extension.scenarioRevision) errors.push(`${prefix}: 승인 가능성 평가와 시간 시나리오 revision 연결이 필요합니다.`);
         if (extensionIds.has(extension.id)) errors.push(`${prefix}: ID ${extension.id}가 중복됩니다.`);
         extensionIds.add(extension.id);
         const key = `${extension.scenarioId}|${extension.scenarioRevision}|${extension.targetAssetId}|${extension.targetModelRevision}`;
         if (extensionKeys.has(key)) errors.push(`${prefix}: 같은 시나리오×모델 revision 확장 사례가 중복됩니다.`);
         extensionKeys.add(key);
         if (!COVERAGE_STATUSES.has(extension.coverageStatus)) errors.push(`${prefix}: 커버리지 상태가 유효하지 않습니다.`);
-        if (!canCreatePlantExtensionCase(assessment, extension, value)) errors.push(`${prefix}: 승인된 OS-L2/OS-L3와 Feasible/ConditionallyFeasible 평가, Partial/NotCovered 모델 대상이 필요합니다.`);
+        if (!canCreatePlantExtensionCase(assessment, extension, value)) errors.push(`${prefix}: 승인된 관계 추론 상황·시간 시나리오와 Feasible/ConditionallyFeasible 평가, Partial/NotCovered 모델 대상이 필요합니다.`);
         if (!extension.requiredPhenomena.length || !extension.modelRequirement || !extension.gapSummary) errors.push(`${prefix}: 필요 물리현상·PlantModelRequirement·Model Gap이 필요합니다.`);
         if (!extension.targetProfileRef) errors.push(`${prefix}: PlantModelTargetProfile 참조가 필요합니다.`);
         if (!extension.requiredInputs.length || !extension.requiredOutputs.length || !extension.requiredStates.length || !extension.requiredParameters.length || !extension.requiredTransitions.length) errors.push(`${prefix}: 필요 입력·출력·상태·파라미터·전이가 모두 필요합니다.`);
@@ -1507,8 +2201,10 @@
     function loadOperationalWorkspace() {
       try {
         const saved = localStorage.getItem(OPERATIONAL_STORAGE_KEY);
-        if (!saved) return seedOperationalWorkspace();
-        return normalizeOperationalWorkspace(JSON.parse(saved));
+        if (saved) return normalizeOperationalWorkspace(JSON.parse(saved));
+        const legacySaved = localStorage.getItem(LEGACY_OPERATIONAL_STORAGE_KEY);
+        if (legacySaved) return migrateLegacyOperationalWorkspace(JSON.parse(legacySaved), operationalSeed);
+        return seedOperationalWorkspace();
       } catch (error) {
         return seedOperationalWorkspace();
       }
@@ -2527,6 +3223,7 @@
     let editingElementId = null;
     let selectedInstanceId = null;
     let instancePositions = new Map();
+    let instanceLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
 
     function saveDraft() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(draft)); } catch (error) { /* local file storage may be unavailable */ }
@@ -3657,13 +4354,13 @@
     }
 
     function operationalReopenBlockReason(targetKind, item) {
-      if (targetKind === "OS-L1") {
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) {
         const usedByApprovedL2 = operationalWorkspace.situationPatterns.some(pattern => pattern.reviewStatus === "Approved" && pattern.factorRoles.some(ref => ref.factorId === item.id && ref.factorRevision === item.revision));
         const usedByApprovedL3 = operationalWorkspace.scenarioPatterns.some(scenario => scenario.reviewStatus === "Approved" && scenario.steps.flatMap(step => step.factorRefs).some(ref => ref.factorId === item.id && ref.factorRevision === item.revision));
-        if (usedByApprovedL2 || usedByApprovedL3) return "승인된 하위 OS-L2/OS-L3가 이 L1 revision을 참조합니다. 새 revision을 만들거나 하위 승인을 먼저 재검토하세요.";
+        if (usedByApprovedL2 || usedByApprovedL3) return "승인된 관계 추론 상황 또는 시간 시나리오가 이 분류 개념 revision을 참조합니다. 하위 승인을 먼저 재검토하세요.";
       }
-      if (targetKind === "OS-L2" && operationalWorkspace.scenarioPatterns.some(scenario => scenario.reviewStatus === "Approved" && scenario.initialSituationId === item.id && scenario.initialSituationRevision === item.revision)) return "승인된 OS-L3가 이 L2 revision을 초기 상황으로 참조합니다. 하위 승인을 먼저 재검토하세요.";
-      if (targetKind === "OS-L3" && operationalWorkspace.assessments.some(assessment => assessment.reviewStatus === "Approved" && assessment.scenarioId === item.id && assessment.scenarioRevision === item.revision)) return "승인된 가능성 평가가 이 L3 revision을 참조합니다. 평가 승인을 먼저 재검토하세요.";
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.situation && operationalWorkspace.scenarioPatterns.some(scenario => scenario.reviewStatus === "Approved" && scenario.initialSituationId === item.id && scenario.initialSituationRevision === item.revision)) return "승인된 시간 시나리오가 이 관계 추론 상황 revision을 초기 상황으로 참조합니다. 하위 승인을 먼저 재검토하세요.";
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario && operationalWorkspace.assessments.some(assessment => assessment.reviewStatus === "Approved" && assessment.scenarioId === item.id && assessment.scenarioRevision === item.revision)) return "승인된 가능성 평가가 이 시간 시나리오 revision을 참조합니다. 평가 승인을 먼저 재검토하세요.";
       if (targetKind === "Assessment" && operationalWorkspace.extensionCases.some(extension => extension.assessmentId === item.id)) return "플랜트 모델 확장 사례가 이 평가를 참조합니다. 기존 사례를 보존하므로 재검토할 수 없습니다.";
       return "";
     }
@@ -3681,25 +4378,25 @@
             return;
           }
         }
-        if (item.reviewStatus !== "Approved" && targetKind === "OS-L2") {
+        if (item.reviewStatus !== "Approved" && targetKind === OPERATIONAL_REVIEW_KINDS.situation) {
           const allFactorsApproved = item.factorRoles.every(ref => operationalWorkspace.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"));
           if (!allFactorsApproved) {
-            document.getElementById("operational-workspace-status").textContent = "OS-L2 승인 전에 참조하는 모든 OS-L1 revision을 승인해야 합니다.";
+            document.getElementById("operational-workspace-status").textContent = "관계 추론 상황 승인 전에 참조하는 모든 분류 개념 revision을 승인해야 합니다.";
             return;
           }
         }
-        if (item.reviewStatus !== "Approved" && targetKind === "OS-L3") {
+        if (item.reviewStatus !== "Approved" && targetKind === OPERATIONAL_REVIEW_KINDS.scenario) {
           const initialApproved = operationalWorkspace.situationPatterns.some(pattern => pattern.id === item.initialSituationId && pattern.revision === item.initialSituationRevision && pattern.reviewStatus === "Approved");
           const allFactorsApproved = item.steps.flatMap(step => step.factorRefs).every(ref => operationalWorkspace.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"));
           if (!initialApproved || !allFactorsApproved) {
-            document.getElementById("operational-workspace-status").textContent = "OS-L3 승인 전에 초기 OS-L2와 모든 단계의 OS-L1 revision을 승인해야 합니다.";
+            document.getElementById("operational-workspace-status").textContent = "시간 시나리오 승인 전에 초기 관계 추론 상황과 모든 단계의 분류 개념 revision을 승인해야 합니다.";
             return;
           }
         }
         if (item.reviewStatus !== "Approved" && targetKind === "Assessment") {
           const scenarioApproved = operationalWorkspace.scenarioPatterns.some(scenario => scenario.id === item.scenarioId && scenario.revision === item.scenarioRevision && scenario.reviewStatus === "Approved");
           if (!scenarioApproved) {
-            document.getElementById("operational-workspace-status").textContent = "가능성 평가 승인 전에 대상 OS-L3 revision을 승인해야 합니다.";
+            document.getElementById("operational-workspace-status").textContent = "가능성 평가 승인 전에 대상 시간 시나리오 revision을 승인해야 합니다.";
             return;
           }
           const gates = item.gateResults || {};
@@ -3721,7 +4418,7 @@
           const currentElementIds = new Set(draft.elements.map(element => element.id));
           const currentTargetMatches = item.targetAssetId === draft.asset.id && item.targetModelRevision === draft.asset.revision && item.targetProfileRef === plantTargetProfileIdentity(draft) && JSON.stringify(item.targetProfileSnapshot) === JSON.stringify(plantTargetProfileSnapshot(draft)) && item.relatedModelElementIds.every(elementId => currentElementIds.has(elementId));
           if (!canCreatePlantExtensionCase(assessment, item, operationalWorkspace) || !currentTargetMatches) {
-            document.getElementById("operational-workspace-status").textContent = "승인된 OS-L2/OS-L3·가능성 평가 Gate와 현재 모델 revision·TargetProfile·요소 참조가 모두 일치해야 합니다.";
+            document.getElementById("operational-workspace-status").textContent = "승인된 관계 추론 상황·시간 시나리오·가능성 평가 Gate와 현재 모델 revision·TargetProfile·요소 참조가 모두 일치해야 합니다.";
             return;
           }
         }
@@ -3761,7 +4458,7 @@
         const reason = makeTextElement("p", `${factor.mappingReason} · ${factor.sourceRef}`, "muted");
         const actions = document.createElement("div");
         actions.className = "button-row";
-        actions.append(reviewActionButton(factor, "OS-L1"));
+        actions.append(reviewActionButton(factor, OPERATIONAL_REVIEW_KINDS.factor));
         card.append(reason, actions);
         container.append(card);
       });
@@ -3775,10 +4472,17 @@
       operationalWorkspace.situationPatterns.forEach(pattern => {
         const roles = pattern.factorRoles.map(item => `${item.role}: ${factorById.get(item.factorId)?.label || item.factorId}@${item.factorRevision}`).join(" · ");
         const card = operationalCard(pattern.label, `${pattern.id}@${pattern.revision} · ${shortText(situationPatternFingerprint(pattern), 72)}`, pattern.description || roles, pattern.reviewStatus);
-        card.append(makeTextElement("p", roles, "muted"));
+        const assertionSummary = pattern.relationAssertions.map(assertion => `${assertion.id}@${assertion.revision}: ${factorById.get(assertion.subjectFactorId)?.label || assertion.subjectFactorId} [${assertion.subjectRole}] — ${localName(assertion.predicateIri)} → ${factorById.get(assertion.objectFactorId)?.label || assertion.objectFactorId} [${assertion.objectRole}]`).join(" · ");
+        const provenance = pattern.provenance;
+        const profile = provenance.inferenceProfileSnapshot;
+        card.append(
+          makeTextElement("p", roles, "muted"),
+          makeTextElement("p", `Rule match: ${provenance.ruleId}@${provenance.ruleRevision} · assertions ${assertionSummary}`, "muted"),
+          makeTextElement("p", `호환성 제약 ${provenance.compatibilityConstraintRefs.map(ref => `${ref.id}@${ref.revision}`).join(", ")} · engine ${profile.engineId}@${profile.engineVersion} · policy ${profile.matchPolicyVersion} · Base ${profile.baseOntologyVersion}/${profile.baseOntologySha256.slice(0, 12)}… · App ${profile.applicationOntologyVersion}/${profile.applicationOntologySha256.slice(0, 12)}… · ${pattern.materializationStatus}`, "muted")
+        );
         const actions = document.createElement("div");
         actions.className = "button-row";
-        actions.append(reviewActionButton(pattern, "OS-L2"));
+        actions.append(reviewActionButton(pattern, OPERATIONAL_REVIEW_KINDS.situation));
         card.append(actions);
         container.append(card);
       });
@@ -3796,7 +4500,7 @@
         card.append(makeTextElement("p", `자동 Gate 점검: ${recommendation.status} · ${recommendation.rationale}`, "muted"));
         const actions = document.createElement("div");
         actions.className = "button-row";
-        actions.append(reviewActionButton(scenario, "OS-L3"));
+        actions.append(reviewActionButton(scenario, OPERATIONAL_REVIEW_KINDS.scenario));
         card.append(actions);
         container.append(card);
       });
@@ -3836,12 +4540,11 @@
 
     function updateOperationalSelects() {
       const factors = [...operationalWorkspace.factors].sort((a, b) => `${a.code}|${a.label}`.localeCompare(`${b.code}|${b.label}`));
-      setSelectOptions(document.getElementById("situation-pattern-factors"), factors, "", factor => `${factor.code} · ${factor.label}`);
-      setSelectOptions(document.getElementById("scenario-initial-situation"), operationalWorkspace.situationPatterns, "초기 L2 상황을 선택하세요", pattern => `${pattern.id} · ${pattern.label}`);
+      setSelectOptions(document.getElementById("scenario-initial-situation"), operationalWorkspace.situationPatterns, "초기 관계 추론 상황을 선택하세요", pattern => `${pattern.id} · ${pattern.label}`);
       setSelectOptions(document.getElementById("scenario-trigger-factor"), factors.filter(factor => factor.semanticRole === "trigger-event"), "촉발 사건 없음", factor => `${factor.code} · ${factor.label}`);
       setSelectOptions(document.getElementById("scenario-demand-factor"), factors.filter(factor => factor.semanticRole === "control-demand"), "제어 요구 없음", factor => `${factor.code} · ${factor.label}`);
       setSelectOptions(document.getElementById("scenario-response-factor"), factors.filter(factor => factor.semanticRole === "observed-ego-response"), "관찰 반응 없음", factor => `${factor.code} · ${factor.label}`);
-      setSelectOptions(document.getElementById("assessment-scenario"), operationalWorkspace.scenarioPatterns, "OS-L3 시나리오를 선택하세요", scenario => `${scenario.id}@${scenario.revision} · ${scenario.label}`);
+      setSelectOptions(document.getElementById("assessment-scenario"), operationalWorkspace.scenarioPatterns, "시간 시나리오를 선택하세요", scenario => `${scenario.id}@${scenario.revision} · ${scenario.label}`);
       const eligibleAssessments = operationalWorkspace.assessments.filter(assessment => {
         const scenario = operationalWorkspace.scenarioPatterns.find(item => item.id === assessment.scenarioId && item.revision === assessment.scenarioRevision);
         const initial = operationalWorkspace.situationPatterns.find(item => item.id === scenario?.initialSituationId && item.revision === scenario?.initialSituationRevision);
@@ -3870,7 +4573,8 @@
       const errors = validateOperationalWorkspace(operationalWorkspace, draft, byId);
       const status = document.getElementById("operational-workspace-status");
       status.className = errors.length ? "error-text" : "muted";
-      status.textContent = errors.length ? `무결성 확인 필요: ${errors.join(" · ")}` : `무결성 검증 통과 · L1 ${operationalWorkspace.factors.length} · L2 ${operationalWorkspace.situationPatterns.length} · L3 ${operationalWorkspace.scenarioPatterns.length} · 평가 ${operationalWorkspace.assessments.length} · 확장 사례 ${operationalWorkspace.extensionCases.length} · 검토 결정 ${operationalWorkspace.reviewDecisions.length}`;
+      const migrationNote = operationalWorkspace.migration ? ` · legacy archive ${operationalWorkspace.legacyArchive?.manualSituationPatterns?.length || 0}건(승인 이전 없음)` : "";
+      status.textContent = errors.length ? `무결성 확인 필요: ${errors.join(" · ")}` : `무결성 검증 통과 · 분류 개념 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 평가 ${operationalWorkspace.assessments.length} · 확장 사례 ${operationalWorkspace.extensionCases.length} · 검토 결정 ${operationalWorkspace.reviewDecisions.length}${migrationNote}`;
       const level = document.getElementById("operational-level-filter").value;
       document.querySelectorAll("[data-operational-level]").forEach(panel => { panel.hidden = level !== "all" && panel.dataset.operationalLevel !== level; });
       updateSummary();
@@ -3879,35 +4583,6 @@
 
     function setupOperationalWorkspace() {
       document.getElementById("operational-level-filter").addEventListener("change", renderOperationalWorkspace);
-      document.getElementById("situation-pattern-form").addEventListener("submit", event => {
-        event.preventDefault();
-        const label = document.getElementById("situation-pattern-label").value.trim();
-        const factorIds = [...document.getElementById("situation-pattern-factors").selectedOptions].map(option => option.value);
-        const error = document.getElementById("situation-pattern-error");
-        if (!label || factorIds.length < 2) {
-          error.textContent = "이름과 서로 다른 L1 요소 두 개 이상을 선택하세요.";
-          return;
-        }
-        const factorById = new Map(operationalWorkspace.factors.map(factor => [factor.id, factor]));
-        const pattern = {
-          id: nextOperationalId("OS-L2", operationalWorkspace.situationPatterns), revision: "1", label,
-          description: `${factorIds.map(id => factorById.get(id)?.label || id).join(", ")}을 결합한 차량 독립 운용상황 패턴.`,
-          factorRoles: factorIds.map(id => ({factorId: id, factorRevision: factorById.get(id)?.revision || "", role: factorById.get(id)?.semanticRole || "factor"})),
-          constraints: linesFromControl("situation-pattern-constraints"), assumptions: linesFromControl("situation-pattern-assumptions"),
-          reviewStatus: "Candidate", createdAt: new Date().toISOString()
-        };
-        if (operationalWorkspace.situationPatterns.some(item => situationPatternFingerprint(item) === situationPatternFingerprint(pattern))) {
-          error.textContent = "같은 L1 역할·제약·가정의 상황 패턴이 이미 존재합니다.";
-          return;
-        }
-        error.textContent = "";
-        operationalWorkspace.situationPatterns.push(pattern);
-        ["situation-pattern-label", "situation-pattern-constraints", "situation-pattern-assumptions"].forEach(id => { document.getElementById(id).value = ""; });
-        [...document.getElementById("situation-pattern-factors").options].forEach(option => { option.selected = false; });
-        saveOperationalWorkspace();
-        renderOperationalWorkspace();
-      });
-
       document.getElementById("scenario-pattern-form").addEventListener("submit", event => {
         event.preventDefault();
         const label = document.getElementById("scenario-pattern-label").value.trim();
@@ -3918,20 +4593,20 @@
         const outcome = document.getElementById("scenario-outcome").value.trim();
         const error = document.getElementById("scenario-pattern-error");
         if (!label || !initialSituationId || !outcome || (!triggerId && !demandId && !responseId)) {
-          error.textContent = "이름·초기 L2 상황·결과와 하나 이상의 사건/요구/반응이 필요합니다.";
+          error.textContent = "이름·초기 관계 추론 상황·결과와 하나 이상의 사건/요구/반응이 필요합니다.";
           return;
         }
         const factorRef = id => {
           const factor = operationalWorkspace.factors.find(item => item.id === id);
           return factor ? {factorId: factor.id, factorRevision: factor.revision} : null;
         };
-        const steps = [{id: "S0", order: 0, kind: "InitialScene", label: "선택한 OS-L2 초기 상황", actor: "ego", factorRefs: []}];
+        const steps = [{id: "S0", order: 0, kind: "InitialScene", label: "선택한 관계 추론 초기 상황", actor: "ego", factorRefs: []}];
         if (triggerId) steps.push({id: `E${steps.length}`, order: steps.length, kind: "TriggerEvent", label: operationalWorkspace.factors.find(item => item.id === triggerId)?.label || triggerId, actor: "otherParticipantOrEnvironment", factorRefs: [factorRef(triggerId)].filter(Boolean)});
         if (demandId) steps.push({id: `D${steps.length}`, order: steps.length, kind: "Demand", label: operationalWorkspace.factors.find(item => item.id === demandId)?.label || demandId, actor: "controllerOrDriver", factorRefs: [factorRef(demandId)].filter(Boolean)});
         if (responseId) steps.push({id: `A${steps.length}`, order: steps.length, kind: "ObservedResponse", label: operationalWorkspace.factors.find(item => item.id === responseId)?.label || responseId, actor: "ego", factorRefs: [factorRef(responseId)].filter(Boolean)});
         steps.push({id: `O${steps.length}`, order: steps.length, kind: "Outcome", label: outcome, actor: "ego", factorRefs: []});
         const initialSituation = operationalWorkspace.situationPatterns.find(item => item.id === initialSituationId);
-        const scenario = {id: nextOperationalId("OS-L3", operationalWorkspace.scenarioPatterns), revision: "1", label, initialSituationId, initialSituationRevision: initialSituation?.revision || "", steps, assumptions: linesFromControl("scenario-pattern-assumptions"), reviewStatus: "Candidate", createdAt: new Date().toISOString()};
+        const scenario = {id: nextOperationalId("TS", operationalWorkspace.scenarioPatterns), revision: "1", label, initialSituationId, initialSituationRevision: initialSituation?.revision || "", steps, assumptions: linesFromControl("scenario-pattern-assumptions"), reviewStatus: "Candidate", createdAt: new Date().toISOString()};
         if (operationalWorkspace.scenarioPatterns.some(item => scenarioPatternFingerprint(item) === scenarioPatternFingerprint(scenario))) {
           error.textContent = "같은 초기 상황과 시간 단계의 시나리오가 이미 존재합니다.";
           return;
@@ -3965,7 +4640,7 @@
           return;
         }
         if (reviewStatus === "Approved" && scenario.reviewStatus !== "Approved") {
-          error.textContent = "가능성 평가를 승인하려면 대상 OS-L3 revision이 먼저 승인되어야 합니다.";
+          error.textContent = "가능성 평가를 승인하려면 대상 시간 시나리오 revision이 먼저 승인되어야 합니다.";
           return;
         }
         const gateResults = {structure: document.getElementById("assessment-gate-structure").value, semantic: document.getElementById("assessment-gate-semantic").value, temporal: document.getElementById("assessment-gate-temporal").value, physical: document.getElementById("assessment-gate-physical").value, modelApplicability: document.getElementById("assessment-gate-model").value};
@@ -4019,7 +4694,7 @@
         };
         const error = document.getElementById("extension-case-error");
         if (!canCreatePlantExtensionCase(assessment, extension, operationalWorkspace)) {
-          error.textContent = "승인된 OS-L2/OS-L3와 Feasible/ConditionallyFeasible 평가, 대상 모델 revision, Partial/NotCovered 커버리지가 필요합니다.";
+          error.textContent = "승인된 관계 추론 상황·시간 시나리오와 Feasible/ConditionallyFeasible 평가, 대상 모델 revision, Partial/NotCovered 커버리지가 필요합니다.";
           return;
         }
         if (!extension.requiredPhenomena.length || !extension.modelRequirement || !extension.requiredInputs.length || !extension.requiredOutputs.length || !extension.requiredStates.length || !extension.requiredParameters.length || !extension.requiredTransitions.length || !extension.relatedModelElementIds.length || !extension.gapSummary || !extension.modelChangeRequest || !extension.acceptanceCriterion || !extension.validationSpecification) {
@@ -4073,13 +4748,13 @@
             const raw = JSON.parse(String(reader.result));
             const envelopeErrors = operationalImportEnvelopeErrors(raw);
             if (envelopeErrors.length) throw new Error(envelopeErrors.join(" · "));
-            const imported = normalizeOperationalWorkspace(raw);
+            const imported = raw.schemaVersion === "1.0.0" ? migrateLegacyOperationalWorkspace(raw, operationalSeed) : normalizeOperationalWorkspace(raw);
             const errors = validateOperationalWorkspace(imported, draft, byId);
             if (errors.length) throw new Error(errors.join(" · "));
             operationalWorkspace = imported;
             saveOperationalWorkspace();
             renderOperationalWorkspace();
-            status.textContent = "운용상황 작업공간을 가져왔습니다.";
+            status.textContent = raw.schemaVersion === "1.0.0" ? "legacy 작업공간을 비활성 archive로 가져왔습니다. 수동 상황·기존 승인은 active 산출물로 이전하지 않았습니다." : "운용상황 작업공간을 가져왔습니다.";
           } catch (error) {
             status.className = "error-text";
             status.textContent = `운용상황 작업공간을 가져오지 못했습니다: ${error?.message || "파일 형식을 확인하세요."}`;
@@ -4924,9 +5599,9 @@
         const key = `operational-factor:${factor.id}@${factor.revision}`;
         if (!nodes.has(key)) nodes.set(key, {
           id: key, kind: "operational", reviewStatus: factor.reviewStatus,
-          label: factor.label, subtitle: `OS-L1 · ${factor.reviewStatus}`,
+          label: factor.label, subtitle: `분류 개념 · ${factor.reviewStatus}`,
           sourceId: factor.id, revision: factor.revision, description: factor.definition,
-          operationalLevel: "OS-L1", mappingStatus: factor.mappingStatus,
+          operationalLevel: "ClassificationConcept", mappingStatus: factor.mappingStatus,
           semanticClassIri: factor.openXClassIri, mappingReason: factor.mappingReason,
           sourceRef: factor.sourceRef
         });
@@ -4942,10 +5617,15 @@
         const key = `operational-situation:${pattern.id}@${pattern.revision}`;
         if (!nodes.has(key)) nodes.set(key, {
           id: key, kind: "operational", reviewStatus: pattern.reviewStatus,
-          label: pattern.label, subtitle: `OS-L2 · ${pattern.reviewStatus}`,
+          label: pattern.label, subtitle: `관계 추론 상황 · ${pattern.reviewStatus}`,
           sourceId: pattern.id, revision: pattern.revision, description: pattern.description,
-          operationalLevel: "OS-L2", semanticFingerprint: situationPatternFingerprint(pattern),
-          assumptions: pattern.assumptions, constraints: pattern.constraints
+          operationalLevel: "InferredSituation", semanticFingerprint: situationPatternFingerprint(pattern),
+          assumptions: pattern.assumptions, constraints: pattern.constraints,
+          ruleId: pattern.provenance ? `${pattern.provenance.ruleId}@${pattern.provenance.ruleRevision}` : "",
+          assertionTrace: (pattern.relationAssertions || []).map(assertion => `${assertion.id}@${assertion.revision}: ${assertion.subjectFactorId} [${assertion.subjectRole}] — ${localName(assertion.predicateIri)} → ${assertion.objectFactorId} [${assertion.objectRole}]`),
+          profileTrace: (pattern.provenance?.compatibilityConstraintRefs || []).map(ref => `${ref.id}@${ref.revision}`),
+          inferenceProfileSnapshot: pattern.provenance?.inferenceProfileSnapshot || null,
+          inputReviewSnapshot: pattern.inputReviewSnapshot || []
         });
         pattern.factorRoles.forEach(role => {
           const factor = operationalWorkspace.factors.find(item => item.id === role.factorId && item.revision === role.factorRevision);
@@ -4953,16 +5633,22 @@
           const factorKey = addOperationalFactor(factor);
           addEdge({source: key, target: factorKey, label: `usesFactor:${role.role}`, kind: "mapping"});
         });
+        (pattern.relationAssertions || []).forEach(assertion => {
+          const subject = operationalWorkspace.factors.find(item => item.id === assertion.subjectFactorId && item.revision === assertion.subjectFactorRevision);
+          const object = operationalWorkspace.factors.find(item => item.id === assertion.objectFactorId && item.revision === assertion.objectFactorRevision);
+          if (!subject || !object) return;
+          addEdge({source: addOperationalFactor(subject), target: addOperationalFactor(object), label: localName(assertion.predicateIri), kind: "mapping", assertionId: assertion.id});
+        });
         return key;
       };
       const addScenarioPattern = scenario => {
         const key = `operational-scenario:${scenario.id}@${scenario.revision}`;
         if (!nodes.has(key)) nodes.set(key, {
           id: key, kind: "operational", reviewStatus: scenario.reviewStatus,
-          label: scenario.label, subtitle: `OS-L3 · ${scenario.reviewStatus}`,
+          label: scenario.label, subtitle: `시간 시나리오 · ${scenario.reviewStatus}`,
           sourceId: scenario.id, revision: scenario.revision,
           description: scenario.steps.map(step => `${step.order}. ${step.kind}: ${step.label}`).join(" → "),
-          operationalLevel: "OS-L3", semanticFingerprint: scenarioPatternFingerprint(scenario),
+          operationalLevel: "TemporalScenario", semanticFingerprint: scenarioPatternFingerprint(scenario),
           assumptions: scenario.assumptions
         });
         const initial = operationalWorkspace.situationPatterns.find(item => item.id === scenario.initialSituationId && item.revision === scenario.initialSituationRevision);
@@ -5127,7 +5813,10 @@
         values.push(["상태", "사용자 승인 인스턴스"], ["식별 범위", node.identityScope || "미지정"], ["승인 인스턴스 ID", node.sourceId], ["인스턴스 키", node.instanceKey || "미지정"], ["후보 종류", node.candidateKind || "미지정"], ["의미 수준", node.ontologyLevel], ["rdf:type", byId.get(node.semanticClassIri)?.label || "미지정"], ["상황", node.situationKind || "미지정"], ["요구", node.demandKind || "미지정"], ["반응", node.responseKind || "미지정"], ["구성품 계열", node.componentFamily || "미지정"], ["근거 수", String(node.evidenceCount || 0)], ["Semantic fingerprint", node.semanticFingerprint || "미지정"], ["승인 결정", node.approvalDecisionId || "미지정"], ["검토 근거", node.mappingReason || "미지정"], ["승인 시각", node.approvedAt || "미지정"]);
         if (node.discoveryRunId) values.push(["AI 탐색 실행", node.discoveryRunId], ["AI 탐색 정책", node.discoveryPolicy], ["자료 추천 근거", node.discoveryReason]);
       }
-      if (node.kind === "operational") values.push(["수준", node.operationalLevel], ["검토 상태", node.reviewStatus], ["안정적 ID", node.sourceId], ["Revision", node.revision], ["Semantic fingerprint", node.semanticFingerprint || "해당 없음"], ["OpenX 매핑", node.mappingStatus || "조합 인스턴스"], ["매핑 근거", node.mappingReason || "해당 없음"], ["원문 위치", node.sourceRef || "designSource 계보 참조"], ["제약", (node.constraints || []).join(" · ") || "미지정"], ["가정", (node.assumptions || []).join(" · ") || "없음"]);
+      if (node.kind === "operational") {
+        values.push(["수준", node.operationalLevel], ["검토 상태", node.reviewStatus], ["안정적 ID", node.sourceId], ["Revision", node.revision], ["Semantic fingerprint", node.semanticFingerprint || "해당 없음"], ["OpenX 매핑", node.mappingStatus || "조합 인스턴스"], ["매핑 근거", node.mappingReason || "해당 없음"], ["원문 위치", node.sourceRef || "designSource 계보 참조"], ["제약", (node.constraints || []).join(" · ") || "미지정"], ["가정", (node.assumptions || []).join(" · ") || "없음"]);
+        if (node.ruleId) values.push(["추론 rule", node.ruleId], ["관계 assertions", (node.assertionTrace || []).join(" · ")], ["호환성 profile", (node.profileTrace || []).join(", ")], ["추론 snapshot", `${node.inferenceProfileSnapshot?.engineId}@${node.inferenceProfileSnapshot?.engineVersion} · ${node.inferenceProfileSnapshot?.matchPolicyVersion} · Base ${node.inferenceProfileSnapshot?.baseOntologyVersion}/${node.inferenceProfileSnapshot?.baseOntologySha256} · App ${node.inferenceProfileSnapshot?.applicationOntologyVersion}/${node.inferenceProfileSnapshot?.applicationOntologySha256}`], ["입력 검토 snapshot", (node.inputReviewSnapshot || []).map(ref => `${ref.factorId}@${ref.factorRevision}:${ref.reviewStatus}`).join(" · ")]);
+      }
       if (node.kind === "assessment") values.push(["종류", "CombinationAssessment"], ["검토 상태", node.reviewStatus], ["평가 ID", node.sourceId], ["시나리오 revision", node.revision], ["Gate", Object.entries(node.gateResults || {}).map(([key, value]) => `${key}=${value}`).join(" · ")], ["가정", (node.assumptions || []).join(" · ") || "없음"]);
       if (node.kind === "extension") values.push(["종류", "PlantModelExtensionCase"], ["검토 상태", node.reviewStatus], ["확장 사례 ID", node.sourceId], ["대상 모델", `${node.targetAssetId}@${node.targetModelRevision}`], ["TargetProfile", node.targetProfileRef], ["커버리지", node.coverageStatus], ["모델 요구", node.modelRequirement], ["P-Level", `${node.currentPLevel} → ${node.targetPLevel}`], ["필요 현상", (node.requiredPhenomena || []).join(", ")], ["입력/출력", `${(node.requiredInputs || []).join(", ")} → ${(node.requiredOutputs || []).join(", ")}`], ["상태/파라미터", `${(node.requiredStates || []).join(", ")} · ${(node.requiredParameters || []).join(", ")}`], ["전이", (node.requiredTransitions || []).join(", ")], ["관련 요소", (node.relatedModelElementIds || []).join(", ")], ["수용 기준", node.acceptanceCriterion], ["검증 명세", node.validationSpecification]);
       if (node.kind === "asset") values.push(["출처", "플랜트 모델 초안"], ["자산 ID", node.sourceId || "미지정"], ["Revision", node.revision || "미지정"], ["플랜트 대상 차량", node.vehicleScope || "미설정"], ["파워트레인", node.powertrain || "미지정"], ["제동 시스템", node.brakeSystem || "미지정"], ["대상", node.target || "미지정"]);
@@ -5161,18 +5850,37 @@
 
     function drawInstanceGraph() {
       const graphData = buildInstanceGraph();
-      const nodesByKind = {evidence: [], base: [], candidate: [], approved: [], operational: [], assessment: [], extension: [], asset: [], draft: [], class: []};
-      graphData.nodes.forEach(node => (nodesByKind[node.kind] || nodesByKind.operational).push(node));
-      Object.values(nodesByKind).forEach(nodes => nodes.sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id)));
-      const columns = [
-        {x: 130, nodes: nodesByKind.evidence},
-        {x: 390, nodes: [...nodesByKind.base, ...nodesByKind.candidate, ...nodesByKind.approved, ...nodesByKind.operational]},
-        {x: 650, nodes: [...nodesByKind.assessment, ...nodesByKind.extension, ...nodesByKind.asset, ...nodesByKind.draft]},
-        {x: 910, nodes: nodesByKind.class}
-      ];
-      const maxRows = Math.max(...columns.map(column => column.nodes.length), 1);
-      const width = 1040;
-      const height = Math.max(480, maxRows * 92 + 90);
+      const rankByKind = {evidence: 0, base: 1, candidate: 1, approved: 1, operational: 1, assessment: 2, extension: 2, asset: 2, draft: 2, class: 3};
+      const orderByKind = {evidence: 0, base: 0, candidate: 1, approved: 2, operational: 3, assessment: 0, extension: 1, asset: 2, draft: 3, class: 0};
+      const layoutNodes = graphData.nodes.map(node => ({
+        id: node.id,
+        rank: rankByKind[node.kind] === undefined ? 1 : rankByKind[node.kind],
+        orderKey: `${String(orderByKind[node.kind] === undefined ? 9 : orderByKind[node.kind]).padStart(2, "0")}\u0000${node.label}\u0000${node.id}`
+      }));
+      const nodeIds = new Set(layoutNodes.map(node => node.id));
+      const visibleEdges = graphData.edges.filter(edge => nodeIds.has(edge.source) && nodeIds.has(edge.target));
+      const signature = graphLayoutSignature(layoutNodes, visibleEdges);
+      const layout = layeredGraphLayout(layoutNodes, visibleEdges, {
+        orientation: "horizontal", nodeWidth: 180, nodeHeight: 58,
+        nodeGap: 34, layerGap: 80, margin: 40, minWidth: 1040, minHeight: 480
+      });
+      const positions = new Map([...layout.positions].map(([id, position]) => [id, {...position}]));
+      if (instanceLayoutState.signature === signature) {
+        instanceLayoutState.manualIds.forEach(id => {
+          const previous = instanceLayoutState.positions.get(id);
+          if (!previous || !positions.has(id)) return;
+          positions.set(id, {
+            x: clamp(previous.x, 90, Math.max(90, layout.width - 90)),
+            y: clamp(previous.y, 29, Math.max(29, layout.height - 29))
+          });
+        });
+      } else {
+        instanceLayoutState.manualIds = new Set();
+      }
+      const width = layout.width;
+      const height = layout.height;
+      instanceLayoutState.signature = signature;
+      instanceLayoutState.positions = positions;
       instanceGraph.replaceChildren();
       const defs = svgElement("defs");
       const marker = svgElement("marker", {id: "instance-arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse"});
@@ -5180,38 +5888,46 @@
       defs.append(marker);
       instanceGraph.append(defs);
 
-      const positions = new Map();
-      columns.forEach(column => column.nodes.forEach((node, index) => positions.set(node.id, {x: column.x, y: 70 + index * 92})));
-
-      function clippedEndpoints(source, target) {
-        const dx = target.x - source.x;
-        const dy = target.y - source.y;
-        if (!dx && !dy) return {start: source, end: target};
-        const scale = 1 / Math.max(Math.abs(dx) / 90, Math.abs(dy) / 29);
-        return {
-          start: {x: source.x + dx * scale, y: source.y + dy * scale},
-          end: {x: target.x - dx * scale, y: target.y - dy * scale}
-        };
-      }
-
-      graphData.edges.forEach(edge => {
-        const source = positions.get(edge.source);
-        const target = positions.get(edge.target);
-        if (!source || !target) return;
-        const clipped = clippedEndpoints(source, target);
-        const line = svgElement("line", {x1: clipped.start.x, y1: clipped.start.y, x2: clipped.end.x, y2: clipped.end.y, class: `instance-edge ${edge.kind === "type" ? "type-edge" : ""} ${edge.kind === "mapping" ? "mapping-edge" : ""} ${edge.kind === "evidence" ? "evidence-edge" : ""} ${edge.kind === "draft" ? "draft-edge" : ""}`});
+      const edgeElements = visibleEdges.map(edge => {
+        const line = svgElement("line", {class: `instance-edge ${edge.kind === "type" ? "type-edge" : ""} ${edge.kind === "mapping" ? "mapping-edge" : ""} ${edge.kind === "evidence" ? "evidence-edge" : ""} ${edge.kind === "draft" ? "draft-edge" : ""}`});
         instanceGraph.append(line);
-        const label = svgElement("text", {x: String((source.x + target.x) / 2), y: String((source.y + target.y) / 2 - 6), class: "edge-label"});
+        const label = svgElement("text", {class: "edge-label"});
         label.textContent = shortText(edge.label, 22);
         instanceGraph.append(label);
+        return {edge, line, label};
       });
+      const nodeElements = new Map();
+
+      function updateInstanceGeometry() {
+        nodeElements.forEach((group, id) => {
+          const position = positions.get(id);
+          if (position) group.setAttribute("transform", `translate(${position.x - 90} ${position.y - 29})`);
+        });
+        edgeElements.forEach(({edge, line, label}) => {
+          const source = positions.get(edge.source);
+          const target = positions.get(edge.target);
+          if (!source || !target) return;
+          const clipped = clippedGraphEndpoints(source, target, 90, 29);
+          line.setAttribute("x1", String(clipped.start.x));
+          line.setAttribute("y1", String(clipped.start.y));
+          line.setAttribute("x2", String(clipped.end.x));
+          line.setAttribute("y2", String(clipped.end.y));
+          label.setAttribute("x", String((source.x + target.x) / 2));
+          label.setAttribute("y", String((source.y + target.y) / 2 - 6));
+        });
+      }
+
+      function updateInstanceLayoutStatus(mode) {
+        document.getElementById("instance-graph-status").textContent =
+          `· ${graphData.nodes.length}개 노드 · ${visibleEdges.length}개 관계 · ${mode} · 간선 교차 ${countGraphEdgeCrossings(visibleEdges, positions)}개`;
+      }
 
       graphData.nodes.forEach(node => {
         const position = positions.get(node.id);
         const classes = ["instance-node"];
         if (node.kind === "class") classes.push("class-reference");
         if (node.id === selectedInstanceId) classes.push("selected");
-        const group = svgElement("g", {class: classes.join(" "), transform: `translate(${position.x - 90} ${position.y - 29})`, role: "button", tabindex: "0", "aria-label": `${node.label}, ${node.subtitle}`});
+        const group = svgElement("g", {class: classes.join(" "), transform: `translate(${position.x - 90} ${position.y - 29})`, role: "button", tabindex: "0", "aria-label": `${node.label}, ${node.subtitle}, 마우스로 드래그해 이동 가능`});
         const fill = node.kind === "class" ? "var(--class-node)" : node.kind === "evidence" ? "var(--evidence)" : node.kind === "candidate" ? "var(--candidate)" : node.kind === "operational" ? (node.reviewStatus === "Approved" ? "var(--approved)" : "var(--candidate)") : node.kind === "assessment" ? "var(--draft)" : node.kind === "extension" ? "var(--asset)" : node.kind === "asset" ? "var(--asset)" : node.kind === "approved" ? "var(--approved)" : node.kind === "draft" ? "var(--draft)" : "var(--core)";
         group.append(svgElement("rect", {width: "180", height: "58", fill}));
         const label = svgElement("text", {x: "90", y: "23", "text-anchor": "middle"});
@@ -5225,7 +5941,17 @@
           instanceGraph.querySelectorAll(".instance-node.selected").forEach(element => element.classList.remove("selected"));
           group.classList.add("selected");
         };
-        group.addEventListener("click", selectNode);
+        nodeElements.set(node.id, group);
+        attachGraphNodeDrag({
+          svg: instanceGraph, group, nodeId: node.id, positions,
+          nodeWidth: 180, nodeHeight: 58, width, height,
+          updateGeometry: updateInstanceGeometry,
+          onMoved: () => {
+            instanceLayoutState.manualIds.add(node.id);
+            updateInstanceLayoutStatus("수동 조정");
+          },
+          onActivate: selectNode
+        });
         group.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
@@ -5234,11 +5960,13 @@
         });
         instanceGraph.append(group);
       });
+      updateInstanceGeometry();
+      updateInstanceLayoutStatus(instanceLayoutState.manualIds.size ? "수동 조정" : "Auto Layout");
 
       if (!graphData.nodes.length) {
-        const empty = svgElement("text", {x: "460", y: "210", "text-anchor": "middle", fill: "var(--muted)"});
+        const empty = svgElement("text", {x: String(width / 2), y: String(height / 2), "text-anchor": "middle", fill: "var(--muted)"});
         if (instanceFilter.value === "base") empty.textContent = "원본 온톨로지에는 명명된 인스턴스가 없습니다.";
-        else if (instanceFilter.value === "candidate") empty.textContent = "OS-L1/L2/L3 또는 외부자료 후보 인스턴스가 없습니다.";
+        else if (instanceFilter.value === "candidate") empty.textContent = "분류 개념·관계 추론 상황·시간 시나리오 또는 외부자료 후보가 없습니다.";
         else if (instanceFilter.value === "approved") empty.textContent = "사람이 승인한 운용상황·온톨로지 인스턴스가 없습니다.";
         else if (instanceFilter.value === "draft") empty.textContent = "플랜트 모델 초안 요소가 없습니다.";
         else empty.textContent = "표시할 원본·후보·승인 인스턴스 또는 플랜트 모델 초안이 없습니다.";
@@ -5254,19 +5982,23 @@
         }
       }
       instancePositions = positions;
-      document.getElementById("instance-graph-status").textContent = `· ${graphData.nodes.length}개 노드 · ${graphData.edges.length}개 관계`;
-      document.getElementById("instance-summary").textContent = `원본 ${data.stats.namedInstances.toLocaleString()} · OS-L1 ${operationalWorkspace.factors.length} · OS-L2 ${operationalWorkspace.situationPatterns.length} · OS-L3 ${operationalWorkspace.scenarioPatterns.length} · 가능성 평가 ${operationalWorkspace.assessments.length} · 확장 사례 ${operationalWorkspace.extensionCases.length} · 외부 후보 ${instanceLibrary.instances.length} · 기존 승인 ${approvedMappings.length} · 모델 요소 ${draft.elements.length}`;
+      document.getElementById("instance-summary").textContent = `원본 ${data.stats.namedInstances.toLocaleString()} · 분류 개념 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 가능성 평가 ${operationalWorkspace.assessments.length} · 확장 사례 ${operationalWorkspace.extensionCases.length} · 외부 후보 ${instanceLibrary.instances.length} · 기존 승인 ${approvedMappings.length} · 모델 요소 ${draft.elements.length}`;
       instanceCamera.setBase({x: 0, y: 0, width, height});
     }
 
     instanceFilter.addEventListener("change", drawInstanceGraph);
     document.getElementById("instance-zoom-out").addEventListener("click", () => instanceCamera.zoomBy(1 / 1.25));
     document.getElementById("instance-zoom-in").addEventListener("click", () => instanceCamera.zoomBy(1.25));
+    document.getElementById("instance-auto-layout").addEventListener("click", () => {
+      instanceLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
+      drawInstanceGraph();
+      instanceCamera.fit();
+    });
     document.getElementById("instance-fit-view").addEventListener("click", instanceCamera.fit);
     document.getElementById("instance-focus-selected").addEventListener("click", () => instanceCamera.focusAt(instancePositions.get(selectedInstanceId)));
 
     function updateSummary() {
-      document.getElementById("summary").textContent = `${data.stats.classes.toLocaleString()}개 클래스 · OS-L1 ${operationalWorkspace.factors.length} · OS-L2 ${operationalWorkspace.situationPatterns.length} · OS-L3 ${operationalWorkspace.scenarioPatterns.length} · 평가 ${operationalWorkspace.assessments.length} · 확장 사례 ${operationalWorkspace.extensionCases.length} · 외부 탐색 ${DISCOVERY_MODE} · 모델 요소 ${draft.elements.length}`;
+      document.getElementById("summary").textContent = `${data.stats.classes.toLocaleString()}개 클래스 · 분류 개념 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 평가 ${operationalWorkspace.assessments.length} · 확장 사례 ${operationalWorkspace.extensionCases.length} · 외부 탐색 ${DISCOVERY_MODE} · 모델 요소 ${draft.elements.length}`;
     }
 
     setupOperationalWorkspace();

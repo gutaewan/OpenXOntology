@@ -1,5 +1,47 @@
 # 명세 변경 이력
 
+## 0.7.0 — 2026-12-06
+
+- 이미 알고 있는 운용 분류 개념을 `rdf:type app:OperationalClassificationConcept`,
+  `occurrenceStatus=ClassificationOnly`, mapping status와 조건부 `denotesClass`를
+  가진 분류 개념 인스턴스로 관리하도록 `REQ-OPS-006`을 추가. 실제
+  `DomainOccurrence`와 분리하고
+  기존 `OS-L1-*` ID는 opaque 호환 key로만 읽으며 UI의 주 명칭으로 사용하지 않음
+- 사용자가 OS-L2 상황 패턴을 직접 만들거나 개념을 무작위·Cartesian product로
+  조합하는 방식을 폐지하고, 명시 관계와 versioned rule/profile을 만족하는 연결
+  subgraph만 결정적으로 도출하도록 `REQ-OPS-007` 추가. local v1은 outgoing star의
+  predicate·endpoint dimension·역할·유일성·cardinality를 검사하며 hierarchy,
+  property path와 `requires/excludes` closure는 후속 profile로 추적
+- prototype 관계를 base predicate triple이 아닌 reified
+  `OntologyRelationAssertion`으로 저장하여 OpenXOntology domain/range가 분류 개념을
+  occurrence로 오인하지 않도록 함
+- `ontology/OpenXApplicationOntology.ttl`을 Application vocabulary의 source of
+  truth로 확정하고 JSON의 `app:*` IRI는 이 TTL을 참조하도록 경계를 명시. 실제
+  occurrence materialization SHACL과 evidence/review/model-bridge 전체 formalization은
+  후속 범위로 유지하고 operational core `REQ-ONT-001`은 구현 완료
+- 관계 추론 상황마다 입력 개체 revision, 사용 relation과 rule version, 충족 제약,
+  누락·제외 이유, Base/Application Ontology checksum과 engine/entailment/closed-world
+  profile version을 포함한 결정적 fingerprint를 보존하도록 추론 설명 계약을 확정
+- 관계 추론 결과의 canonical class는 승인 전후 모두
+  `InferredOperationalSituation`으로 두고 `reviewStatus`와 별도 `ReviewDecision`으로
+  후보/승인을 구분하며 JSON runtime `kind`도 동일하게 통일
+- 시간 전개와 graph signature 동작은 `시간 시나리오`로 유지하되 UI·문서·신규
+  ID에서 `OS-L3` 명칭을 폐지하도록 `REQ-OPS-008` 추가. 신규 ID는 `TS-*`, 기존
+  `OS-L3-*`는 import migration의 `legacyId` alias로만 보존
+- 기존 `REQ-OPS-002`~`003`은 이력과 ID를 보존한 채 `REQ-OPS-006`~`008`로
+  대체하여 `Superseded` 처리하고, 플랜트 모델 확장·골든셋·수직 슬라이스를 새
+  관계 추론 모델에 맞게 revision
+- `ReviewDecision`, `OperationalClassificationConcept`, 실제 사건 occurrence 인스턴스의
+  타입과 identity를 분리하도록 `REQ-OPS-005`를 명확히 함. 승인 기록 자체에는
+  활동·참여자·조건 타입을 부여하지 않음
+- 관계 그래프 노드를 직접 drag하고 노드 겹침·컴포넌트/계층 간격·간선 교차를
+  고려하는 결정적 `Auto Layout`을 제공하도록 `REQ-VIS-006` 추가
+- 인터넷·공개자료 자동 탐색은 계속 `Paused`로 유지하며 기존 계보와 재활성화
+  capability만 보존
+- 운용상황 인스턴스 확장 전략, 온톨로지 수준, MVP 아키텍처, ADR, README와
+  시각화 명세를 분류 개념→관계 추론 상황→시간 시나리오→플랜트 모델 확장 사례
+  흐름으로 동기화
+
 ## 0.6.0 — 2026-12-06
 
 - 인터넷·공개자료 자동 탐색을 삭제하지 않는 `Paused` 운영 모드로 전환하고

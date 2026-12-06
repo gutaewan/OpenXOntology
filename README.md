@@ -9,8 +9,10 @@ ASAM이 공개한 **OpenXOntology Concept v1.0.0** 배포본과, Turtle/OWL 온�
 ## 포함 내용
 
 - `ontology/OpenXOntology.ttl`: 공식 Turtle/OWL 온톨로지
-- `OPERATIONAL.md`: 차량 중심 운용상황 분류·조합 설계 기준
-- `data/operational_instance_seed.json`: checksum과 revision이 고정된 OS-L1/L2/L3 초기 작업공간
+- `ontology/OpenXApplicationOntology.ttl`: 분류 개념·reified 관계·추론 상황·시간
+  시나리오를 정의하는 로컬 Application Ontology v0.1
+- `OPERATIONAL.md`: 차량 중심 운용상황 분류·관계 설계 기준
+- `data/operational_instance_seed.json`: checksum과 revision이 고정된 분류 개념·관계 규칙·추론 상황·시간 시나리오 작업공간
 - `documentation/html/`: 공식 User Guide 및 Model Reference HTML
 - `documentation/pdf/`: 공식 User Guide 및 Model Reference PDF
 - `tools/openxontology.py`: 메타데이터 확인, 검색, SPARQL 실행 도구
@@ -69,10 +71,11 @@ make visualize
 
 - `온톨로지 구조`: 클래스 이름·IRI·정의, Core/Domain/Other 계층과 상위·하위
   다중 상속 관계 탐색
-- `인스턴스 관계`: 원본 명명 인스턴스, OS-L1 분류 개념, OS-L2 상황 패턴,
-  OS-L3 시나리오, 가능성 평가, 확장 사례와 플랜트 모델 관계 가시화
-- `운용상황 인스턴스`: `OPERATIONAL.md`에서 만든 초기 seed를 검토하고 OS-L2·
-  OS-L3 후보, 가능성 평가와 플랜트 모델 확장 사례를 작성·승인·교환
+- `인스턴스 관계`: 원본 명명 인스턴스, 분류 개념 인스턴스, ontology relation,
+  관계 추론 상황, 시간 시나리오, 평가·확장 사례와 플랜트 모델 관계 가시화
+- `운용상황 인스턴스`: `OPERATIONAL.md`에서 만든 분류 개념·관계·규칙을
+  검토하고 추론 상황, 시간 시나리오, 가능성 평가와 플랜트 모델 확장 사례를
+  승인·교환
 - `외부 자료 탐색 · 중지`: 기존 DiscoveryRun·SourceRecord·후보·승인 이력을
   보존해 표시하되 새 인터넷 요청은 실행하지 않음
 - `플랜트 모델 구성`: Draft 모델 자산과 안정적 요소 ID, OpenXOntology 클래스
@@ -80,17 +83,24 @@ make visualize
   요소 관계, 승인 인스턴스 바인딩과 확장 사례 작성·검증 및 JSON 교환
 
 온톨로지 구조와 인스턴스 그래프는 마우스 휠로 확대·축소하고 빈 공간을
-드래그해 이동할 수 있으며, 전체 보기와 선택 중심 조작도 제공합니다. 현재
+드래그해 이동할 수 있습니다. 각 노드도 직접 드래그해 배치할 수 있으며,
+`Auto Layout`은 노드 겹침과 간선 교차를 줄이도록 간격을 다시 계산합니다. 전체
+보기와 선택 중심 조작도 제공합니다. 현재
 기준 TTL에는 명명 인스턴스가 없으므로 인스턴스 화면은 이를 명시하며, 구성
 화면에서 작성한 초안을 원본과 구분해 즉시 표시합니다. 구성 UI는 원본 TTL,
 실제 모델 파일 또는 release를 자동 변경하지 않습니다.
 
 초기 운용상황 작업공간은 `OPERATIONAL.md`와 SHA-256으로 고정한
-`data/operational_instance_seed.json`에서 생성됩니다. OS-L1은 통제어휘,
-OS-L2는 차량 독립 상황 패턴, OS-L3는 시간 순서를 가진 시나리오입니다. 사용자가
-각 revision을 승인하고 구조·의미·시간·물리·모델 적용성 Gate를 검토한 뒤에만
+`data/operational_instance_seed.json`에서 생성됩니다. 이미 알고 있는 항목은
+`OperationalClassificationConcept` 분류 인스턴스로 관리하고, 상황은 사용자가 직접 만들거나
+무작위 조합하지 않습니다. 분류 개념 관계는 base predicate triple이 아닌 reified
+assertion으로 보존하고, revision 고정·검증을 통과한 eligible baseline과 versioned
+closed-world rule을 만족하는 연결 subgraph만 관계 추론 상황 후보로 생성합니다.
+승인 graph·평가·확장 승격은 별도 승인 의존성을 요구합니다. 시간 전개는 별도 `시간
+시나리오`로 관리합니다. 사용자가 각 revision을
+승인하고 구조·의미·시간·물리·모델 적용성 Gate를 검토한 뒤에만
 `Feasible`, `ConditionallyFeasible`, `Infeasible`, `Undetermined` 또는
-`OutOfPlantModelScope` 판정을 기록합니다. 승인된 OS-L2·OS-L3와 가능성 평가가
+`OutOfPlantModelScope` 판정을 기록합니다. 승인된 추론 상황·시간 시나리오와 가능성 평가가
 특정 플랜트 모델 revision의 `Partial/NotCovered` 커버리지에 연결될 때만
 `PlantModelExtensionCase`를 만들 수 있습니다. 위험도·ASIL·책임은 자동으로
 평가하지 않으며 실제 OWL graph, 모델 파일, 파라미터와 release도 변경하지 않습니다.

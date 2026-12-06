@@ -6,16 +6,22 @@
 
 ## 기준선
 
-- 명세 버전: `0.6.0`
+- 명세 버전: `0.7.0`
 - 기준일: 2026-12-06
 - 기준 OpenXOntology: `1.0.0`
 - 기준 TTL SHA-256: `962a64623e785ad3050ab1c7106e8589127aa9de5cc456b27ab59bd4e1a019b6`
 - 기준 TTL 확인일: 2026-12-06
-- 상태: 인터넷 탐색을 일시 중지하고 `OPERATIONAL.md` 기반 OS-L1/2/3
-  인스턴스 확장·가능성 평가·플랜트 모델 확장 사례를 승인한 기준선
-- 현재 구현 경계: 로컬 앱은 OS-L1/2/3 패턴·검토 revision·평가·확장 사례
-  초안을 제공한다. 별도 활동·참여자·조건 도메인 인스턴스와 OpenXOntology
-  `rdf:type` materialization은 `REQ-OPS-005`의 승인된 후속 범위다.
+- 상태: 인터넷 탐색을 일시 중지하고 `OPERATIONAL.md` 기반 분류 개념
+  인스턴스·ontology relation 추론·시간 시나리오·플랜트 모델 확장 사례를
+  승인한 기준선
+- 현재 구현 경계: 알려진 분류 개념을 `OperationalClassificationConcept`로 관리하고,
+  revision 고정·검증을 통과한 reified relation assertion과 versioned closed-world
+  rule에서 관계 추론 상황 후보를 결정적으로 생성한다. 승인 graph·평가·확장
+  승격은 참조 분류 개념·추론 상황·시간 시나리오·평가의 승인 의존성을 요구한다.
+  relation assertion/rule별 별도 승인 UI는 후속 범위다. formal vocabulary는
+  `ontology/OpenXApplicationOntology.ttl`에 두고 실제 occurrence SHACL/
+  materialization은 후속 범위다.
+  실제 사건 occurrence graph와 정식 OWL/SWRL rule 배포는 후속 범위다.
 - MVP 초점: 구동·제동, 한국·미국·유럽
 - 최종 목적: 승인 운용상황을 플랜트 모델의 요구사항, Gap, 변경 요청 및
   검증으로 연결
@@ -27,7 +33,7 @@
 | [요구사항 카탈로그](requirements/requirements-catalog.md) | 안정적인 요구사항 ID, 상태, 수용 기준 |
 | [MVP 논리 아키텍처](application/mvp-architecture.md) | 앱 모듈, 처리 흐름, 역할과 비목표 |
 | [온톨로지·수준·모델 브리지](ontology/architecture-and-levels.md) | Base/Application/Plant 계층과 E/O/P 수준 |
-| [운용상황 인스턴스 확장 전략](ontology/instance-extension-strategy.md) | OPERATIONAL 설계 기준, OS-L1/2/3, 가능성 판정과 플랜트 모델 확장 사례 |
+| [운용상황 인스턴스 확장 전략](ontology/instance-extension-strategy.md) | 분류 개념 인스턴스, 관계 기반 상황 추론, 시간 시나리오와 플랜트 모델 확장 사례 |
 | [자료원·증거 정책](sources/source-and-evidence-policy.md) | 자료별 역할, 이용권, 승격 금지 규칙 |
 | [온톨로지·플랜트 모델 워크벤치 명세](visualization/ontology-visualization.md) | 구조·운용상황 워크스페이스·중지된 자료 탐색·인스턴스·모델 확장 사례 기능 |
 | [ADR-0001](decisions/ADR-0001-foundation-boundaries.md) | 핵심 경계와 설계 결정 |

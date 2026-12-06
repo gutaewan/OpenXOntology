@@ -17,6 +17,7 @@ from rdflib import BNode, Graph, OWL, RDF, RDFS, URIRef
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ONTOLOGY = ROOT / "ontology" / "OpenXOntology.ttl"
+DEFAULT_APPLICATION_ONTOLOGY = ROOT / "ontology" / "OpenXApplicationOntology.ttl"
 DEFAULT_OUTPUT = ROOT / "visualization" / "openxontology.html"
 WORKBENCH_TEMPLATE = ROOT / "tools" / "templates" / "openxontology_workbench.html"
 DEFAULT_OPERATIONAL_SEED = ROOT / "data" / "operational_instance_seed.json"
@@ -45,10 +46,10 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
     if (
         not isinstance(value, dict)
         or value.get("kind") != "operational-instance-workspace"
-        or value.get("schemaVersion") != "1.0.0"
+        or value.get("schemaVersion") != "2.0.0"
     ):
         raise ValueError(
-            "Operational seed must be an operational-instance-workspace schema 1.0.0"
+            "Operational seed must be an operational-instance-workspace schema 2.0.0"
         )
     source = value.get("designSource")
     if not isinstance(source, dict) or source.get("path") != "OPERATIONAL.md":
@@ -70,6 +71,10 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
         )
     for key in (
         "factors",
+        "relationAssertions",
+        "relationRoleSchemas",
+        "compatibilityConstraints",
+        "relationInferenceRules",
         "situationPatterns",
         "scenarioPatterns",
         "assessments",
@@ -78,6 +83,29 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
     ):
         if not isinstance(value.get(key), list):
             raise ValueError("Operational seed {} must be an array".format(key))
+    if value.get("situationPatterns"):
+        raise ValueError("Operational seed situationPatterns must be empty; situations are inferred from relations")
+    profile = value.get("inferenceProfile")
+    if not isinstance(profile, dict):
+        raise ValueError("Operational seed inferenceProfile must be an object")
+    base_sha256 = profile.get("baseOntologySha256")
+    if profile.get("baseOntologyVersion") != "1.0.0":
+        raise ValueError("Operational seed base ontology version must be 1.0.0")
+    if not isinstance(base_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", base_sha256):
+        raise ValueError("Operational seed inferenceProfile.baseOntologySha256 must be a lowercase SHA-256")
+    actual_base_sha256 = hashlib.sha256(DEFAULT_ONTOLOGY.read_bytes()).hexdigest()
+    if base_sha256 != actual_base_sha256:
+        raise ValueError("Operational seed base ontology SHA-256 does not match OpenXOntology.ttl")
+    if profile.get("applicationOntologyPath") != "ontology/OpenXApplicationOntology.ttl":
+        raise ValueError("Operational seed must identify OpenXApplicationOntology.ttl")
+    application_sha256 = profile.get("applicationOntologySha256")
+    if not isinstance(application_sha256, str) or not re.fullmatch(r"[a-f0-9]{64}", application_sha256):
+        raise ValueError("Operational seed applicationOntologySha256 must be a lowercase SHA-256")
+    actual_application_sha256 = hashlib.sha256(DEFAULT_APPLICATION_ONTOLOGY.read_bytes()).hexdigest()
+    if application_sha256 != actual_application_sha256:
+        raise ValueError("Operational seed application ontology SHA-256 does not match OpenXApplicationOntology.ttl")
+    if profile.get("applicationOntologyVersion") != "0.1.0":
+        raise ValueError("Operational seed application ontology version must be 0.1.0")
     return value
 
 

@@ -2,6 +2,12 @@
 
 ## 1.1.0 — 2026-12-07
 
+- `REQ-VID-007`로 균등 프레임 캡처만 사용하는 방식을 폐기. 권리 확인 원본·스트림의
+  저빈도 탐색 pass에서 scene/motion/track 변화 구간을 찾고 해당 구간만 고밀도
+  연속 프레임으로 재분석하는 적응형 시간 분석을 승인된 기준선으로 추가
+- YouTube 후보 카드의 일반 `Blocked`를 제거하고 `MetadataOnly`,
+  `AwaitingAuthorizedMedia`, `Similar`, `RightsRejected`, `AutoAnalysisEligible`로
+  자동 분석 가능 상태와 원인을 구분
 - 동일 높이 운용 분류 클래스·관계 추론 상황·시간 시나리오 패널을 세로 flex로
   정렬하고 내부 목록에 안정적인 scrollbar gutter, 오른쪽·아래 여백과 독립 세로
   overflow를 적용해 스크롤바와 마지막 카드가 패널 경계에서 잘리는 문제를 수정
@@ -21,7 +27,7 @@
   계약을 기준선화
 - `YouTube 운용상황 추출` 탭에 `youtube-video-discovery-batch` 1.0.0 응답 계약을
   적용하고 exact source 중복을 제외한 신규·유사 영상, 주행·권리·원본 상태와
-  `ReadyForExtraction` 수를 표시
+  자동 분석 가능 수를 표시
 - 준비 영상만 고정한 `youtube-video-extraction-job-request`를 생성하고, 실행 중
   작업에는 `StopRequested`를 기록하는 로컬 control plane 구현. 실제 영상 처리는
   권리 확인 원본과 별도 backend worker가 필요하며 연결 전 성공 상태를 표시하지 않음

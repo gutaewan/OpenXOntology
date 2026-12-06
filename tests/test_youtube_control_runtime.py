@@ -91,6 +91,9 @@ class YoutubeControlRuntimeTests(unittest.TestCase):
             assert(youtubeVideoReady(ready), "authorized unique driving media is ready");
             assert(!youtubeVideoReady(metadataOnly), "metadata-only video is never ready");
             assert(!youtubeVideoReady({{...ready, duplicateStatus: "NearDuplicate"}}), "near duplicate is not automatically queued");
+            assert(youtubeVideoDisplayState(ready) === "AutoAnalysisEligible", "ready media uses an explicit automatic-analysis state");
+            assert(youtubeVideoDisplayState(metadataOnly) === "MetadataOnly", "metadata discovery is not shown as a generic block");
+            assert(youtubeVideoDisplayState({{...ready, mediaStatus: "Missing", mediaSha256: "", mediaLocator: ""}}) === "AwaitingAuthorizedMedia", "missing authorized media has an actionable state");
 
             const validBatch = {{
               kind: "youtube-video-discovery-batch",
@@ -106,7 +109,8 @@ class YoutubeControlRuntimeTests(unittest.TestCase):
             JSON.stringify({{
               validErrors: youtubeDiscoveryBatchErrors(validBatch).length,
               ready: youtubeVideoReady(ready),
-              metadataOnlyReady: youtubeVideoReady(metadataOnly)
+              metadataOnlyReady: youtubeVideoReady(metadataOnly),
+              metadataState: youtubeVideoDisplayState(metadataOnly)
             }});
             """
         )
@@ -114,6 +118,7 @@ class YoutubeControlRuntimeTests(unittest.TestCase):
         self.assertEqual(result["validErrors"], 0)
         self.assertTrue(result["ready"])
         self.assertFalse(result["metadataOnlyReady"])
+        self.assertEqual(result["metadataState"], "MetadataOnly")
 
 
 if __name__ == "__main__":

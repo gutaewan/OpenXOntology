@@ -34,7 +34,7 @@ YouTube Data API metadata discovery
 | Autonomous Evidence Discovery | 매일 08:00(Asia/Seoul)에 정적 UI 밖의 worker가 독립 `EvidenceDiscoveryScope`와 Source Registry gate를 적용하고 검토용 proposal batch artifact를 생성 |
 | YouTube Metadata Discovery | localhost backend가 공식 Data API를 직접 호출해 신규 metadata를 발견하고 watermark·quota·refresh 기한과 video ID/URL exact 중복을 관리. UI는 사용자가 JSON을 반입하지 않고 같은 origin API 응답을 표시 |
 | Video Extraction Control | 권리·원본·중복 gate를 통과한 immutable 작업 snapshot의 시작·협력적 정지·checkpoint·재개 요청 관리 |
-| Video Processing & Duplicate Filter | 권리 확인 원본의 FFmpeg/PySceneDetect 분할, image/scene/embedding 중복 검사, 객체·track·행동·관계 observation 생성 |
+| Video Processing & Duplicate Filter | 권리 확인 원본·HLS/RTSP/WebRTC 스트림을 메모리에서 디코딩하고 저빈도 탐색→scene/motion/track 변화 감지→변화 구간 고밀도 재분석을 수행. image/scene/embedding 중복 검사와 객체·track·행동·관계 observation 생성 |
 | Ingestion | 허용된 자료만 공통 SourceRecord로 변환 |
 | Claim & Incident | 본문 이용권과 근거가 있을 때만 원문 위치를 가진 주장과 동일 사건 묶음 관리 |
 | Candidate Instance Generation | SourceRecord에서 `SituationCandidate`/`DefectMechanismCandidate`를 결정적 ID로 자동 생성하고 exact fingerprint 중복을 제거 |
@@ -92,6 +92,14 @@ YouTube 경로도 자동화 결과를 Candidate graph까지만 전달합니다. 
 않습니다. 인스턴스 관계 화면에는 class 노드 대신 occurrence/candidate instance와
 instance 관계만 전달하고 선택 class는 `rdf:type` 또는 `proposedType` 속성으로
 표시합니다.
+
+전체 영상을 균등 프레임 캡처하는 경로는 사용하지 않습니다. Phase 2 목표 계약은
+source-level 권리와 원본/스트림 endpoint가 확인된 `AutoAnalysisEligible` 입력만
+적응형 시간 분석으로 처리하며 일반 YouTube player 화면 캡처나 headless 우회는 입력
+adapter로 등록하지 않습니다. 현재 control plane은 SHA-256/locator가 있는 파일만
+해당 상태가 될 수 있고 스트림 gate와 extraction worker는 미구현입니다. 단일 frame
+observation은 환경·객체 후보에 사용할 수 있지만 가속·감속·정지·급제동 같은 활동은
+연속 track과 시간 전이 근거가 있어야 Candidate가 됩니다.
 
 인터넷·공개자료 탐색은 `REQ-SRC-006`, `REQ-EVD-009`~`REQ-EVD-012`에 따라
 브라우저 밖의 독립 worker로 실행합니다. 정적 UI를 열거나 범위를 바꾸는 동작은

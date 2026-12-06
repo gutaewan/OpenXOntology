@@ -123,9 +123,10 @@ Ontology worker
 - 차량 주행 query와 일치하되 실제 주행 포함 여부는 `NeedsReview`일 수 있음
 - 정책상 표시 가능한 metadata field만 포함
 
-목록 상태는 `New`, `Similar`, `ExactDuplicate`, `RightsBlocked`, `MediaMissing`,
-`ReadyForExtraction`으로 구분합니다. 목록에 나타난 사실이 분석 권한이나 운용상황
-발생 사실을 의미하지 않습니다.
+목록 상태는 `MetadataOnly`, `AwaitingAuthorizedMedia`, `Similar`, `RightsRejected`,
+`AutoAnalysisEligible`로 구분합니다. 일반 `Blocked`는 사용하지 않고 자동 분석이
+불가능한 원인을 표시합니다. 목록에 나타난 사실이 분석 권한이나 운용상황 발생
+사실을 의미하지 않습니다.
 
 ## 5. 중복 필터링
 
@@ -150,17 +151,33 @@ FAISS 같은 ANN index를 사용할 수 있습니다.
 
 ## 6. 영상 분할 방법론
 
-단일 방식 대신 다음 계층을 조합합니다.
+### 6.1 승인된 입력 경계
+
+일반 YouTube player 화면을 균등 캡처하거나 headless browser로 우회하는 방식은
+사용하지 않습니다. YouTube는 metadata 발견과 source 식별에만 사용하고, 자동 영상
+분석은 Source Registry에서 채널·공급자 단위 권리가 확인된 제작자 원본 또는
+HLS·RTSP·WebRTC 스트림에서 수행합니다. 스트림은 메모리 rolling buffer에서
+디코딩하며 파일은 SHA-256, 스트림은 authorization snapshot·source revision과
+구간별 hash를 계보에 남깁니다.
+
+### 6.2 적응형 시간 분석
+
+균등한 간격의 프레임만 캡처하는 방식은 짧은 급제동·cut-in·신호 변화를 놓치므로
+폐기합니다. 단일 방식 대신 다음 계층을 조합합니다.
 
 1. **컨테이너·시간 정규화**: ffprobe로 codec, fps, time base, rotation, duration을
    읽고 variable frame rate를 보존한 timestamp 기반 manifest를 만듭니다.
-2. **shot boundary**: PySceneDetect Adaptive/Content detector로 편집 cut을 찾습니다.
+2. **저빈도 탐색 pass**: 전체 구간을 낮은 빈도로 디코딩해 장면·참여자·조도·도로
+   상태와 변화 후보를 찾되 이 프레임만으로 시간 활동을 확정하지 않습니다.
+3. **shot boundary**: PySceneDetect Adaptive/Content detector로 편집 cut을 찾습니다.
    카메라 흔들림·조명 flash 오검출을 줄이기 위해 최소 장면 길이를 둡니다.
-3. **motion/event boundary**: optical flow, ego-motion, track 속도 변화와 객체 출현·
+4. **motion/event boundary**: optical flow, ego-motion, track 속도 변화와 객체 출현·
    소실로 제동·정지·cut-in 같은 사건 후보 경계를 보정합니다.
-4. **sliding window**: 긴 연속 주행은 고정 최대 길이 window와 overlap으로 나눠
+5. **고밀도 재분석 pass**: 변화 후보 전후의 연속 프레임만 높은 빈도로 다시
+   디코딩해 track continuity와 시간 상태 전이를 계산합니다.
+6. **sliding window**: 긴 연속 주행은 고정 최대 길이 window와 overlap으로 나눠
    경계에 걸친 행동을 보존합니다.
-5. **segment merge**: 인접 window의 track continuity와 동일 event confidence가
+7. **segment merge**: 인접 window의 track continuity와 동일 event confidence가
    유지되면 논리 segment로 병합하되 원본 timestamp는 보존합니다.
 
 PySceneDetect의 adaptive detector는 인접 프레임 변화량을 주변 rolling average와
@@ -235,13 +252,14 @@ Running → Completed | Partial | Failed
 ### 8.2 시작
 
 `추출 시작`은 화면에 보이는 모든 영상을 무조건 처리하지 않습니다. 클릭 시점에
-다음 gate를 통과한 `ReadyForExtraction` 항목만 immutable queue snapshot으로
+다음 gate를 통과한 `AutoAnalysisEligible` 항목만 immutable queue snapshot으로
 고정합니다.
 
 - metadata 중복 아님
-- 차량 주행 관련성 검토 통과
+- versioned 자동 차량 주행 관련성 gate 통과
 - AI 처리·파생 metadata·검토 화면 표시 권리 확인
-- 권리 확인 원본 media SHA-256과 locator 존재
+- 파일이면 권리 확인 원본 SHA-256과 locator, 스트림이면 authorization snapshot·
+  source revision·locator 존재
 - base/application ontology와 pipeline/model version 고정
 - 이전 성공 job의 동일 fingerprint가 없음
 
@@ -368,7 +386,8 @@ weights/dataset 라이선스는 별개이므로 model registry에서 각각 고�
 2. **Phase 1 — metadata direct search**: loopback backend의 제한적 `search.list`와
    `videos.list`, watermark overlap, quota, metadata refresh와 D0 중복. 현재 MVP 완료.
    allow-list channel uploads는 후속 확장.
-3. **Phase 2 — authorized media preprocessing**: FFmpeg/PySceneDetect, D1~D3,
+3. **Phase 2 — authorized media preprocessing**: 파일 및 HLS·RTSP·WebRTC 입력 adapter,
+   적응형 저빈도 탐색/고밀도 재분석, FFmpeg/PySceneDetect, D1~D3,
    checkpoint·preview·privacy redaction.
 4. **Phase 3 — perception**: detector/tracker/action model, observation schema,
    D4 유사성, reviewer QA.
@@ -380,7 +399,8 @@ weights/dataset 라이선스는 별개이므로 model registry에서 각각 고�
 
 - 분석 가능한 영상의 권리 유형과 승인 책임자
 - allow-list channel과 일반 검색 query·지역·언어 범위
-- 원본 미디어 전달 방식과 암호화·보존 기간
+- 원본 파일 전달 방식과 암호화·보존 기간
+- 스트림 protocol별 authorization snapshot·source revision·locator·segment hash 계약
 - CPU/GPU 배포 환경과 처리량·비용 한도
 - detector/tracker/action model 및 weight/dataset license
 - 얼굴·번호판·위치 redaction 기준

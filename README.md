@@ -108,10 +108,17 @@ make visualize
 
 YouTube 기능은 사전 승인 없이 YouTube 시청각 콘텐츠를 다운로드·캐시하지
 않습니다. video ID·URL exact 중복은 제외하고 near duplicate는 `Similar`로 남기며,
-`AuthorizedForAnalysis` 권리와 원본 SHA-256·locator가 모두 있는 항목만 작업요청에
-포함합니다. 전체 전략과 단계별 라이브러리는
+현재 control plane은 `AuthorizedForAnalysis` 권리와 원본 SHA-256·locator가 모두
+있는 파일만 작업요청에 포함합니다. 권리 확인 스트림의 authorization snapshot·
+source revision·locator 계약과 실제 분석 worker는 후속 구현 범위입니다. 전체
+전략과 단계별 라이브러리는
 [`docs/video/youtube-operational-instance-extraction.md`](docs/video/youtube-operational-instance-extraction.md)에
 정리되어 있습니다.
+
+균등 프레임 캡처만 사용하는 방식은 채택하지 않습니다. 권리 확인 원본·스트림을
+저빈도로 탐색한 뒤 scene·motion·track 변화가 있는 구간만 고밀도 연속 프레임으로
+재분석합니다. 일반 YouTube player 화면 캡처와 headless 우회는 입력으로 사용하지
+않으며, metadata-only 결과는 `Blocked`가 아니라 자동 분석 제한 원인을 표시합니다.
 
 직접 검색은 HTML 파일을 단독으로 여는 방식이 아니라 API key를 보호하는 로컬
 backend와 함께 실행합니다.

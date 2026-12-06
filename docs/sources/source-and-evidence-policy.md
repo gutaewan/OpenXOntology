@@ -61,6 +61,13 @@ refresh/delete하며 원본·preview·observation은 별도 rights registry 보�
 따릅니다. 상세 계약은 [YouTube 운용상황 추출 전략](../video/youtube-operational-instance-extraction.md)에
 정의합니다.
 
+자동 분석 source는 제작자 원본 파일 또는 권리 확인 HLS·RTSP·WebRTC endpoint로
+제한합니다. 일반 YouTube player의 화면 캡처·headless browser·비공식 download는
+등록하지 않습니다. 파일은 SHA-256을, live/on-demand stream은 권리 snapshot·source
+revision·endpoint와 처리한 구간별 hash를 남깁니다. source-level 권리가 유효한
+동안에는 영상별 사람 검토 없이 Candidate 추출을 실행할 수 있지만 Approved graph와
+플랜트 모델을 자동 변경하지 않습니다.
+
 API key는 `YOUTUBE_API_KEY` backend 환경변수로만 주입합니다. 검색어는 versioned
 server policy가 생성하며 UI에 검색어 입력란을 두지 않습니다. backend는
 `127.0.0.1`에만 bind하고 허용된 `youtube.googleapis.com` HTTPS endpoint로만

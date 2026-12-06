@@ -593,7 +593,7 @@
         <div class="agent-facts">
           <div class="agent-fact"><span>실행 모드</span><strong id="youtube-execution-mode">DirectSearchControlPlane</strong></div>
           <div class="agent-fact"><span>Discovery run</span><strong id="youtube-discovery-run">검색 실행 없음</strong></div>
-          <div class="agent-fact"><span>추출 준비</span><strong id="youtube-ready-count">0</strong></div>
+          <div class="agent-fact"><span>자동 분석 가능</span><strong id="youtube-ready-count">0</strong></div>
           <div class="agent-fact"><span>작업 상태</span><strong id="youtube-job-state">Idle</strong></div>
         </div>
         <p id="youtube-extraction-status" class="muted" role="status" aria-live="polite">로컬 backend를 실행한 뒤 신규 영상 검색을 누르세요. 권리 확인 원본이 없는 영상은 추출 시작 대상이 아닙니다.</p>
@@ -4634,6 +4634,16 @@
       return video.drivingStatus === "Eligible" && video.duplicateStatus === "Unique" && video.rightsStatus === "AuthorizedForAnalysis" && video.mediaStatus === "Available" && /^[a-f0-9]{64}$/.test(video.mediaSha256);
     }
 
+    function youtubeVideoDisplayState(video) {
+      if (youtubeVideoReady(video)) return "AutoAnalysisEligible";
+      if (video.duplicateStatus === "NearDuplicate") return "Similar";
+      if (video.rightsStatus === "Rejected") return "RightsRejected";
+      if (video.rightsStatus === "MetadataOnly") return "MetadataOnly";
+      if (video.mediaStatus === "Missing") return "AwaitingAuthorizedMedia";
+      if (video.drivingStatus === "NeedsReview") return "MetadataCandidate";
+      return "NotEligible";
+    }
+
     let operationalWorkspace = loadOperationalWorkspace();
     let draft = loadDraft();
     let evidenceScope = loadEvidenceDiscoveryScope(legacyEvidenceScopeSeed);
@@ -5754,7 +5764,7 @@
         const header = document.createElement("header");
         const heading = document.createElement("div");
         heading.append(makeTextElement("strong", video.title), makeTextElement("span", `${video.channelTitle} · ${video.publishedAt}`, "uml-stereotype"));
-        const state = makeTextElement("span", youtubeVideoReady(video) ? "ReadyForExtraction" : video.duplicateStatus === "NearDuplicate" ? "Similar" : "Blocked", "status-chip");
+        const state = makeTextElement("span", youtubeVideoDisplayState(video), "status-chip");
         header.append(heading, state);
         const meta = document.createElement("div");
         meta.className = "youtube-video-meta";
@@ -5765,7 +5775,7 @@
           `주행 ${video.drivingStatus}`,
           `중복 ${video.duplicateStatus}`,
           `권리 ${video.rightsStatus}`,
-          `원본 ${video.mediaStatus}`
+          `허가 미디어 ${video.mediaStatus}`
         ].forEach(value => meta.append(makeTextElement("span", value)));
         const link = document.createElement("a");
         link.href = video.watchUrl;

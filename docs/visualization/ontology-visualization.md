@@ -82,8 +82,10 @@ Application 16), 이름이 있는 `rdfs:subClassOf` 관계 471개와 blank-node 
 - `Eligible` 후보의 사람 승인만 `OperationalCandidateTransfer`로 전달하고 기존
   관계 추론 상황 또는 `NoEligibleRelationSubgraph` 결과 표시
 - backend가 직접 검색한 YouTube metadata에서 exact source 중복을 제외하고 near duplicate는
-  `Similar`로 표시하며, 차량 주행·분석 권리·원본 SHA-256/locator gate를 모두
-  통과한 영상만 `ReadyForExtraction`으로 집계
+  `Similar`로 표시하며, 현재 control plane에서는 차량 주행·분석 권리·원본
+  SHA-256/locator gate를 모두 통과한 파일만 `AutoAnalysisEligible`로 집계. 나머지는
+  일반 `Blocked` 대신 `MetadataOnly`, `AwaitingAuthorizedMedia`, `RightsRejected` 등
+  원인 상태를 표시. 스트림 authorization 계약과 worker는 후속 구현 범위
 - `추출 시작`은 준비 영상의 immutable 작업요청을 만들고 `추출 정지`는
   cooperative `StopRequested`를 기록. 현재 HTML은 실제 처리 성공을 표시하지 않는
   direct-search control plane이며 metadata backend는 구현, extraction worker는 후속 범위

@@ -2,6 +2,14 @@
 
 ## 1.1.0 — 2026-12-07
 
+- `REQ-VID-008`~`014`로 YouTube metadata와 허가 영상 입력을 분리하고 실제 영상
+  worker, 분석 결과 graph, 파일 이후 stream adapter, model license gate, media·구간·
+  상황 중복 억제와 OpenXOntology 우선/Application Ontology 보완 매핑을 기준선화
+- `authorized-video-source`, `video-model-registry`, `video-analysis-result` 1.0.0
+  schema를 추가. OpenXOntology는 불변으로 유지하고 Application class 확장은 별도
+  제안·승인·revision·release 후에만 instance mapping에 사용하도록 정의
+- Ultralytics를 기본 구성에서 제외하고 코드·가중치·학습 데이터의 상업 이용 권리와
+  artifact checksum이 승인된 OpenVINO/ONNX adapter만 실행 가능한 정책을 추가
 - `REQ-VID-007`로 균등 프레임 캡처만 사용하는 방식을 폐기. 권리 확인 원본·스트림의
   저빈도 탐색 pass에서 scene/motion/track 변화 구간을 찾고 해당 구간만 고밀도
   연속 프레임으로 재분석하는 적응형 시간 분석을 승인된 기준선으로 추가

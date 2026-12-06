@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:openxontology:schema:video-analysis-result:1.0.0",
+  "title": "Video operational-situation analysis result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind", "schemaVersion", "analysis", "sourceRef", "pipelineSnapshot",
+    "ontologySnapshot", "segments", "situationCandidates", "deduplication"
+  ],
+  "properties": {
+    "kind": {"const": "video-analysis-result"},
+    "schemaVersion": {"const": "1.0.0"},
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "startedAt", "completedAt", "state"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "startedAt": {"type": "string", "format": "date-time"},
+        "completedAt": {"type": "string", "format": "date-time"},
+        "state": {"enum": ["Completed", "Partial", "Failed"]}
+      }
+    },
+    "sourceRef": {"type": "string", "minLength": 1},
+    "pipelineSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "modelRefs", "ruleVersion"],
+      "properties": {
+        "version": {"type": "string", "minLength": 1},
+        "modelRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "ruleVersion": {"type": "string", "minLength": 1}
+      }
+    },
+    "ontologySnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseVersion", "baseSha256", "applicationVersion", "applicationSha256"],
+      "properties": {
+        "baseVersion": {"type": "string", "minLength": 1},
+        "baseSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "applicationVersion": {"type": "string", "minLength": 1},
+        "applicationSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "segments": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/segment"}
+    },
+    "situationCandidates": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/situationCandidate"}
+    },
+    "deduplication": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/deduplication"}
+    }
+  },
+  "$defs": {
+    "segment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "startSeconds", "endSeconds", "segmentFingerprint", "observationRefs"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "startSeconds": {"type": "number", "minimum": 0},
+        "endSeconds": {"type": "number", "exclusiveMinimum": 0},
+        "segmentFingerprint": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "observationRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["localId", "classIri", "classSource", "mappingStatus", "evidenceRefs"],
+      "properties": {
+        "localId": {"type": "string", "minLength": 1},
+        "classIri": {"type": "string", "format": "uri"},
+        "classSource": {"enum": ["OpenXOntology", "ApplicationOntology"]},
+        "mappingStatus": {"enum": ["Mapped", "NeedsApplicationClassExtension", "Rejected"]},
+        "evidenceRefs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subject", "predicateIri", "object", "evidenceRefs"],
+      "properties": {
+        "subject": {"type": "string", "minLength": 1},
+        "predicateIri": {"type": "string", "format": "uri"},
+        "object": {"type": "string", "minLength": 1},
+        "evidenceRefs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "situationCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "segmentRefs", "instances", "relations", "situationFingerprint", "reviewStatus"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "segmentRefs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "instances": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/instance"}
+        },
+        "relations": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/relation"}
+        },
+        "situationFingerprint": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "reviewStatus": {"const": "Candidate"}
+      }
+    },
+    "deduplication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "fingerprint", "disposition", "existingRef"],
+      "properties": {
+        "scope": {"enum": ["Media", "Segment", "Situation"]},
+        "fingerprint": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "disposition": {"enum": ["Novel", "DuplicateSuppressed", "SimilarNeedsReview"]},
+        "existingRef": {"type": "string"}
+      }
+    }
+  }
+}

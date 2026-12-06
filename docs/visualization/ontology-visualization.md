@@ -89,6 +89,10 @@ Application 16), 이름이 있는 `rdfs:subClassOf` 관계 471개와 blank-node 
 - `추출 시작`은 준비 영상의 immutable 작업요청을 만들고 `추출 정지`는
   cooperative `StopRequested`를 기록. 현재 HTML은 실제 처리 성공을 표시하지 않는
   direct-search control plane이며 metadata backend는 구현, extraction worker는 후속 범위
+- 추출 절차는 허가 영상 등록과 승인된 model registry를 metadata 검색과 분리하고,
+  media·segment·정규화 상황 graph exact 중복을 각 비용 단계 전에 억제. instance는
+  OpenXOntology class를 우선 매핑하고 기존 승인 Application class를 보완적으로
+  사용하며, 어느 쪽에도 없으면 Application class 확장 제안만 표시
 - 후보 `proposedType`과 검토 revision을 분리하고, 보존/가져온 실제 도메인
   인스턴스에 `rdf:type`이 있을 때 승인 기록과 별도 노드로 표시
 - 후보·승인 revision·결정 이력 JSON 가져오기·내보내기와 fingerprint 중복 방지

@@ -42,9 +42,14 @@
   YouTube 영상 추출은 권리 확인 원본의 segment·observation·관계 계보를 거쳐
   Candidate occurrence를 제안하는 후속 worker 범위이며, control plane은
   metadata-only 영상이나 정확 중복 영상을 추출 준비 상태로 승격하지 않는다.
+  실제 분석에서는 OpenXOntology class를 우선하고 승인된 Application class를
+  보완적으로 사용하며, 적합한 class가 없으면 Application class 확장 제안만 만든다.
+  OpenXOntology는 불변이고 Application Ontology 변경은 별도 release로 관리한다.
 - 현재 교환 계약: 운용상황 작업공간 `3.0.0`, 분류 bundle `1.0.0`,
   `ontology-discovery-proposal-batch` `1.0.0`, YouTube direct-search API response
-  `youtube-video-discovery-batch` `1.0.0`
+  `youtube-video-discovery-batch` `1.0.0`, 허가 영상 입력
+  `authorized-video-source` `1.0.0`, 모델 registry `video-model-registry` `1.0.0`,
+  실제 영상 분석 결과 `video-analysis-result` `1.0.0`
 - MVP 초점: 구동·제동, 한국·미국·유럽
 - 최종 목적: 승인 운용상황을 플랜트 모델의 요구사항, Gap, 변경 요청 및
   검증으로 연결

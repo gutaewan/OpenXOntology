@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:openxontology:schema:authorized-video-source:1.0.0",
+  "title": "Authorized video source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "schemaVersion", "source", "rights", "media"],
+  "properties": {
+    "kind": {"const": "authorized-video-source"},
+    "schemaVersion": {"const": "1.0.0"},
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "registeredAt", "discoveryRef"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "registeredAt": {"type": "string", "format": "date-time"},
+        "discoveryRef": {"type": "string"}
+      }
+    },
+    "rights": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "basis", "proofRef", "reviewedAt"],
+      "properties": {
+        "status": {"const": "AuthorizedForAnalysis"},
+        "basis": {
+          "enum": ["Owned", "CreatorProvided", "ContractLicensed", "WrittenPermission"]
+        },
+        "proofRef": {"type": "string", "minLength": 1},
+        "reviewedAt": {"type": "string", "format": "date-time"},
+        "expiresAt": {"type": "string"}
+      }
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inputKind", "locatorRef"],
+      "properties": {
+        "inputKind": {"enum": ["LocalFile", "HLS", "RTSP", "WebRTC"]},
+        "locatorRef": {
+          "type": "string",
+          "minLength": 1,
+          "description": "비밀 URL 자체가 아니라 보호된 media locator의 참조 ID"
+        },
+        "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "authorizationSnapshotSha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "sourceRevision": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"inputKind": {"const": "LocalFile"}}},
+          "then": {"required": ["sha256"]}
+        },
+        {
+          "if": {"properties": {"inputKind": {"enum": ["HLS", "RTSP", "WebRTC"]}}},
+          "then": {"required": ["authorizationSnapshotSha256", "sourceRevision"]}
+        }
+      ]
+    }
+  }
+}

@@ -141,10 +141,12 @@ Ontology worker
 | D4 semantic near duplicate | segment embedding의 cosine similarity + ANN index | 의미상 유사 장면 후보 탐지 |
 | D5 extracted graph | 정규화 instance/relation/temporal graph fingerprint | 동일 운용상황 후보 중복 방지 |
 
-D2~D4는 자동 삭제 판정이 아니라 `Similar` 후보를 만듭니다. 정확한 ID/hash만 자동
-제외하며, 부분 중복은 겹치는 구간과 비중을 표시하고 새 구간은 계속 분석할 수
-있습니다. OpenCV는 여러 image hash 구현을 제공하며, 대규모 embedding 근접 탐색은
-FAISS 같은 ANN index를 사용할 수 있습니다.
+D1의 exact media는 decode 전에 `DuplicateSuppressed`로 종료합니다. D2~D4는 자동
+삭제 판정이 아니라 `Similar` 판정을 만들고 겹친 시간 구간은 다시 분석하지 않으며
+신규 구간만 후속 단계로 전달합니다. D5가 기존 상황 graph와 exact이면 새 Candidate
+instance를 만들지 않고 기존 결과 참조와 추가 source 계보만 남깁니다. OpenCV는 여러
+image hash 구현을 제공하며, 대규모 embedding 근접 탐색은 FAISS 같은 ANN index를
+사용할 수 있습니다.
 
 - [OpenCV image hashing](https://docs.opencv.org/4.x/d4/d93/group__img__hash.html)
 - [FAISS](https://github.com/facebookresearch/faiss)
@@ -211,12 +213,17 @@ calibration, scale 또는 차량 telemetry가 없으면 정량값을 `Unknown` �
 1. 각 후보 instance에 가장 구체적인 기존 OpenXOntology class를 찾습니다.
 2. OpenXOntology보다 세분된 class가 Application Ontology에 이미 있으면 그 class를
    사용합니다.
-3. 어느 쪽에도 없으면 instance를 잘못된 상위 class로 강제하지 않고
-   `NeedsClassExtension` proposal을 만듭니다.
+3. 어느 쪽에도 없으면 instance를 잘못된 상위 class로 강제하거나 임시 IRI로
+   materialize하지 않고 `NeedsApplicationClassExtension` proposal을 만듭니다.
 4. 신규 Application class proposal에는 label·정의·상위 class·필요 이유·positive/
    negative example·관찰 가능 조건·영향받는 rule/SHACL을 포함합니다.
 5. 사람이 class 추가를 승인하고 새 ontology revision/checksum이 발급된 뒤 후보를
    다시 매핑합니다. 영상 worker가 TTL을 직접 수정하지 않습니다.
+
+OpenXOntology는 읽기 전용이며 어떤 영상 결과도 원본 class/property를 추가·수정하지
+않습니다. Application Ontology는 변경 가능하지만 신규 class는 반드시 기존 Base 또는
+Application class의 명시적 하위 class로 정의하고 definition, 관찰 기준, 배제 기준,
+영향받는 relation/rule/SHACL과 migration 영향을 검토한 새 release에서만 사용합니다.
 
 ### 7.3 인스턴스와 관계
 
@@ -328,7 +335,8 @@ make youtube-app
 | probe/transcode | FFmpeg/ffprobe, PyAV | timestamp·codec·frame decode; FFmpeg build license 확인 |
 | scene split | PySceneDetect | Adaptive/Content/Hash detector; BSD-3-Clause |
 | image/video | OpenCV, NumPy | sampling, optical flow, calibration, image hash |
-| detection | Detectron2 또는 검증된 별도 detector | 차량·참여자·도로 객체; model weight license 별도 확인 |
+| inference runtime | ONNX Runtime 또는 OpenVINO | MIT/Apache-2.0 runtime; model artifact는 별도 registry gate |
+| detection | 승인된 Open Model Zoo/ONNX detector adapter | 차량·참여자·도로 객체; code·weight·training data 권리를 각각 확인 |
 | tracking | ByteTrack | multi-object track; MIT 코드, detector 품질에 의존 |
 | temporal action | MMAction2 또는 PyTorchVideo | 행동 인식·temporal localization; target taxonomy fine-tuning 필요 |
 | embedding/ANN | 승인된 embedding model + FAISS | near-duplicate segment 검색; model/data license 별도 확인 |
@@ -338,11 +346,16 @@ make youtube-app
 | queue | Celery + Redis/RabbitMQ | durable CPU/GPU task, retry, cancellation signal |
 | persistence | PostgreSQL + pgvector, S3/MinIO | metadata·vector·권리 확인 artifact 분리 저장 |
 
-Detectron2는 객체 검출·분할을, ByteTrack은 multi-object tracking을, MMAction2는
-action recognition·temporal localization을 지원합니다. 코드 라이선스와 model
-weights/dataset 라이선스는 별개이므로 model registry에서 각각 고정합니다.
+Ultralytics는 기본 배포와 후보 adapter에서 제외합니다. 허용 runtime/framework라는
+사실만으로 model weight 사용을 승인하지 않습니다. `video-model-registry` 1.0.0에
+코드·가중치·학습 데이터의 권리, 상업 이용 허용 여부, artifact SHA-256과 검토 결정을
+각각 고정하고 `Approved`가 아닌 모델은 다운로드·로딩·실행하지 않습니다. OpenVINO
+Open Model Zoo의 특정 모델을 사용할 때도 모델별 legal information을 snapshot으로
+보존합니다. ByteTrack은 multi-object tracking을, MMAction2는 action recognition·
+temporal localization을 지원하지만 동일한 registry gate를 적용합니다.
 
-- [Detectron2](https://github.com/facebookresearch/detectron2/)
+- [OpenVINO Open Model Zoo](https://docs.openvino.ai/2023.3/model_zoo.html)
+- [ONNX Runtime](https://onnxruntime.ai/)
 - [ByteTrack](https://github.com/FoundationVision/ByteTrack)
 - [MMAction2](https://github.com/open-mmlab/mmaction2)
 - [FiftyOne video temporal detections](https://docs.voxel51.com/user_guide/using_datasets.html)

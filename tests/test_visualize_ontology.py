@@ -67,6 +67,21 @@ YOUTUBE_JOB_SCHEMA = (
     / "schemas"
     / "youtube-video-extraction-job-request.schema.json"
 )
+AUTHORIZED_VIDEO_SOURCE_SCHEMA = (
+    Path(__file__).resolve().parents[1]
+    / "schemas"
+    / "authorized-video-source.schema.json"
+)
+VIDEO_MODEL_REGISTRY_SCHEMA = (
+    Path(__file__).resolve().parents[1]
+    / "schemas"
+    / "video-model-registry.schema.json"
+)
+VIDEO_ANALYSIS_RESULT_SCHEMA = (
+    Path(__file__).resolve().parents[1]
+    / "schemas"
+    / "video-analysis-result.schema.json"
+)
 
 
 class VisualizeOntologyTests(unittest.TestCase):
@@ -337,6 +352,30 @@ class VisualizeOntologyTests(unittest.TestCase):
             "DirectSearchControlPlane",
         )
 
+    def test_authorized_media_model_and_analysis_contracts_preserve_video_governance(self):
+        source_schema = json.loads(AUTHORIZED_VIDEO_SOURCE_SCHEMA.read_text(encoding="utf-8"))
+        model_schema = json.loads(VIDEO_MODEL_REGISTRY_SCHEMA.read_text(encoding="utf-8"))
+        result_schema = json.loads(VIDEO_ANALYSIS_RESULT_SCHEMA.read_text(encoding="utf-8"))
+
+        self.assertEqual(source_schema["properties"]["kind"]["const"], "authorized-video-source")
+        local_rule = source_schema["properties"]["media"]["allOf"][0]
+        self.assertIn("sha256", local_rule["then"]["required"])
+        model = model_schema["$defs"]["model"]
+        self.assertTrue(model["properties"]["commercialUseAllowed"]["const"])
+        self.assertEqual(model["properties"]["licensePolicyStatus"]["const"], "Allowed")
+        self.assertIn("weightLicense", model["required"])
+        instance = result_schema["$defs"]["instance"]
+        self.assertEqual(
+            set(instance["properties"]["classSource"]["enum"]),
+            {"OpenXOntology", "ApplicationOntology"},
+        )
+        self.assertIn(
+            "NeedsApplicationClassExtension",
+            instance["properties"]["mappingStatus"]["enum"],
+        )
+        dedup = result_schema["$defs"]["deduplication"]
+        self.assertIn("DuplicateSuppressed", dedup["properties"]["disposition"]["enum"])
+
     def test_html_is_self_contained_and_writeable(self):
         focus = resolve_focus(self.dataset, "Vehicle")
         rendered = render_html(self.dataset, focus, depth=2, max_nodes=20, ontology_name="Test")
@@ -583,6 +622,8 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function youtubeVideoDisplayState(video)", rendered)
         self.assertIn('return "AutoAnalysisEligible"', rendered)
         self.assertIn('return "MetadataOnly"', rendered)
+        self.assertIn("허가 영상 등록", rendered)
+        self.assertIn("OpenXOntology class 우선", rendered)
         self.assertIn("setupYoutubeWorkspace();", rendered)
         self.assertIn("renderYoutubeWorkspace();", rendered)
         self.assertIn('const YOUTUBE_EXECUTION_MODE = "DirectSearchControlPlane"', rendered)

@@ -596,7 +596,7 @@
           <div class="agent-fact"><span>자동 분석 가능</span><strong id="youtube-ready-count">0</strong></div>
           <div class="agent-fact"><span>작업 상태</span><strong id="youtube-job-state">Idle</strong></div>
         </div>
-        <p id="youtube-extraction-status" class="muted" role="status" aria-live="polite">로컬 backend를 실행한 뒤 신규 영상 검색을 누르세요. 권리 확인 원본이 없는 영상은 추출 시작 대상이 아닙니다.</p>
+        <p id="youtube-extraction-status" class="muted" role="status" aria-live="polite">YouTube 검색은 metadata 발견 단계입니다. 실제 분석은 별도 허가 영상 등록과 승인된 model registry를 통과한 원본/스트림만 대상으로 하며, 현재 extraction worker는 연결 전입니다.</p>
       </section>
 
       <div class="tables-grid">
@@ -609,13 +609,14 @@
           <h2 id="youtube-method-title">추출 절차</h2>
           <ol>
             <li>Data API metadata 신규성·exact source 중복 검사</li>
-            <li>AI 처리 권리와 원본 media SHA-256 확인</li>
-            <li>FFmpeg/PySceneDetect 영상 분할과 구간 중복 검사</li>
-            <li>객체 검출·추적·시간 행동 및 관계 관찰</li>
-            <li>OpenXOntology/Application class 매핑과 SHACL 검증</li>
-            <li>후보 instance·관계·시간 시나리오를 사람 검토로 전달</li>
+            <li>허가 영상 등록, 권리 증거와 파일 SHA-256/스트림 revision 확인</li>
+            <li>승인된 허용적 라이선스 model registry와 pipeline revision 고정</li>
+            <li>media exact 중복 제외 후 적응형 영상 분할·신규 구간 분석</li>
+            <li>객체 검출·추적·시간 행동 및 instance 관계 관찰</li>
+            <li>OpenXOntology class 우선, 승인된 Application class 보완 매핑</li>
+            <li>상황 graph exact 중복 제외, SHACL 검증 후 Candidate 전달</li>
           </ol>
-          <p class="muted">정지는 새 task dequeue를 막고 segment 경계에서 cooperative checkpoint를 남깁니다. 미완성 후보는 승인 graph로 전달하지 않습니다.</p>
+          <p class="muted">적합한 class가 없으면 Application class 확장 제안만 만들고 ontology를 자동 수정하지 않습니다. 정지는 새 task dequeue를 막고 segment 경계에서 cooperative checkpoint를 남깁니다.</p>
           <p><a href="../docs/video/youtube-operational-instance-extraction.md">전체 전략·방법론 문서</a></p>
         </section>
       </div>

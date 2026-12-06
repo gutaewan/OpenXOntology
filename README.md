@@ -120,6 +120,13 @@ source revision·locator 계약과 실제 분석 worker는 후속 구현 범위�
 재분석합니다. 일반 YouTube player 화면 캡처와 headless 우회는 입력으로 사용하지
 않으며, metadata-only 결과는 `Blocked`가 아니라 자동 분석 제한 원인을 표시합니다.
 
+실제 영상 분석의 목표는 시간 구간별 객체·행동·관계에서 중복되지 않은 상황 graph를
+도출하는 것입니다. 각 개체는 가장 구체적인 OpenXOntology class에 우선 매핑하고,
+적합한 class가 없을 때만 승인된 Application Ontology class를 사용합니다. 둘 다
+없으면 Application 하위 class 확장 제안을 만들며 OpenXOntology 원본은 변경하지
+않습니다. Ultralytics는 기본 구성에서 제외하고 코드·가중치·학습 데이터 권리가
+각각 검증된 모델만 registry 승인 뒤 실행합니다.
+
 직접 검색은 HTML 파일을 단독으로 여는 방식이 아니라 API key를 보호하는 로컬
 backend와 함께 실행합니다.
 

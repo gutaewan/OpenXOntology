@@ -88,8 +88,10 @@ metadata 보강을 수행하고 exact ID를 제외합니다. 검색어는 versio
 
 YouTube 경로도 자동화 결과를 Candidate graph까지만 전달합니다. OpenXOntology에
 없는 세분 개념은 Application Ontology의 기존 하위 class를 선택하거나
-`NeedsClassExtension` 제안을 만들며, 영상 worker가 ontology TTL을 직접 수정하지
-않습니다. 인스턴스 관계 화면에는 class 노드 대신 occurrence/candidate instance와
+`NeedsApplicationClassExtension` 제안을 만들며, 영상 worker가 ontology TTL을 직접
+수정하지 않습니다. OpenXOntology는 불변으로 취급하고 Application Ontology class
+변경은 별도 revision·영향 검토·승인·release 뒤에만 mapper가 사용합니다. 인스턴스
+관계 화면에는 class 노드 대신 occurrence/candidate instance와
 instance 관계만 전달하고 선택 class는 `rdf:type` 또는 `proposedType` 속성으로
 표시합니다.
 
@@ -100,6 +102,14 @@ adapter로 등록하지 않습니다. 현재 control plane은 SHA-256/locator가
 해당 상태가 될 수 있고 스트림 gate와 extraction worker는 미구현입니다. 단일 frame
 observation은 환경·객체 후보에 사용할 수 있지만 가속·감속·정지·급제동 같은 활동은
 연속 track과 시간 전이 근거가 있어야 Candidate가 됩니다.
+
+실제 영상 입력은 `authorized-video-source` 계약으로 YouTube metadata와 분리하고,
+분석 결과는 `video-analysis-result` 계약으로 교환합니다. media SHA-256 exact 중복은
+decode 전에, segment 중복은 고비용 inference 전에, 정규화 instance/relation/time
+graph 중복은 Candidate 생성 전에 억제합니다. 동일 상황은 새 instance graph를 만들지
+않고 기존 결과 참조와 출처 계보만 보강합니다. 실행 모델은 `video-model-registry`의
+코드·가중치·학습 데이터 권리와 상업 이용 허용 검토를 통과해야 하며 Ultralytics는
+기본 구성에서 제외합니다.
 
 인터넷·공개자료 탐색은 `REQ-SRC-006`, `REQ-EVD-009`~`REQ-EVD-012`에 따라
 브라우저 밖의 독립 worker로 실행합니다. 정적 UI를 열거나 범위를 바꾸는 동작은

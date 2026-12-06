@@ -68,6 +68,12 @@ revision·endpoint와 처리한 구간별 hash를 남깁니다. source-level 권
 동안에는 영상별 사람 검토 없이 Candidate 추출을 실행할 수 있지만 Approved graph와
 플랜트 모델을 자동 변경하지 않습니다.
 
+허가 media는 `authorized-video-source` 1.0.0으로 등록하고 실제 URL·credential 대신
+보호된 locator 참조만 교환 artifact에 기록합니다. 분석 모델은 별도
+`video-model-registry`에서 코드·가중치·학습 데이터 권리와 상업 이용 가능 여부를
+검증합니다. Ultralytics와 검토되지 않은 AGPL/GPL·상용 전용 구성요소는 기본 배포에
+포함하지 않으며, 승인되지 않은 모델 artifact는 자동 다운로드하지 않습니다.
+
 API key는 `YOUTUBE_API_KEY` backend 환경변수로만 주입합니다. 검색어는 versioned
 server policy가 생성하며 UI에 검색어 입력란을 두지 않습니다. backend는
 `127.0.0.1`에만 bind하고 허용된 `youtube.googleapis.com` HTTPS endpoint로만

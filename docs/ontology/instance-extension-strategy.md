@@ -139,6 +139,29 @@ revision으로 기존 ID를 덮어쓰지 않습니다.
 있다면 양 endpoint revision, 허용 predicate IRI, 역할과 source revision을 기존
 workspace와 합친 snapshot에서 검증한 뒤에만 추론 입력으로 사용합니다.
 
+### 4.5 영상에서 도출한 실제 상황 인스턴스
+
+권리 확인 영상은 class catalog 자체를 만드는 자료가 아니라 실제 occurrence 후보의
+관찰 source입니다. worker는 frame→track→state/activity→relation의 시간 근거를 먼저
+만들고, 각 관찰 개체에 다음 우선순위로 class를 결정합니다.
+
+1. 현재 OpenXOntology snapshot에서 제약을 만족하는 가장 구체적인 class
+2. 현재 승인된 Application Ontology release의 가장 구체적인 class
+3. 어느 쪽에도 없으면 `NeedsApplicationClassExtension` 제안
+
+1·2만 instance의 `proposedType` 후보가 될 수 있습니다. 3은 신규 class가 승인되어
+Application Ontology 새 revision에 정식 `owl:Class`·`rdfs:subClassOf`로 release된 뒤
+같은 영상 관찰을 다시 매핑합니다. 영상 worker는 OpenXOntology를 변경할 수 없으며,
+Application Ontology TTL도 직접 편집하지 않습니다.
+
+원본 media SHA-256, segment fingerprint와 정규화 instance/relation/time graph
+fingerprint를 순서대로 검사합니다. exact 중복 영상·구간·상황은 새 occurrence 후보를
+만들지 않고 기존 결과 참조와 중복 판정만 남깁니다. 부분 중복 영상은 겹치지 않는
+시간 구간만 분석합니다. 같은 영상 안에서도 서로 다른 연결 상황 graph는 별도 후보가
+될 수 있으며, 같은 상황 fingerprint를 시간만 달리 반복한 경우에는 반복 occurrence를
+별도 보존할지 집약할지를 후속 occurrence identity 정책에서 결정하기 전까지 source
+구간을 기존 후보의 추가 근거로 집약합니다.
+
 ## 5. 온톨로지 관계 graph
 
 분류 class의 단순 목록만으로는 상황을 만들지 않습니다. 상황 추론의 입력은

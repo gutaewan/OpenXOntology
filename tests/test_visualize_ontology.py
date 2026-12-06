@@ -446,6 +446,10 @@ class VisualizeOntologyTests(unittest.TestCase):
             "classification-bundle-import",
             "classification-bundle-template",
             "operational-workspace-status",
+            "operational-review-filter",
+            "operational-workflow-steps",
+            "operational-review-feedback",
+            "operational-next-action",
             "scenario-pattern-form",
             "combination-assessment-form",
             "instance-graph",
@@ -610,10 +614,16 @@ class VisualizeOntologyTests(unittest.TestCase):
                 "    function koreanList(", rendered.index("    function operationalCard(")
             )
         ]
-        self.assertNotIn('badge.textContent = status === "Approved"', operational_card)
-        self.assertNotIn('"승인"', operational_card)
-        self.assertNotIn('"폐기"', operational_card)
-        self.assertNotIn('"후보"', operational_card)
+        self.assertIn("operationalReviewLabel(status)", operational_card)
+        self.assertIn("operational-review-badge", operational_card)
+        self.assertIn("function operationalWorkflowSummary(", rendered)
+        self.assertIn("function operationalNextWorkflowAction(", rendered)
+        self.assertIn("function operationalApprovalBlockReason(", rendered)
+        self.assertIn("function announceOperationalReviewDecision(", rendered)
+        self.assertIn("function resetOperationalReviewFeedback(", rendered)
+        self.assertIn('button.disabled = true', rendered)
+        self.assertIn("입력 승인 ${readiness.approvedDependencies}/${readiness.totalDependencies}", rendered)
+        self.assertIn('if (reviewStatus === "Approved") announceOperationalReviewDecision("Assessment", assessment, "Approved", committed.workspace);', rendered)
 
         instance_graph_builder = rendered[
             rendered.index("    function buildInstanceGraph(") : rendered.index(

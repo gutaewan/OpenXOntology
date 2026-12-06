@@ -53,6 +53,11 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
             "    function textValue(value)",
             "    function normalizeApprovedMapping(raw)",
         )
+        workflow_functions = section(
+            self.source,
+            "    function operationalReviewLabel(status)",
+            "    function operationalReopenBlockReason(targetKind, item)",
+        )
         predicate_block = section(
             self.source,
             "    const APPLICATION_RELATION_PREDICATES",
@@ -88,6 +93,7 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
               return value.slice(Math.max(value.lastIndexOf("#"), value.lastIndexOf("/")) + 1);
             }}
             {operational_functions}
+            {workflow_functions}
 
             function assert(condition, message) {{ if (!condition) throw new Error(message); }}
             let decisionSequence = 0;
@@ -122,6 +128,9 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
             assert(!Object.prototype.hasOwnProperty.call(base, "extensionCases"), "schema 2.2 has no active extension-case collection");
             assert(base.situationPatterns.length === 5, "five relation-inferred situations are available");
             assert(base.factors.every(factor => factor.details.profile === "OperationalConceptDetail-v1" && factor.details.parameterSlots.length), "all classification concepts have structured detail profiles");
+            const initialWorkflow = operationalWorkflowSummary(base);
+            assert(initialWorkflow.find(stage => stage.key === "classification").ready === base.factors.length, "all candidate classification concepts are immediately reviewable");
+            assert(initialWorkflow.find(stage => stage.key === "situation").ready === 0, "inferred situations remain blocked before their factor inputs are approved");
             const linkedSituation = base.situationPatterns[0];
             const transferReceipt = {{
               id: "urn:openxontology:operational-candidate-transfer:test", idempotencyKey: "candidate|fingerprint|decision",
@@ -180,10 +189,18 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
             const factorApproved = normalizeOperationalWorkspace({{...operationalSeed, reviewDecisions: factorDecisions}});
             const inferredAfterFactors = factorApproved.situationPatterns.find(item => item.id === initial.id);
             assert(inferredAfterFactors.inputReviewSnapshot.every(ref => ref.reviewStatus === "Approved"), "inference records the approved input snapshot");
+            assert(operationalReviewReadiness(OPERATIONAL_REVIEW_KINDS.situation, inferredAfterFactors, factorApproved).ready, "an inferred situation becomes explicitly reviewable when every input factor is approved");
+            assert(operationalApprovalBlockReason(OPERATIONAL_REVIEW_KINDS.situation, inferredAfterFactors, factorApproved) === "", "reviewable inferred situation has no approval blocker");
+            assert(operationalWorkflowSummary(factorApproved).find(stage => stage.key === "situation").ready >= 1, "workflow summary exposes the newly reviewable downstream situation");
+            assert(operationalNextWorkflowAction(operationalWorkflowSummary(factorApproved)).stage.key === "situation", "next action prioritizes the deepest reviewable downstream stage over unrelated candidate factors");
             assert(situationPatternFingerprint(inferredAfterFactors) === situationPatternFingerprint(initial), "review snapshot changes do not change relation-inferred situation identity");
             const scenarioAfterFactors = factorApproved.scenarioPatterns.find(item => item.id === scenario.id);
             const situationDecision = approvalDecision(OPERATIONAL_REVIEW_KINDS.situation, inferredAfterFactors, inferredAfterFactors.revision, "관계 추론 결과 승인");
             const scenarioDecision = approvalDecision(OPERATIONAL_REVIEW_KINDS.scenario, scenarioAfterFactors, scenarioAfterFactors.revision, "시간 시나리오 승인");
+            const situationApprovedWorkspace = normalizeOperationalWorkspace({{...operationalSeed, reviewDecisions: [...factorDecisions, situationDecision]}});
+            const reviewableScenario = situationApprovedWorkspace.scenarioPatterns.find(item => item.id === scenario.id);
+            assert(operationalReviewReadiness(OPERATIONAL_REVIEW_KINDS.scenario, reviewableScenario, situationApprovedWorkspace).ready, "temporal scenario becomes reviewable after its initial situation and step factors are approved");
+            assert(operationalNextWorkflowAction(operationalWorkflowSummary(situationApprovedWorkspace)).stage.key === "scenario", "next action advances to the reviewable temporal scenario stage");
 
             const assessment = {{
               id: "ASSESS-SCHEMA2-TEST",

@@ -72,6 +72,7 @@
     textarea { min-height: 72px; resize: vertical; }
     button { min-height: 36px; padding: 7px 11px; cursor: pointer; }
     button:hover { background: var(--panel-alt); }
+    button:disabled { cursor: not-allowed; opacity: .55; }
     button.primary { color: var(--primary-text); background: var(--primary); border-color: var(--primary); }
     button.danger { color: var(--danger); }
     button.small { min-height: 30px; padding: 4px 8px; font-size: 12px; }
@@ -178,6 +179,18 @@
     .candidate-excerpt { white-space: pre-wrap; overflow-wrap: anywhere; }
     .mapping-row { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(260px, 2fr) auto; gap: 10px; align-items: end; }
     .operational-shell { display: grid; gap: 16px; padding: 18px; }
+    .operational-workflow { display: grid; gap: 12px; }
+    .workflow-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .workflow-step { display: grid; gap: 5px; min-width: 0; padding: 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel-alt); }
+    button.workflow-step { min-height: 0; color: var(--text); text-align: left; }
+    button.workflow-step:hover { border-color: var(--focus); }
+    .workflow-step[data-has-ready="true"] { border-color: var(--candidate-edge); }
+    .workflow-step strong { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .workflow-step output { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .workflow-counts { color: var(--muted); font-size: 12px; }
+    .review-feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-left: 4px solid var(--focus); border-radius: 5px; background: var(--panel-alt); }
+    .review-feedback[data-tone="success"] { border-left-color: var(--candidate-edge); }
+    .review-feedback[data-tone="warning"] { border-left-color: var(--danger); }
     .operational-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
     .operational-list { display: grid; gap: 8px; max-height: 520px; overflow: auto; }
     .operational-card { display: grid; gap: 7px; padding: 11px; border: 2px solid var(--border); border-radius: 7px; background: var(--panel-alt); }
@@ -185,6 +198,15 @@
     .operational-card[data-review-status="Approved"] { border-color: var(--approved); }
     .operational-card[data-review-status="Discarded"] { border-color: var(--discarded); }
     .operational-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .operational-review-badge { flex: none; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 650; }
+    .operational-review-badge.Candidate { background: var(--candidate); }
+    .operational-review-badge.Approved { background: var(--approved); }
+    .operational-review-badge.Discarded { background: var(--discarded); }
+    .review-readiness { padding: 7px 9px; border-radius: 5px; background: var(--panel); font-size: 12px; }
+    .review-readiness.ready { border-left: 3px solid var(--candidate-edge); }
+    .review-readiness.blocked { border-left: 3px solid var(--border); color: var(--muted); }
+    .review-readiness.approved { border-left: 3px solid var(--approved); }
+    .review-readiness.discarded { border-left: 3px solid var(--discarded); color: var(--muted); }
     .uml-stereotype { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
     .operational-card .button-row { justify-content: flex-end; }
     .operational-card code { display: block; }
@@ -209,7 +231,7 @@
       .ontology-layout { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 760px) {
-      .controls, .composer-grid, .tables-grid, .form-grid, .ontology-layout, .agent-facts, .mapping-row, .operational-levels, .concept-attributes { grid-template-columns: 1fr; }
+      .controls, .composer-grid, .tables-grid, .form-grid, .ontology-layout, .agent-facts, .mapping-row, .operational-levels, .workflow-steps, .concept-attributes { grid-template-columns: 1fr; }
       .span-2, .composer-grid .relation-panel { grid-column: auto; }
       .results { border-right: 0; border-bottom: 1px solid var(--border); }
       #result-list { max-height: 220px; }
@@ -335,6 +357,7 @@
           </div>
           <div class="button-row">
             <label>표시 수준<select id="operational-level-filter"><option value="all">전체</option><option value="ClassificationConcept">분류 개념 인스턴스</option><option value="InferredSituation">관계 추론 상황</option><option value="TemporalScenario">시간 시나리오</option></select></label>
+            <label>검토 상태<select id="operational-review-filter"><option value="all">전체</option><option value="ready">지금 승인 가능</option><option value="Candidate">후보</option><option value="Approved">승인</option><option value="Discarded">폐기</option></select></label>
             <label>분류 개념 JSON 병합<input id="classification-bundle-import" type="file" accept="application/json,.json"></label>
             <button id="classification-bundle-template" type="button">분류 개념 템플릿</button>
             <label>작업공간 JSON 교체<input id="operational-import" type="file" accept="application/json,.json"></label>
@@ -344,6 +367,18 @@
         </div>
         <p class="muted">추가 개념은 출처 revision·SHA-256이 있는 묶음으로 병합합니다. 같은 개념은 건너뛰고 충돌이 있으면 전체 병합을 취소하며, 새 항목은 항상 Candidate입니다. 관계 assertion이 없으면 분류에만 추가되고 추론 상황은 생성되지 않습니다.</p>
         <p id="operational-workspace-status" class="muted" aria-live="polite"></p>
+      </section>
+
+      <section class="form-panel operational-workflow" aria-labelledby="operational-workflow-title">
+        <div>
+          <h2 id="operational-workflow-title">승인 진행과 다음 단계</h2>
+          <p class="muted">승인은 항목을 삭제하거나 새 상황을 임의 생성하지 않습니다. 현재 revision의 검토 결정을 보존하고, 하류 단계의 승인 가능 여부를 다시 계산합니다. Relation assertion과 inference rule은 현재 revision 고정 설계 입력으로 검증되며 이 4단계의 별도 승인 대상은 아닙니다.</p>
+        </div>
+        <div id="operational-workflow-steps" class="workflow-steps" aria-label="운용상황 승인 단계"></div>
+        <div id="operational-review-feedback" class="review-feedback" data-tone="info" role="status" aria-live="polite">
+          <span>분류 개념을 승인하면 관련 관계 추론 상황의 입력 승인 충족 여부가 갱신됩니다.</span>
+          <button id="operational-next-action" type="button" class="small">다음 승인 가능 항목 보기</button>
+        </div>
       </section>
 
       <div class="operational-levels">
@@ -5246,6 +5281,120 @@
       });
     }
 
+    function operationalReviewLabel(status) {
+      return ({Candidate: "후보", Approved: "승인", Discarded: "폐기"})[status] || status;
+    }
+
+    function operationalDependencyEntries(targetKind, item, workspace = operationalWorkspace) {
+      const entries = [];
+      const seen = new Set();
+      const addFactor = ref => {
+        const key = `factor:${ref.factorId}@${ref.factorRevision}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        const factor = workspace.factors.find(candidate => candidate.id === ref.factorId && candidate.revision === ref.factorRevision);
+        entries.push({key, label: factor?.label || `${ref.factorId}@${ref.factorRevision}`, approved: factor?.reviewStatus === "Approved"});
+      };
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.situation) item.factorRoles.forEach(addFactor);
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) {
+        const situationKey = `situation:${item.initialSituationId}@${item.initialSituationRevision}`;
+        const situation = workspace.situationPatterns.find(candidate => candidate.id === item.initialSituationId && candidate.revision === item.initialSituationRevision);
+        entries.push({key: situationKey, label: situation?.label || `${item.initialSituationId}@${item.initialSituationRevision}`, approved: situation?.reviewStatus === "Approved"});
+        seen.add(situationKey);
+        item.steps.flatMap(step => step.factorRefs).forEach(addFactor);
+      }
+      if (targetKind === "Assessment") {
+        const scenario = workspace.scenarioPatterns.find(candidate => candidate.id === item.scenarioId && candidate.revision === item.scenarioRevision);
+        entries.push({key: `scenario:${item.scenarioId}@${item.scenarioRevision}`, label: scenario?.label || `${item.scenarioId}@${item.scenarioRevision}`, approved: scenario?.reviewStatus === "Approved"});
+      }
+      return entries;
+    }
+
+    function operationalApprovalBlockReason(targetKind, item, workspace = operationalWorkspace) {
+      const missing = operationalDependencyEntries(targetKind, item, workspace).filter(entry => !entry.approved);
+      if (missing.length) {
+        const names = missing.slice(0, 3).map(entry => entry.label).join(", ");
+        const suffix = missing.length > 3 ? ` 외 ${missing.length - 3}건` : "";
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.situation) return `참조 분류 개념을 먼저 승인하세요: ${names}${suffix}`;
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) return `초기 관계 추론 상황과 단계 분류 개념을 먼저 승인하세요: ${names}${suffix}`;
+        if (targetKind === "Assessment") return `대상 시간 시나리오를 먼저 승인하세요: ${names}${suffix}`;
+      }
+      if (targetKind === "Assessment") {
+        const gates = item.gateResults || {};
+        if (item.status === "Feasible" && Object.values(gates).some(value => value !== "Pass")) return "Feasible 승인을 위해 모든 Gate가 Pass여야 합니다.";
+        if (item.status === "ConditionallyFeasible" && ([gates.structure, gates.semantic, gates.temporal].some(value => value !== "Pass") || !new Set(["Pass", "Unknown"]).has(gates.physical) || gates.modelApplicability === "Fail" || !textArray(item.assumptions).length)) return "ConditionallyFeasible 승인을 위해 구조·의미·시간 Pass, 물리 Pass/Unknown, 모델 적용성 non-Fail, 명시적 가정이 필요합니다.";
+        if (item.status === "Infeasible" && ![gates.semantic, gates.temporal, gates.physical].includes("Fail")) return "Infeasible 승인을 위해 의미·시간·물리 Gate 중 하나 이상의 Fail이 필요합니다.";
+      }
+      return "";
+    }
+
+    function operationalReviewReadiness(targetKind, item, workspace = operationalWorkspace) {
+      const dependencies = operationalDependencyEntries(targetKind, item, workspace);
+      const missing = dependencies.filter(entry => !entry.approved);
+      const blockReason = operationalApprovalBlockReason(targetKind, item, workspace);
+      return {
+        ready: item.reviewStatus === "Candidate" && !blockReason,
+        approvedDependencies: dependencies.length - missing.length,
+        totalDependencies: dependencies.length,
+        missingLabels: missing.map(entry => entry.label),
+        blockReason
+      };
+    }
+
+    function operationalWorkflowSummary(workspace = operationalWorkspace) {
+      const definitions = [
+        {key: "classification", label: "1. 분류 개념", targetKind: OPERATIONAL_REVIEW_KINDS.factor, level: "ClassificationConcept", targetId: "operational-factor-title", items: workspace.factors},
+        {key: "situation", label: "2. 관계 추론 상황", targetKind: OPERATIONAL_REVIEW_KINDS.situation, level: "InferredSituation", targetId: "situation-pattern-title", items: workspace.situationPatterns},
+        {key: "scenario", label: "3. 시간 시나리오", targetKind: OPERATIONAL_REVIEW_KINDS.scenario, level: "TemporalScenario", targetId: "scenario-pattern-title", items: workspace.scenarioPatterns},
+        {key: "assessment", label: "4. 가능성 평가", targetKind: "Assessment", level: "all", targetId: "combination-assessment-title", items: workspace.assessments}
+      ];
+      return definitions.map(definition => {
+        const counts = {Candidate: 0, Approved: 0, Discarded: 0};
+        definition.items.forEach(item => { counts[item.reviewStatus] = (counts[item.reviewStatus] || 0) + 1; });
+        const ready = definition.items.filter(item => operationalReviewReadiness(definition.targetKind, item, workspace).ready).length;
+        return {...definition, total: definition.items.length, counts, ready};
+      });
+    }
+
+    function operationalNextWorkflowAction(stages) {
+      const nextReady = [...stages].reverse().find(stage => stage.ready > 0);
+      if (nextReady) return {stage: nextReady, reviewFilter: "ready", labelText: `${nextReady.label.replace(/^\d+\.\s*/, "")} ${nextReady.ready}건 검토`};
+      const situationStage = stages.find(stage => stage.key === "situation");
+      const scenarioStage = stages.find(stage => stage.key === "scenario");
+      const assessmentStage = stages.find(stage => stage.key === "assessment");
+      if (scenarioStage.total === 0 && situationStage.counts.Approved > 0) return {stage: scenarioStage, reviewFilter: "all", labelText: "시간 시나리오 후보 작성"};
+      if (assessmentStage.total === 0 && scenarioStage.counts.Approved > 0) return {stage: assessmentStage, reviewFilter: "all", labelText: "가능성 평가 작성"};
+      const nextBlocked = stages.find(stage => stage.counts.Candidate > 0);
+      if (nextBlocked) return {stage: nextBlocked, reviewFilter: "Candidate", labelText: `${nextBlocked.label.replace(/^\d+\.\s*/, "")} 대기 원인 보기`};
+      return null;
+    }
+
+    function operationalReviewFilterMatches(targetKind, item) {
+      const filter = document.getElementById("operational-review-filter").value;
+      if (filter === "all") return true;
+      if (filter === "ready") return operationalReviewReadiness(targetKind, item).ready;
+      return item.reviewStatus === filter;
+    }
+
+    function operationalReadinessText(targetKind, item) {
+      const readiness = operationalReviewReadiness(targetKind, item);
+      const dependencyText = readiness.totalDependencies ? `입력 승인 ${readiness.approvedDependencies}/${readiness.totalDependencies}` : "상류 승인 불필요";
+      if (item.reviewStatus === "Approved") return `승인 완료 · ${dependencyText}`;
+      if (item.reviewStatus === "Discarded") return `폐기됨 · 감사 이력은 유지됩니다 · ${dependencyText}`;
+      if (readiness.ready) return `지금 승인 가능 · ${dependencyText}`;
+      return `승인 대기 · ${dependencyText} · ${readiness.blockReason}`;
+    }
+
+    function operationalReadinessClass(item, readiness) {
+      if (item.reviewStatus === "Approved") return "approved";
+      if (item.reviewStatus === "Discarded") return "discarded";
+      return readiness.ready ? "ready" : "blocked";
+    }
+
+    function appendOperationalEmptyState(container) {
+      container.append(makeTextElement("p", "현재 필터에 해당하는 항목이 없습니다.", "empty"));
+    }
+
     function operationalReopenBlockReason(targetKind, item) {
       if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) {
         const usedByApprovedL2 = operationalWorkspace.situationPatterns.some(pattern => pattern.reviewStatus === "Approved" && pattern.factorRoles.some(ref => ref.factorId === item.id && ref.factorRevision === item.revision));
@@ -5267,6 +5416,12 @@
         button.classList.add("danger");
       }
       if (decision === "Reopened") button.textContent = "재검토";
+      const approvalBlockReason = decision === "Approved" ? operationalApprovalBlockReason(targetKind, item) : "";
+      if (approvalBlockReason) {
+        button.disabled = true;
+        button.title = approvalBlockReason;
+        button.setAttribute("aria-label", `승인 불가: ${approvalBlockReason}`);
+      }
       button.addEventListener("click", () => {
         if (item.reviewStatus === "Approved" && decision !== "Approved") {
           const blockReason = operationalReopenBlockReason(targetKind, item);
@@ -5275,38 +5430,10 @@
             return;
           }
         }
-        if (decision === "Approved" && targetKind === OPERATIONAL_REVIEW_KINDS.situation) {
-          const allFactorsApproved = item.factorRoles.every(ref => operationalWorkspace.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"));
-          if (!allFactorsApproved) {
-            document.getElementById("operational-workspace-status").textContent = "관계 추론 상황 승인 전에 참조하는 모든 분류 개념 revision을 승인해야 합니다.";
-            return;
-          }
-        }
-        if (decision === "Approved" && targetKind === OPERATIONAL_REVIEW_KINDS.scenario) {
-          const initialApproved = operationalWorkspace.situationPatterns.some(pattern => pattern.id === item.initialSituationId && pattern.revision === item.initialSituationRevision && pattern.reviewStatus === "Approved");
-          const allFactorsApproved = item.steps.flatMap(step => step.factorRefs).every(ref => operationalWorkspace.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"));
-          if (!initialApproved || !allFactorsApproved) {
-            document.getElementById("operational-workspace-status").textContent = "시간 시나리오 승인 전에 초기 관계 추론 상황과 모든 단계의 분류 개념 revision을 승인해야 합니다.";
-            return;
-          }
-        }
-        if (decision === "Approved" && targetKind === "Assessment") {
-          const scenarioApproved = operationalWorkspace.scenarioPatterns.some(scenario => scenario.id === item.scenarioId && scenario.revision === item.scenarioRevision && scenario.reviewStatus === "Approved");
-          if (!scenarioApproved) {
-            document.getElementById("operational-workspace-status").textContent = "가능성 평가 승인 전에 대상 시간 시나리오 revision을 승인해야 합니다.";
-            return;
-          }
-          const gates = item.gateResults || {};
-          if (item.status === "Feasible" && Object.values(gates).some(value => value !== "Pass")) {
-            document.getElementById("operational-workspace-status").textContent = "Feasible 승인을 위해 모든 Gate가 Pass여야 합니다.";
-            return;
-          }
-          if (item.status === "ConditionallyFeasible" && ([gates.structure, gates.semantic, gates.temporal].some(value => value !== "Pass") || !new Set(["Pass", "Unknown"]).has(gates.physical) || gates.modelApplicability === "Fail" || !item.assumptions.length)) {
-            document.getElementById("operational-workspace-status").textContent = "ConditionallyFeasible 승인을 위해 구조·의미·시간 Pass, 물리 Pass/Unknown, 모델 적용성 non-Fail, 명시적 가정이 필요합니다.";
-            return;
-          }
-          if (item.status === "Infeasible" && ![gates.semantic, gates.temporal, gates.physical].includes("Fail")) {
-            document.getElementById("operational-workspace-status").textContent = "Infeasible 승인을 위해 의미·시간·물리 Gate 중 하나 이상의 Fail이 필요합니다.";
+        if (decision === "Approved") {
+          const blockReason = operationalApprovalBlockReason(targetKind, item);
+          if (blockReason) {
+            document.getElementById("operational-workspace-status").textContent = blockReason;
             return;
           }
         }
@@ -5318,6 +5445,7 @@
           return;
         }
         renderOperationalWorkspace();
+        announceOperationalReviewDecision(targetKind, item, decision, committed.workspace);
       });
       return button;
     }
@@ -5339,7 +5467,8 @@
       const heading = document.createElement("strong");
       if (stereotype) heading.append(makeTextElement("span", `«${stereotype}»`, "uml-stereotype"));
       heading.append(document.createTextNode(title));
-      header.append(heading);
+      const badge = makeTextElement("span", operationalReviewLabel(status), `operational-review-badge ${status}`);
+      header.append(heading, badge);
       const metadata = document.createElement("code");
       metadata.textContent = meta;
       const body = document.createElement("p");
@@ -5465,11 +5594,88 @@
       operationalDetailReturnFocus = null;
     });
 
+    function operationalCountText(stage) {
+      return `(전체 ${stage.total} · 승인 ${stage.counts.Approved} · 후보 ${stage.counts.Candidate} · 폐기 ${stage.counts.Discarded})`;
+    }
+
+    function navigateOperationalStage(level, targetId, reviewFilter = "all") {
+      document.getElementById("operational-level-filter").value = level || "all";
+      document.getElementById("operational-review-filter").value = reviewFilter || "all";
+      renderOperationalWorkspace();
+      document.getElementById(targetId)?.scrollIntoView({behavior: "smooth", block: "start"});
+    }
+
+    function renderOperationalWorkflow() {
+      const stages = operationalWorkflowSummary();
+      const container = document.getElementById("operational-workflow-steps");
+      container.replaceChildren();
+      stages.forEach(stage => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "workflow-step";
+        card.dataset.hasReady = stage.ready > 0 ? "true" : "false";
+        card.setAttribute("aria-label", `${stage.label}: ${stage.total}건 중 ${stage.counts.Approved}건 승인, 지금 승인 가능 ${stage.ready}건. 이 단계 보기`);
+        card.addEventListener("click", () => navigateOperationalStage(stage.level, stage.targetId, stage.ready ? "ready" : "all"));
+        const heading = document.createElement("strong");
+        heading.append(document.createTextNode(stage.label));
+        const progress = document.createElement("output");
+        progress.textContent = `${stage.counts.Approved}/${stage.total}`;
+        progress.setAttribute("aria-label", `${stage.total}건 중 ${stage.counts.Approved}건 승인`);
+        heading.append(progress);
+        const reviewed = stage.counts.Approved + stage.counts.Discarded;
+        const counts = makeTextElement("span", `검토 완료 ${reviewed}/${stage.total} · 후보 ${stage.counts.Candidate} · 폐기 ${stage.counts.Discarded}`, "workflow-counts");
+        const ready = makeTextElement("span", stage.ready ? `지금 승인 가능 ${stage.ready}건` : stage.counts.Candidate ? "상류 승인 대기" : "검토 대기 없음", "workflow-counts");
+        card.append(heading, counts, ready);
+        container.append(card);
+      });
+      const nextButton = document.getElementById("operational-next-action");
+      const nextAction = operationalNextWorkflowAction(stages);
+      nextButton.disabled = !nextAction;
+      nextButton.dataset.level = nextAction?.stage.level || "";
+      nextButton.dataset.targetId = nextAction?.stage.targetId || "";
+      nextButton.dataset.reviewFilter = nextAction?.reviewFilter || "";
+      nextButton.textContent = nextAction?.labelText || "검토 대기 없음";
+    }
+
+    function resetOperationalReviewFeedback(message = "분류 개념을 승인하면 관련 관계 추론 상황의 입력 승인 충족 여부가 갱신됩니다.") {
+      const feedback = document.getElementById("operational-review-feedback");
+      feedback.dataset.tone = "info";
+      delete feedback.dataset.decisionId;
+      feedback.querySelector("span").textContent = message;
+    }
+
+    function announceOperationalReviewDecision(targetKind, sourceItem, decision, workspace = operationalWorkspace) {
+      const feedback = document.getElementById("operational-review-feedback");
+      const targetRevision = operationalReviewTargetRevision(targetKind, sourceItem);
+      const target = findOperationalReviewTarget(workspace, targetKind, sourceItem.id, targetRevision) || sourceItem;
+      const latest = [...workspace.reviewDecisions].reverse().find(review => review.targetKind === targetKind && review.targetId === target.id && review.targetRevision === targetRevision);
+      const action = decision === "Approved" ? "승인 완료" : decision === "Discarded" ? "폐기 완료" : "재검토 상태로 전환";
+      let impact = "하류 승인 가능 여부를 다시 계산했습니다.";
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) {
+        const affected = workspace.situationPatterns.filter(pattern => pattern.factorRoles.some(ref => ref.factorId === target.id && ref.factorRevision === targetRevision));
+        const ready = affected.filter(pattern => operationalReviewReadiness(OPERATIONAL_REVIEW_KINDS.situation, pattern, workspace).ready).length;
+        impact = `관련 관계 추론 상황 ${affected.length}건을 재평가했으며 지금 승인 가능한 상황은 ${ready}건입니다.`;
+      } else if (targetKind === OPERATIONAL_REVIEW_KINDS.situation) {
+        const affected = workspace.scenarioPatterns.filter(scenario => scenario.initialSituationId === target.id && scenario.initialSituationRevision === targetRevision);
+        const ready = affected.filter(scenario => operationalReviewReadiness(OPERATIONAL_REVIEW_KINDS.scenario, scenario, workspace).ready).length;
+        impact = `관련 시간 시나리오 ${affected.length}건을 재평가했으며 지금 승인 가능한 시나리오는 ${ready}건입니다.`;
+      } else if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) {
+        const affected = workspace.assessments.filter(assessment => assessment.scenarioId === target.id && assessment.scenarioRevision === targetRevision);
+        const ready = affected.filter(assessment => operationalReviewReadiness("Assessment", assessment, workspace).ready).length;
+        impact = `관련 가능성 평가 ${affected.length}건을 재평가했으며 지금 승인 가능한 평가는 ${ready}건입니다.`;
+      } else if (targetKind === "Assessment") impact = "승인된 평가는 기록되었지만 위험도나 플랜트 모델을 자동 변경하지 않습니다.";
+      feedback.dataset.tone = decision === "Approved" ? "success" : decision === "Discarded" ? "warning" : "info";
+      feedback.dataset.decisionId = latest?.id || "";
+      feedback.querySelector("span").textContent = `‘${target.label || target.status || target.id}’ ${action} · ${latest?.id || "ReviewDecision 저장"}. ${impact} 자동 하류 승인은 수행하지 않았습니다.`;
+    }
+
     function renderOperationalFactors() {
       const container = document.getElementById("operational-factor-list");
       container.replaceChildren();
-      document.getElementById("operational-factor-count").textContent = `(${operationalWorkspace.factors.length})`;
-      operationalWorkspace.factors.forEach(factor => {
+      const stage = operationalWorkflowSummary().find(item => item.key === "classification");
+      document.getElementById("operational-factor-count").textContent = operationalCountText(stage);
+      const visibleFactors = operationalWorkspace.factors.filter(factor => operationalReviewFilterMatches(OPERATIONAL_REVIEW_KINDS.factor, factor));
+      visibleFactors.forEach(factor => {
         const semantic = factor.openXClassIri ? byId.get(factor.openXClassIri)?.label || localName(factor.openXClassIri) : "Application Ontology 확장";
         const details = factor.details || {};
         const card = operationalCard(`${factor.code} · ${factor.label}`, `${details.category || factor.dimension} · ${details.conceptKind || "개념"} · ${details.temporalNature || "시간 성격 미정"}`, factor.definition, factor.reviewStatus, "OperationalClassificationConcept");
@@ -5485,6 +5691,10 @@
           `OpenX 매핑: ${factor.mappingStatus} → ${semantic}`
         ].forEach(value => attributes.append(makeTextElement("span", value)));
         card.append(attributes);
+        const affected = operationalWorkspace.situationPatterns.filter(pattern => pattern.factorRoles.some(ref => ref.factorId === factor.id && ref.factorRevision === factor.revision));
+        const factorState = factor.reviewStatus === "Candidate" ? "지금 승인 가능" : factor.reviewStatus === "Approved" ? "승인 완료" : "폐기됨";
+        const readiness = operationalReviewReadiness(OPERATIONAL_REVIEW_KINDS.factor, factor);
+        card.append(makeTextElement("p", `${factorState} · 관련 관계 추론 상황 ${affected.length}건`, `review-readiness ${operationalReadinessClass(factor, readiness)}`));
         const reason = makeTextElement("p", `${factor.mappingReason} · ${factor.sourceRef}`, "muted");
         const actions = document.createElement("div");
         actions.className = "button-row";
@@ -5492,15 +5702,20 @@
         card.append(reason, actions);
         container.append(card);
       });
+      if (!visibleFactors.length) appendOperationalEmptyState(container);
     }
 
     function renderSituationPatterns() {
       const container = document.getElementById("situation-pattern-list");
       container.replaceChildren();
-      document.getElementById("situation-pattern-count").textContent = `(${operationalWorkspace.situationPatterns.length})`;
+      const stage = operationalWorkflowSummary().find(item => item.key === "situation");
+      document.getElementById("situation-pattern-count").textContent = operationalCountText(stage);
       const factorById = new Map(operationalWorkspace.factors.map(factor => [factor.id, factor]));
-      operationalWorkspace.situationPatterns.forEach(pattern => {
+      const visiblePatterns = operationalWorkspace.situationPatterns.filter(pattern => operationalReviewFilterMatches(OPERATIONAL_REVIEW_KINDS.situation, pattern));
+      visiblePatterns.forEach(pattern => {
         const card = operationalCard(pattern.label, "온톨로지 관계와 호환성 규칙으로 도출", inferredSituationNaturalLanguage(pattern), pattern.reviewStatus, "InferredOperationalSituation");
+        const readiness = operationalReviewReadiness(OPERATIONAL_REVIEW_KINDS.situation, pattern);
+        card.append(makeTextElement("p", operationalReadinessText(OPERATIONAL_REVIEW_KINDS.situation, pattern), `review-readiness ${operationalReadinessClass(pattern, readiness)}`));
         const actions = document.createElement("div");
         actions.className = "button-row";
         const detailButton = document.createElement("button");
@@ -5512,16 +5727,21 @@
         card.append(actions);
         container.append(card);
       });
+      if (!visiblePatterns.length) appendOperationalEmptyState(container);
     }
 
     function renderScenarioPatterns() {
       const container = document.getElementById("scenario-pattern-list");
       container.replaceChildren();
-      document.getElementById("scenario-pattern-count").textContent = `(${operationalWorkspace.scenarioPatterns.length})`;
-      operationalWorkspace.scenarioPatterns.forEach(scenario => {
+      const stage = operationalWorkflowSummary().find(item => item.key === "scenario");
+      document.getElementById("scenario-pattern-count").textContent = operationalCountText(stage);
+      const visibleScenarios = operationalWorkspace.scenarioPatterns.filter(scenario => operationalReviewFilterMatches(OPERATIONAL_REVIEW_KINDS.scenario, scenario));
+      visibleScenarios.forEach(scenario => {
         const initial = operationalWorkspace.situationPatterns.find(pattern => pattern.id === scenario.initialSituationId && pattern.revision === scenario.initialSituationRevision);
         const flow = scenario.steps.map(step => `${step.order}. ${step.kind}: ${step.label}`).join(" → ");
         const card = operationalCard(scenario.label, `${scenario.id}@${scenario.revision} · initial ${initial?.label || scenario.initialSituationId}`, flow, scenario.reviewStatus, "TemporalScenario");
+        const readiness = operationalReviewReadiness(OPERATIONAL_REVIEW_KINDS.scenario, scenario);
+        card.append(makeTextElement("p", operationalReadinessText(OPERATIONAL_REVIEW_KINDS.scenario, scenario), `review-readiness ${operationalReadinessClass(scenario, readiness)}`));
         const recommendation = assessOperationalCombination(scenario, operationalWorkspace);
         card.append(makeTextElement("p", `자동 Gate 점검: ${recommendation.status} · ${recommendation.rationale}`, "muted"));
         const actions = document.createElement("div");
@@ -5530,22 +5750,27 @@
         card.append(actions);
         container.append(card);
       });
+      if (!visibleScenarios.length) appendOperationalEmptyState(container);
     }
 
     function renderOperationalAssessments() {
       const container = document.getElementById("combination-assessment-list");
       container.replaceChildren();
+      const visibleAssessments = operationalWorkspace.assessments.filter(assessment => operationalReviewFilterMatches("Assessment", assessment));
       if (!operationalWorkspace.assessments.length) container.append(makeTextElement("p", "아직 가능성 평가가 없습니다.", "muted"));
-      operationalWorkspace.assessments.forEach(assessment => {
+      visibleAssessments.forEach(assessment => {
         const scenario = operationalWorkspace.scenarioPatterns.find(item => item.id === assessment.scenarioId);
         const gates = Object.entries(assessment.gateResults).map(([key, value]) => `${key}=${value}`).join(" · ");
         const card = operationalCard(`${assessment.status} · ${scenario?.label || assessment.scenarioId}`, `${assessment.id} · ${gates}`, assessment.rationale, assessment.reviewStatus, "CombinationAssessment");
+        const readiness = operationalReviewReadiness("Assessment", assessment);
+        card.append(makeTextElement("p", operationalReadinessText("Assessment", assessment), `review-readiness ${operationalReadinessClass(assessment, readiness)}`));
         const actions = document.createElement("div");
         actions.className = "button-row";
         actions.append(reviewActionButton(assessment, "Assessment"));
         card.append(actions);
         container.append(card);
       });
+      if (operationalWorkspace.assessments.length && !visibleAssessments.length) appendOperationalEmptyState(container);
     }
 
     function updateOperationalSelects() {
@@ -5558,7 +5783,10 @@
     }
 
     function renderOperationalWorkspace() {
+      const feedbackDecisionId = document.getElementById("operational-review-feedback").dataset.decisionId;
+      if (feedbackDecisionId && !operationalWorkspace.reviewDecisions.some(review => review.id === feedbackDecisionId)) resetOperationalReviewFeedback("현재 작업공간을 기준으로 승인 진행과 다음 단계를 표시합니다.");
       updateOperationalSelects();
+      renderOperationalWorkflow();
       renderOperationalFactors();
       renderSituationPatterns();
       renderScenarioPatterns();
@@ -5578,6 +5806,12 @@
 
     function setupOperationalWorkspace() {
       document.getElementById("operational-level-filter").addEventListener("change", renderOperationalWorkspace);
+      document.getElementById("operational-review-filter").addEventListener("change", renderOperationalWorkspace);
+      document.getElementById("operational-next-action").addEventListener("click", event => {
+        const button = event.currentTarget;
+        if (button.disabled || !button.dataset.targetId) return;
+        navigateOperationalStage(button.dataset.level, button.dataset.targetId, button.dataset.reviewFilter);
+      });
       document.getElementById("scenario-pattern-form").addEventListener("submit", event => {
         event.preventDefault();
         const label = document.getElementById("scenario-pattern-label").value.trim();
@@ -5619,6 +5853,7 @@
         }
         error.textContent = "";
         ["scenario-pattern-label", "scenario-outcome", "scenario-pattern-assumptions"].forEach(id => { document.getElementById(id).value = ""; });
+        resetOperationalReviewFeedback("시간 시나리오 후보를 추가했습니다. 상류 승인이 충족되면 별도 승인할 수 있습니다.");
         renderOperationalWorkspace();
       });
 
@@ -5694,6 +5929,8 @@
         }
         error.textContent = "";
         renderOperationalWorkspace();
+        if (reviewStatus === "Approved") announceOperationalReviewDecision("Assessment", assessment, "Approved", committed.workspace);
+        else resetOperationalReviewFeedback("가능성 평가 후보를 저장했습니다. 승인 전 Gate와 명시적 가정을 검토하세요.");
       });
 
       document.getElementById("classification-bundle-template").addEventListener("click", () => {
@@ -5733,6 +5970,7 @@
             }
             const committed = commitOperationalWorkspace(merged.workspace, draft, byId);
             if (!committed.ok) throw new Error(committed.errors.join(" · "));
+            resetOperationalReviewFeedback("분류 개념 묶음을 병합했습니다. 새 Candidate와 하류 승인 가능 여부를 검토하세요.");
             renderOperationalWorkspace();
             status.className = "muted";
             status.textContent = `${summary}. 새 항목은 Candidate이며, 명시 관계와 현재 추론 profile이 일치할 때만 관계 추론 상황이 갱신됩니다.`;
@@ -5778,6 +6016,7 @@
             if (errors.length) throw new Error(errors.join(" · "));
             const committed = commitOperationalWorkspace(imported, draft, byId);
             if (!committed.ok) throw new Error(committed.errors.join(" · "));
+            resetOperationalReviewFeedback("가져온 작업공간을 기준으로 승인 진행과 다음 단계를 다시 계산했습니다.");
             renderOperationalWorkspace();
             status.textContent = raw.schemaVersion === "1.0.0" ? "legacy 작업공간을 비활성 archive로 가져왔습니다. 수동 상황·기존 승인은 active 산출물로 이전하지 않았습니다." : raw.schemaVersion === "2.0.0" ? "2.0 작업공간을 가져왔습니다. 기존 확장 사례와 해당 검토 결정은 읽기 전용 archive로 이전했습니다." : raw.schemaVersion === "2.1.0" ? "2.1 작업공간을 2.2 전달 receipt 구조로 마이그레이션했습니다." : "운용상황 작업공간을 가져왔습니다.";
           } catch (error) {
@@ -5798,6 +6037,7 @@
           status.textContent = `초기 seed로 복원하지 못했습니다: ${committed.errors.join(" · ")}`;
           return;
         }
+        resetOperationalReviewFeedback("초기 seed로 복원했습니다. 분류 개념 승인부터 다시 시작하세요.");
         renderOperationalWorkspace();
       });
     }

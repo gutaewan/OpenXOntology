@@ -2,6 +2,9 @@
 
 ## 1.0.0 — 2026-12-06
 
+- `REQ-VIS-013`으로 중앙 온톨로지·인스턴스 그래프의 수동 노드 drag에서 자동
+  레이아웃 경계 clamp를 제거. 음수 좌표와 초기 배치 범위 밖 좌표를 허용하고 같은
+  graph signature 재렌더링에서도 수동 위치를 보존
 - `REQ-ONT-002`로 운용 분류체계를 OpenXOntology/Application 하위 클래스 직접 참조로
   전환. `OperationalClassificationConcept`, `denotesClass`, detail/parameter wrapper
   vocabulary를 Application Ontology v0.3에서 제거하고 실제 상황이 구체화될 때만
@@ -14,11 +17,10 @@
   계층을 함께 표시해 Base–Application `rdfs:subClassOf` 관계를 탐색 가능하게 함
 
 - `REQ-VIS-012`로 인스턴스 관계의 compact 노드와 우측 속성 패널에 실제 OWL
-  타입을 표시하고, 운용 분류 개념·관계 추론 상황·시간 시나리오를 각각
-  Application Ontology의 `OperationalClassificationConcept`,
-  `InferredOperationalSituation`, `TemporalScenario` 클래스에 명시적 `rdf:type`
-  간선으로 연결. `denotesClass`·`proposedType`·`semanticClass`는 비타입 매핑으로
-  분리하고 정식 OWL 타입이 없는 작업 객체에는 그 사실을 표시
+  타입을 표시. 운용 분류는 OWL 클래스 노드 자체를 사용하고 관계 추론 상황과 시간
+  시나리오만 Application Ontology의 `InferredOperationalSituation`,
+  `TemporalScenario` 인스턴스로 표시. `proposedType`·`semanticClass`는 비타입
+  매핑으로 분리하고 정식 OWL 타입이 없는 작업 객체에는 그 사실을 표시
 
 - `REQ-VIS-011`로 온톨로지 구조 화면을 좌측 클래스 계층·중앙 관계 그래프·우측
   선택 클래스 속성의 3패널로 전환. 다중 상속은 대표 계층 경로와 추가 상위 수로

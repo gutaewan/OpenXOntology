@@ -228,6 +228,33 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
             with self.subTest(token=token):
                 self.assertIn(token, self.source)
 
+    def test_manual_node_drag_position_is_not_clamped_to_layout_bounds(self):
+        helper = javascript_function(self.source, "unboundedGraphPosition")
+        script = textwrap.dedent(
+            f"""
+            {helper}
+
+            function assert(condition, message) {{
+              if (!condition) throw new Error(message);
+            }}
+            const negative = unboundedGraphPosition({{x: -400, y: -250}}, 20, 10);
+            const beyondLayout = unboundedGraphPosition({{x: 5000, y: 3200}}, 15, 25);
+            assert(negative.x === -420 && negative.y === -260, "negative graph coordinates must remain available");
+            assert(beyondLayout.x === 4985 && beyondLayout.y === 3175, "positions beyond auto-layout bounds must remain available");
+            JSON.stringify({{negative, beyondLayout}});
+            """
+        )
+        result = run_javascript(script)
+        self.assertEqual(result["negative"], {"x": -420, "y": -260})
+        self.assertEqual(result["beyondLayout"], {"x": 4985, "y": 3175})
+        drag_helper = section(
+            self.source,
+            "    function attachGraphNodeDrag(",
+            "\n\n    const panels = new Map(",
+        )
+        self.assertNotIn("clamp(", drag_helper)
+        self.assertIn("unboundedGraphPosition", drag_helper)
+
     def test_layout_is_input_order_independent_and_handles_edge_cases(self):
         helpers = section(
             self.source,

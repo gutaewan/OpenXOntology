@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Serve the workbench and perform server-side YouTube metadata discovery.
+"""Serve the workbench, YouTube metadata discovery, and local video analysis.
 
 The API key is read from ``YOUTUBE_API_KEY`` and is never returned to the
-browser. This service only retrieves YouTube Data API metadata. It does not
-download or proxy audiovisual content.
+browser. YouTube access retrieves metadata only; actual frames come exclusively
+from a separately authorized local file uploaded by the user.
 """
 
 from __future__ import annotations
@@ -15,7 +15,9 @@ import json
 import os
 import re
 import socket
+import threading
 import unicodedata
+import uuid
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,11 +26,17 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Type
 
+try:
+    from tools.video_analysis_worker import analyze_authorized_video, load_approved_model
+except ModuleNotFoundError:  # direct ``python tools/youtube_search_server.py`` execution
+    from video_analysis_worker import analyze_authorized_video, load_approved_model
+
 
 ROOT = Path(__file__).resolve().parents[1]
 YOUTUBE_API_ORIGIN = "https://youtube.googleapis.com"
 MAX_API_RESPONSE_BYTES = 2_000_000
 MAX_REQUEST_BYTES = 64_000
+DEFAULT_MAX_VIDEO_BYTES = 2_000_000_000
 DISCOVERY_POLICY_VERSION = "YouTubeDirectMetadataSearch-v1"
 VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 DEFAULT_QUERIES = (
@@ -49,6 +57,67 @@ NEGATIVE_TERMS = (
 
 class YouTubeAPIError(RuntimeError):
     """A redacted YouTube API failure safe to show in the local UI."""
+
+
+class VideoJobManager:
+    """In-process cooperative job manager for authorized local video files."""
+
+    def __init__(self) -> None:
+        self._jobs: Dict[str, Dict[str, Any]] = {}
+        self._stops: Dict[str, threading.Event] = {}
+        self._lock = threading.Lock()
+
+    def create(self, video_path: Path, *, rights_basis: str, rights_proof_ref: str, discovery_ref: str) -> Dict[str, Any]:
+        job_id = f"VIDEO-JOB-{uuid.uuid4().hex[:12]}"
+        job = {"id": job_id, "state": "Queued", "progress": 0.0, "message": "분석 대기 중", "createdAt": iso_z(utc_now()), "result": None, "error": ""}
+        stop = threading.Event()
+        with self._lock:
+            self._jobs[job_id] = job
+            self._stops[job_id] = stop
+        thread = threading.Thread(
+            target=self._run,
+            args=(job_id, video_path, rights_basis, rights_proof_ref, discovery_ref),
+            name=job_id,
+            daemon=True,
+        )
+        thread.start()
+        return self.get(job_id) or job
+
+    def _run(self, job_id: str, video_path: Path, rights_basis: str, rights_proof_ref: str, discovery_ref: str) -> None:
+        self._update(job_id, state="Running", message="실제 프레임 분석 시작")
+        try:
+            result = analyze_authorized_video(
+                video_path,
+                rights_basis=rights_basis,
+                rights_proof_ref=rights_proof_ref,
+                discovery_ref=discovery_ref,
+                stop_event=self._stops[job_id],
+                progress=lambda value, message: self._update(job_id, progress=round(value, 4), message=message),
+            )
+            self._update(job_id, state=result["analysis"]["state"], progress=1.0, message="분석 종료", result=result)
+        except Exception as error:  # the UI receives a redacted local diagnostic, never a traceback
+            self._update(job_id, state="Failed", message="분석 실패", error=compact_text(error, 1000))
+
+    def _update(self, job_id: str, **changes: Any) -> None:
+        with self._lock:
+            if job_id in self._jobs:
+                self._jobs[job_id].update(changes)
+
+    def get(self, job_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            return json.loads(json.dumps(job, ensure_ascii=False)) if job else None
+
+    def stop(self, job_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            stop = self._stops.get(job_id)
+            if not job or not stop:
+                return None
+            if job["state"] in {"Queued", "Running"}:
+                stop.set()
+                job.update(state="StopRequested", message="구간 경계에서 협력적 정지 요청")
+            return json.loads(json.dumps(job, ensure_ascii=False))
 
 
 class AllowListedRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -278,8 +347,20 @@ class YouTubeWorkbenchHandler(SimpleHTTPRequestHandler):
         self.wfile.write(encoded)
 
     def do_POST(self) -> None:
-        if urllib.parse.urlparse(self.path).path != "/api/youtube/search":
+        path = urllib.parse.urlparse(self.path).path
+        stop_match = re.fullmatch(r"/api/video/jobs/([A-Za-z0-9-]+)/stop", path)
+        if path == "/api/video/analyze":
+            self._handle_video_upload()
+            return
+        if stop_match:
+            job = self.server.video_job_manager.stop(stop_match.group(1))  # type: ignore[attr-defined]
+            self._send_json(200 if job else 404, {"job": job} if job else {"error": "작업을 찾을 수 없습니다."})
+            return
+        if path != "/api/youtube/search":
             self._send_json(404, {"error": "Not found"})
+            return
+        if not self.server.youtube_api_key:  # type: ignore[attr-defined]
+            self._send_json(503, {"error": "YouTube 검색에는 YOUTUBE_API_KEY 환경변수가 필요합니다."})
             return
         if self.headers.get_content_type() != "application/json":
             self._send_json(415, {"error": "application/json 요청이 필요합니다."})
@@ -316,6 +397,58 @@ class YouTubeWorkbenchHandler(SimpleHTTPRequestHandler):
             self._send_json(502, {"error": str(error)})
             return
         self._send_json(200, payload)
+
+    def do_GET(self) -> None:
+        path = urllib.parse.urlparse(self.path).path
+        match = re.fullmatch(r"/api/video/jobs/([A-Za-z0-9-]+)", path)
+        if match:
+            job = self.server.video_job_manager.get(match.group(1))  # type: ignore[attr-defined]
+            self._send_json(200 if job else 404, {"job": job} if job else {"error": "작업을 찾을 수 없습니다."})
+            return
+        super().do_GET()
+
+    def _handle_video_upload(self) -> None:
+        rights_basis = compact_text(self.headers.get("X-Rights-Basis"), 64)
+        rights_proof = compact_text(urllib.parse.unquote(self.headers.get("X-Rights-Proof", "")), 500)
+        discovery_ref = compact_text(urllib.parse.unquote(self.headers.get("X-Discovery-Ref", "")), 500)
+        if rights_basis not in {"Owned", "CreatorProvided", "ContractLicensed", "WrittenPermission"} or not rights_proof:
+            self._send_json(400, {"error": "허용된 권리 근거와 권리 증빙 참조가 필요합니다."})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        maximum = self.server.max_video_bytes  # type: ignore[attr-defined]
+        if length <= 0 or length > maximum:
+            self._send_json(413, {"error": f"영상 파일은 1~{maximum} byte 범위여야 합니다."})
+            return
+        try:
+            load_approved_model()
+        except (OSError, ValueError, RuntimeError) as error:
+            self._send_json(503, {"error": str(error)})
+            return
+        original = urllib.parse.unquote(self.headers.get("X-Video-Filename", "video.bin"))
+        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(original).name)[:180] or "video.bin"
+        upload_dir = ROOT / ".local" / "video-inputs"
+        upload_dir.mkdir(parents=True, exist_ok=True)
+        destination = upload_dir / f"{uuid.uuid4().hex}-{safe_name}"
+        remaining = length
+        try:
+            with destination.open("xb") as stream:
+                while remaining:
+                    block = self.rfile.read(min(1024 * 1024, remaining))
+                    if not block:
+                        raise ValueError("영상 업로드가 Content-Length보다 먼저 종료되었습니다.")
+                    stream.write(block)
+                    remaining -= len(block)
+        except (OSError, ValueError) as error:
+            destination.unlink(missing_ok=True)
+            self._send_json(400, {"error": compact_text(error, 500)})
+            return
+        job = self.server.video_job_manager.create(  # type: ignore[attr-defined]
+            destination, rights_basis=rights_basis, rights_proof_ref=rights_proof, discovery_ref=discovery_ref
+        )
+        self._send_json(202, {"job": job})
 
 
 def configured_queries() -> Sequence[str]:
@@ -370,8 +503,6 @@ def bind_loopback_server(
 def main(argv: Optional[Sequence[str]] = None) -> int:
     args = build_parser().parse_args(argv)
     api_key = os.environ.get("YOUTUBE_API_KEY", "").strip()
-    if not api_key:
-        raise SystemExit("YOUTUBE_API_KEY 환경변수가 필요합니다. API 키는 HTML이나 저장소에 넣지 마세요.")
     environment_port = os.environ.get("YOUTUBE_PORT", "").strip()
     try:
         preferred_port = args.port if args.port is not None else int(environment_port or "8765")
@@ -396,10 +527,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     server.lookback_days = bounded_environment_integer("YOUTUBE_LOOKBACK_DAYS", 7, 1, 30)  # type: ignore[attr-defined]
     server.max_results = bounded_environment_integer("YOUTUBE_MAX_RESULTS", 25, 1, 50)  # type: ignore[attr-defined]
     server.queries = configured_queries()  # type: ignore[attr-defined]
+    server.video_job_manager = VideoJobManager()  # type: ignore[attr-defined]
+    server.max_video_bytes = bounded_environment_integer("VIDEO_MAX_UPLOAD_BYTES", DEFAULT_MAX_VIDEO_BYTES, 1_000_000, 5_000_000_000)  # type: ignore[attr-defined]
     if occupied:
         print(f"Port {', '.join(map(str, occupied))} is already in use; selected {selected_port}.")
     print(f"OpenXOntology workbench: http://127.0.0.1:{selected_port}/visualization/openxontology.html")
-    print("YouTube metadata direct search is enabled. Ctrl+C stops the local server.")
+    print("Authorized local-video analysis is enabled. YouTube metadata search: " + ("enabled" if api_key else "disabled (YOUTUBE_API_KEY not set)"))
     try:
         server.serve_forever()
     except KeyboardInterrupt:

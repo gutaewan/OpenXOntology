@@ -19,10 +19,23 @@
         "id": {"type": "string", "minLength": 1},
         "startedAt": {"type": "string", "format": "date-time"},
         "completedAt": {"type": "string", "format": "date-time"},
-        "state": {"enum": ["Completed", "Partial", "Failed"]}
+        "state": {"enum": ["Completed", "Partial", "Failed", "Stopped", "DuplicateSuppressed"]}
       }
     },
     "sourceRef": {"type": "string", "minLength": 1},
+    "mediaSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "durationSeconds": {"type": "number", "minimum": 0},
+        "decodedFrames": {"type": "integer", "minimum": 0},
+        "analyzedFrames": {"type": "integer", "minimum": 0},
+        "novelSegments": {"type": "integer", "minimum": 0},
+        "candidateCount": {"type": "integer", "minimum": 0},
+        "diagnostics": {"type": "array", "items": {"type": "string"}}
+      }
+    },
     "pipelineSnapshot": {
       "type": "object",
       "additionalProperties": false,
@@ -75,7 +88,9 @@
           "type": "array",
           "uniqueItems": true,
           "items": {"type": "string", "minLength": 1}
-        }
+        },
+        "averageMotion": {"type": "number", "minimum": 0},
+        "eventKind": {"enum": ["Moving", "Stationary", "StartTransition", "StopTransition", "SceneChange"]}
       }
     },
     "instance": {
@@ -92,7 +107,12 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": {"type": "string", "minLength": 1}
-        }
+        },
+        "label": {"type": "string"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "mappingBasis": {"type": "string"},
+        "limitations": {"type": "array", "items": {"type": "string"}},
+        "trackRef": {"type": "string"}
       }
     },
     "relation": {
@@ -108,7 +128,8 @@
           "minItems": 1,
           "uniqueItems": true,
           "items": {"type": "string", "minLength": 1}
-        }
+        },
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
       }
     },
     "situationCandidate": {
@@ -133,7 +154,8 @@
           "items": {"$ref": "#/$defs/relation"}
         },
         "situationFingerprint": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-        "reviewStatus": {"const": "Candidate"}
+        "reviewStatus": {"const": "Candidate"},
+        "naturalLanguageSummary": {"type": "string"}
       }
     },
     "deduplication": {

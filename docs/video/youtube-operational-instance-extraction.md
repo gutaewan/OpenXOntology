@@ -60,10 +60,29 @@ YouTubeVideoMetadataRecord
 검색`을 누르면 같은 origin의 loopback backend가 Data API를 직접 호출하고 정규화된
 응답을 화면에 반환합니다. API key는 `YOUTUBE_API_KEY` backend 환경변수에만 둡니다.
 브라우저는 기존 video ID와 마지막 조회시각을 전달해 exact 중복을 제외하며 JSON
-파일을 사용자가 가져오지 않습니다. 시작/정지 요청과 실제 영상 처리 결과는 별도
-extraction worker 계약으로 관리합니다.
+파일을 사용자가 가져오지 않습니다. 시작/정지 요청과 실제 영상 처리 결과는 같은
+loopback backend의 비동기 로컬 extraction worker 계약으로 관리합니다.
 
-### 3.2 권장 실행 경계
+### 3.2 구현된 로컬 파일 MVP
+
+`권리 확인 로컬 영상 실제 분석`에서 영상, 권리 근거, 증빙 문서 참조를 입력합니다.
+backend는 원본을 `.local/video-inputs/`에 저장하고 다음 순서로 처리합니다.
+
+1. SHA-256 exact media 중복을 decode 전에 확인합니다.
+2. 승인된 `config/video-model-registry.json`과 모든 model artifact hash를 검사합니다.
+3. OpenCV로 약 5 fps 탐색 pass를 수행해 scene difference와 optical flow 기반 구간을 만듭니다.
+4. 신규 segment만 약 1 fps로 DETR 객체 검출과 IoU track 연결을 수행합니다.
+5. COCO의 person/bicycle/car/motorcycle/bus/truck을 가장 구체적인 OpenXOntology
+   class로 매핑하고, motion 전이를 `DrivingActivity`, `Start`, `Stop` 후보로 만듭니다.
+6. 활동과 관찰 개체를 `Core#hasParticipant`로 연결하고 정규화 상황 fingerprint를
+   검사한 뒤 중복되지 않은 graph만 Candidate로 저장합니다.
+
+이 단계는 정량 속도·거리·실제 가속/감속을 확정하지 않습니다. 단안 optical-flow는
+ego motion을 분리하지 못하므로 모든 결과에 한계를 기록하며 사람 승인 전에는
+Candidate입니다. near/partial video embedding, lane·signal·weather 세분화, Application
+하위 class 신규 제안 UI와 stream adapter는 후속 구현입니다.
+
+### 3.3 권장 실행 경계
 
 ```text
 브라우저
@@ -299,15 +318,15 @@ application-level cancellation token과 segment checkpoint를 기본 계약으�
 - 영상 ID, 제목, 채널, 업로드 시각, duration, license/embeddable
 - 시스템 판정임을 표시한 주행 관련성·중복 상태와 근거
 - 원본 media 권리·checksum·availability 상태
-- `신규 영상 검색`, `추출 시작`, `추출 정지`와 job request/result 교환
+- `신규 영상 검색`, 권리 확인 로컬 영상 등록, 실제 분석 시작·정지와 result 교환
 - job·video·segment별 queue/running/stopped/failed/completed 진행 상태
 - 후보 instance 수, 신규 class proposal 수, SHACL 통과/실패 수
 
 현재 구현은 `tools/youtube_search_server.py`가 공식 Data API를 직접 검색하고 결과를
 화면에 반환합니다. `make youtube-app`으로 loopback server와 워크벤치를 함께
 실행하며 API key는 브라우저에 전달하지 않습니다. metadata 검색과 실제 영상
-추출은 분리합니다. 권리 확인 원본을 처리하는 extraction worker 연결 전에는 실제
-영상 추출을 성공한 것처럼 표시하지 않습니다.
+추출은 분리합니다. 권리 확인 로컬 파일은 구현된 worker가 실제 decode하며 결과를
+Candidate로만 표시합니다. HLS·RTSP·WebRTC와 durable 재개는 아직 지원하지 않습니다.
 
 HTTP 응답과 작업 요청 형식은
 [`youtube-video-discovery-batch.schema.json`](../../schemas/youtube-video-discovery-batch.schema.json)과
@@ -316,9 +335,12 @@ HTTP 응답과 작업 요청 형식은
 반환하는 내부 API 계약입니다.
 
 ```bash
+make video-model-setup
 export YOUTUBE_API_KEY='Google Cloud Console에서 발급한 키'
 make youtube-app
 ```
+
+로컬 파일 분석만 사용할 때는 `YOUTUBE_API_KEY`를 생략할 수 있습니다.
 
 기본 검색 범위는 최근 7일·최대 25건이며 `YOUTUBE_LOOKBACK_DAYS`(1~30),
 `YOUTUBE_MAX_RESULTS`(1~50), `YOUTUBE_SEARCH_QUERIES`(`||` 구분)로 server policy를
@@ -335,9 +357,9 @@ make youtube-app
 | probe/transcode | FFmpeg/ffprobe, PyAV | timestamp·codec·frame decode; FFmpeg build license 확인 |
 | scene split | PySceneDetect | Adaptive/Content/Hash detector; BSD-3-Clause |
 | image/video | OpenCV, NumPy | sampling, optical flow, calibration, image hash |
-| inference runtime | ONNX Runtime 또는 OpenVINO | MIT/Apache-2.0 runtime; model artifact는 별도 registry gate |
-| detection | 승인된 Open Model Zoo/ONNX detector adapter | 차량·참여자·도로 객체; code·weight·training data 권리를 각각 확인 |
-| tracking | ByteTrack | multi-object track; MIT 코드, detector 품질에 의존 |
+| inference runtime | 현재 PyTorch/Transformers; 확장 시 ONNX Runtime/OpenVINO | runtime과 model artifact를 각각 registry gate |
+| detection | 현재 pinned `facebook/detr-resnet-50` | Apache-2.0 model card·weight revision과 SHA-256을 고정 |
+| tracking | 현재 경량 IoU tracker; 확장 시 ByteTrack | MVP는 외부 tracking model 없이 label·IoU·시간 gap으로 연결 |
 | temporal action | MMAction2 또는 PyTorchVideo | 행동 인식·temporal localization; target taxonomy fine-tuning 필요 |
 | embedding/ANN | 승인된 embedding model + FAISS | near-duplicate segment 검색; model/data license 별도 확인 |
 | review dataset | FiftyOne(선택) | video track·temporal detection QA; 운영 저장 정책 검토 |
@@ -349,12 +371,14 @@ make youtube-app
 Ultralytics는 기본 배포와 후보 adapter에서 제외합니다. 허용 runtime/framework라는
 사실만으로 model weight 사용을 승인하지 않습니다. `video-model-registry` 1.0.0에
 코드·가중치·학습 데이터의 권리, 상업 이용 허용 여부, artifact SHA-256과 검토 결정을
-각각 고정하고 `Approved`가 아닌 모델은 다운로드·로딩·실행하지 않습니다. OpenVINO
+각각 고정하고 `Approved`가 아닌 모델은 다운로드·로딩·실행하지 않습니다. 현재
+DETR는 local-only mode로 적재되어 실행 중 네트워크 다운로드를 하지 않습니다. OpenVINO
 Open Model Zoo의 특정 모델을 사용할 때도 모델별 legal information을 snapshot으로
 보존합니다. ByteTrack은 multi-object tracking을, MMAction2는 action recognition·
 temporal localization을 지원하지만 동일한 registry gate를 적용합니다.
 
 - [OpenVINO Open Model Zoo](https://docs.openvino.ai/2023.3/model_zoo.html)
+- [DETR ResNet-50 model card](https://huggingface.co/facebook/detr-resnet-50)
 - [ONNX Runtime](https://onnxruntime.ai/)
 - [ByteTrack](https://github.com/FoundationVision/ByteTrack)
 - [MMAction2](https://github.com/open-mmlab/mmaction2)

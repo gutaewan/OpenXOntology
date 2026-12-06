@@ -1,0 +1,28 @@
+{
+  "kind": "video-model-registry",
+  "schemaVersion": "1.0.0",
+  "models": [
+    {
+      "id": "facebook-detr-resnet-50",
+      "version": "1d5f47bd3bdd2c4bbfa585418ffe6da5028b4c0b",
+      "role": "Detection",
+      "runtime": "PyTorch",
+      "artifactRef": ".local/video-models/facebook-detr-resnet-50/model.safetensors",
+      "sha256": "830f5e2eeaada8c8c8281779dcc8ab12833972eb8514ed0a35be6c1d4420ad81",
+      "companionArtifacts": [
+        {"artifactRef": ".local/video-models/facebook-detr-resnet-50/config.json", "sha256": "e7bcf3992363f27717a863f14b193140ad2e41d4338ee012730e58a92cae17e6"},
+        {"artifactRef": ".local/video-models/facebook-detr-resnet-50/preprocessor_config.json", "sha256": "0673fea2a6d3cf92cdbab3c7426c0ecdf8a4729a2a4d5199033dcd66a2b8759b"}
+      ],
+      "repositoryId": "facebook/detr-resnet-50",
+      "repositoryRevision": "1d5f47bd3bdd2c4bbfa585418ffe6da5028b4c0b",
+      "adapter": "transformers.AutoModelForObjectDetection",
+      "codeLicense": "Apache-2.0",
+      "weightLicense": "Apache-2.0",
+      "trainingDataRefs": ["COCO-2017", "https://huggingface.co/facebook/detr-resnet-50"],
+      "commercialUseAllowed": true,
+      "licensePolicyStatus": "Allowed",
+      "reviewStatus": "Approved",
+      "reviewDecisionRef": "REQ-VID-012:user-approved:2026-12-07"
+    }
+  ]
+}

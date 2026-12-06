@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from tools.youtube_search_server import (
     DISCOVERY_POLICY_VERSION,
+    VideoJobManager,
     bind_loopback_server,
     discover_youtube_videos,
     is_driving_metadata,
@@ -12,6 +13,11 @@ from tools.youtube_search_server import (
 
 
 class YoutubeSearchServerTests(unittest.TestCase):
+    def test_video_job_manager_reports_unknown_job(self):
+        manager = VideoJobManager()
+        self.assertIsNone(manager.get("missing"))
+        self.assertIsNone(manager.stop("missing"))
+
     def test_default_bind_skips_an_occupied_port(self):
         attempts = []
         sentinel = object()

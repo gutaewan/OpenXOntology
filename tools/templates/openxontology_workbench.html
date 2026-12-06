@@ -198,6 +198,10 @@
     .youtube-video-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
     .youtube-video-card code { overflow-wrap: anywhere; }
     .youtube-video-meta { display: flex; gap: 8px 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+    .video-analysis-form { display: grid; grid-template-columns: minmax(220px, 1.2fr) minmax(180px, .7fr) minmax(220px, 1fr); gap: 12px; align-items: end; }
+    .video-analysis-form .span-all { grid-column: 1 / -1; }
+    .video-analysis-form progress { width: 100%; height: 14px; }
+    @media (max-width: 900px) { .video-analysis-form { grid-template-columns: 1fr; } .video-analysis-form .span-all { grid-column: auto; } }
     .agent-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
     .agent-facts { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
     .agent-fact { min-width: 0; padding: 9px 10px; background: var(--panel-alt); border-radius: 6px; }
@@ -596,7 +600,26 @@
           <div class="agent-fact"><span>자동 분석 가능</span><strong id="youtube-ready-count">0</strong></div>
           <div class="agent-fact"><span>작업 상태</span><strong id="youtube-job-state">Idle</strong></div>
         </div>
-        <p id="youtube-extraction-status" class="muted" role="status" aria-live="polite">YouTube 검색은 metadata 발견 단계입니다. 실제 분석은 별도 허가 영상 등록과 승인된 model registry를 통과한 원본/스트림만 대상으로 하며, 현재 extraction worker는 연결 전입니다.</p>
+        <p id="youtube-extraction-status" class="muted" role="status" aria-live="polite">YouTube 검색은 metadata 발견 단계입니다. 실제 분석은 아래 권리 확인 로컬 영상 화면에서 실행하며, 스트림 adapter는 아직 지원하지 않습니다.</p>
+      </section>
+
+      <section class="form-panel" aria-labelledby="authorized-video-title">
+        <h2 id="authorized-video-title">권리 확인 로컬 영상 실제 분석</h2>
+        <p class="muted">영상 파일의 프레임을 직접 decode합니다. 권리 근거와 증빙 참조가 없으면 실행하지 않으며, 결과는 사람 승인 전까지 Candidate입니다. 업로드 파일과 결과는 로컬 <code>.local/</code>에만 저장됩니다.</p>
+        <div class="video-analysis-form">
+          <label>권리 확인 영상 *<input id="authorized-video-file" type="file" accept="video/*,.mp4,.mov,.mkv,.avi,.webm"></label>
+          <label>권리 근거 *<select id="authorized-video-rights"><option value="Owned">직접 소유</option><option value="CreatorProvided">제작자 제공</option><option value="ContractLicensed">계약 라이선스</option><option value="WrittenPermission">서면 허가</option></select></label>
+          <label>권리 증빙 참조 *<input id="authorized-video-proof" autocomplete="off" placeholder="예: 계약서/동의서 문서 ID"></label>
+          <label class="span-all">발견 자료 참조 (선택)<input id="authorized-video-discovery-ref" autocomplete="off" placeholder="예: YouTube video ID 또는 내부 자료 ID (영상 다운로드 경로가 아님)"></label>
+          <div class="button-row span-all">
+            <button id="authorized-video-start" type="button" class="primary">실제 영상 분석 시작</button>
+            <button id="authorized-video-stop" type="button" class="danger" disabled>분석 정지</button>
+            <button id="authorized-video-result-export" type="button" disabled>최근 결과 JSON 내보내기</button>
+          </div>
+          <progress id="authorized-video-progress" class="span-all" max="1" value="0"></progress>
+          <p id="authorized-video-status" class="muted span-all" role="status" aria-live="polite">영상과 권리 증빙을 선택하면 실제 프레임 분석을 시작할 수 있습니다.</p>
+        </div>
+        <div id="authorized-video-candidates" class="youtube-video-list"><p class="empty">아직 영상 분석 후보가 없습니다.</p></div>
       </section>
 
       <div class="tables-grid">
@@ -769,6 +792,8 @@
     const EVIDENCE_SCOPE_STORAGE_KEY = "openxontology-evidence-discovery-scope-v1";
     const INSTANCE_LIBRARY_STORAGE_KEY = "openxontology-instance-candidate-library-v1";
     const YOUTUBE_WORKSPACE_STORAGE_KEY = "openxontology-youtube-extraction-workspace-v1";
+    const VIDEO_ANALYSIS_RESULTS_STORAGE_KEY = "openxontology-video-analysis-results-v1";
+    const VIDEO_REVIEW_DECISIONS_STORAGE_KEY = "openxontology-video-review-decisions-v1";
     const YOUTUBE_DISCOVERY_BATCH_SCHEMA_VERSION = "1.0.0";
     const YOUTUBE_EXECUTION_MODE = "DirectSearchControlPlane";
     const MAX_PUBLIC_EXCERPT = 900;
@@ -4645,6 +4670,47 @@
       return "NotEligible";
     }
 
+    function normalizeVideoAnalysisResults(value) {
+      const results = Array.isArray(value) ? value : [];
+      const byId = new Map();
+      results.forEach(result => {
+        if (!result || result.kind !== "video-analysis-result" || result.schemaVersion !== "1.0.0" || !textValue(result.analysis?.id)) return;
+        byId.set(result.analysis.id, result);
+      });
+      return [...byId.values()].slice(-100);
+    }
+
+    function loadVideoAnalysisResults() {
+      try { return normalizeVideoAnalysisResults(JSON.parse(localStorage.getItem(VIDEO_ANALYSIS_RESULTS_STORAGE_KEY) || "[]")); }
+      catch (error) { return []; }
+    }
+
+    function saveVideoAnalysisResults(results) {
+      localStorage.setItem(VIDEO_ANALYSIS_RESULTS_STORAGE_KEY, JSON.stringify(normalizeVideoAnalysisResults(results)));
+    }
+
+    function loadVideoReviewDecisions() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(VIDEO_REVIEW_DECISIONS_STORAGE_KEY) || "[]");
+        return (Array.isArray(raw) ? raw : []).filter(item => textValue(item?.candidateId) && new Set(["Approved", "Discarded"]).has(item?.decision));
+      } catch (error) { return []; }
+    }
+
+    function videoReviewStatus(candidateId) {
+      return [...videoReviewDecisions].reverse().find(item => item.candidateId === candidateId)?.decision || "Candidate";
+    }
+
+    function decideVideoCandidate(candidateId, decision) {
+      if (!new Set(["Approved", "Discarded"]).has(decision)) return;
+      videoReviewDecisions.push({
+        id: `VID-REV-${new Date().toISOString().replace(/[^0-9]/g, "").slice(0, 14)}-${String(videoReviewDecisions.length + 1).padStart(4, "0")}`,
+        candidateId, decision, decidedAt: new Date().toISOString()
+      });
+      localStorage.setItem(VIDEO_REVIEW_DECISIONS_STORAGE_KEY, JSON.stringify(videoReviewDecisions));
+      renderAuthorizedVideoResults();
+      drawInstanceGraph();
+    }
+
     let operationalWorkspace = loadOperationalWorkspace();
     let draft = loadDraft();
     let evidenceScope = loadEvidenceDiscoveryScope(legacyEvidenceScopeSeed);
@@ -4653,6 +4719,10 @@
     }
     let instanceLibrary = loadInstanceLibrary();
     let youtubeWorkspace = loadYoutubeWorkspace();
+    let videoAnalysisResults = loadVideoAnalysisResults();
+    let videoReviewDecisions = loadVideoReviewDecisions();
+    let activeVideoJobId = "";
+    let activeVideoJobPoll = null;
     let lastImportedAgentRun = (() => {
       const importedRun = instanceLibrary.discoveryRuns
         .filter(run => run.policy === DAILY_AGENT_POLICY.version)
@@ -5789,6 +5859,156 @@
         container.append(card);
       });
       if (!listed.length) container.append(makeTextElement("p", "검색된 신규·중복 제외 영상이 없습니다.", "empty"));
+      renderAuthorizedVideoResults();
+    }
+
+    function renderAuthorizedVideoResults() {
+      const container = document.getElementById("authorized-video-candidates");
+      if (!container) return;
+      container.replaceChildren();
+      [...videoAnalysisResults].reverse().forEach(result => {
+        const analysis = result.analysis || {};
+        const card = document.createElement("article");
+        card.className = "youtube-video-card";
+        const header = document.createElement("header");
+        const heading = document.createElement("div");
+        heading.append(makeTextElement("strong", `분석 ${analysis.id || "ID 미상"}`), makeTextElement("span", `${analysis.startedAt || "시각 미상"} · ${result.mediaSha256?.slice(0, 12) || "hash 없음"}`, "uml-stereotype"));
+        header.append(heading, makeTextElement("span", analysis.state || "Unknown", "status-chip"));
+        const meta = document.createElement("div");
+        meta.className = "youtube-video-meta";
+        [
+          `구간 ${result.segments?.length || 0}`,
+          `신규 후보 ${result.situationCandidates?.length || 0}`,
+          `고비용 분석 frame ${result.summary?.analyzedFrames || 0}`,
+          `중복 판정 ${result.deduplication?.filter(item => item.disposition === "DuplicateSuppressed").length || 0}`
+        ].forEach(value => meta.append(makeTextElement("span", value)));
+        card.append(header, meta);
+        (result.situationCandidates || []).forEach(candidate => {
+          const item = document.createElement("p");
+          item.append(makeTextElement("strong", "«SituationCandidate» "), document.createTextNode(candidate.naturalLanguageSummary || candidate.id));
+          card.append(item);
+          const review = videoReviewStatus(candidate.id);
+          const actions = document.createElement("div");
+          actions.className = "button-row";
+          actions.append(makeTextElement("span", review, "status-chip"));
+          const approve = document.createElement("button");
+          approve.type = "button";
+          approve.textContent = "후보 승인";
+          approve.className = "primary";
+          approve.disabled = review === "Approved";
+          approve.addEventListener("click", () => decideVideoCandidate(candidate.id, "Approved"));
+          const discard = document.createElement("button");
+          discard.type = "button";
+          discard.textContent = "후보 폐기";
+          discard.className = "danger";
+          discard.disabled = review === "Discarded";
+          discard.addEventListener("click", () => decideVideoCandidate(candidate.id, "Discarded"));
+          actions.append(approve, discard);
+          card.append(actions);
+        });
+        (result.summary?.diagnostics || []).forEach(message => card.append(makeTextElement("p", message, "muted")));
+        container.append(card);
+      });
+      if (!videoAnalysisResults.length) container.append(makeTextElement("p", "아직 영상 분석 후보가 없습니다.", "empty"));
+      document.getElementById("authorized-video-result-export").disabled = !videoAnalysisResults.length;
+    }
+
+    async function pollAuthorizedVideoJob(jobId) {
+      if (!jobId || jobId !== activeVideoJobId) return;
+      const status = document.getElementById("authorized-video-status");
+      try {
+        const response = await fetch(`/api/video/jobs/${encodeURIComponent(jobId)}`, {headers: {"Accept": "application/json"}});
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.job) throw new Error(payload.error || `backend HTTP ${response.status}`);
+        const job = payload.job;
+        document.getElementById("authorized-video-progress").value = Number(job.progress || 0);
+        status.textContent = `${job.state} · ${job.message || "상태 확인 중"}${job.error ? ` · ${job.error}` : ""}`;
+        status.className = job.state === "Failed" ? "error-text span-all" : "muted span-all";
+        const active = new Set(["Queued", "Running", "StopRequested"]).has(job.state);
+        document.getElementById("authorized-video-start").disabled = active;
+        document.getElementById("authorized-video-stop").disabled = !new Set(["Queued", "Running"]).has(job.state);
+        if (active) {
+          activeVideoJobPoll = setTimeout(() => pollAuthorizedVideoJob(jobId), 1000);
+          return;
+        }
+        activeVideoJobId = "";
+        activeVideoJobPoll = null;
+        if (job.result) {
+          videoAnalysisResults = normalizeVideoAnalysisResults([...videoAnalysisResults, job.result]);
+          saveVideoAnalysisResults(videoAnalysisResults);
+          renderAuthorizedVideoResults();
+          drawInstanceGraph();
+          status.textContent = `${job.state} · 후보 ${job.result.situationCandidates?.length || 0}건이 인스턴스 관계 탭에 Candidate로 반영되었습니다.`;
+        }
+      } catch (error) {
+        activeVideoJobId = "";
+        document.getElementById("authorized-video-start").disabled = false;
+        document.getElementById("authorized-video-stop").disabled = true;
+        status.textContent = `영상 분석 상태 확인 실패: ${error?.message || "backend 연결을 확인하세요."}`;
+        status.className = "error-text span-all";
+      }
+    }
+
+    function setupAuthorizedVideoAnalysis() {
+      document.getElementById("authorized-video-start").addEventListener("click", async () => {
+        const file = document.getElementById("authorized-video-file").files[0];
+        const rightsBasis = document.getElementById("authorized-video-rights").value;
+        const proof = document.getElementById("authorized-video-proof").value.trim();
+        const discoveryRef = document.getElementById("authorized-video-discovery-ref").value.trim();
+        const status = document.getElementById("authorized-video-status");
+        if (!file || !proof) {
+          status.textContent = "영상 파일과 권리 증빙 참조를 모두 입력하세요.";
+          status.className = "error-text span-all";
+          return;
+        }
+        document.getElementById("authorized-video-start").disabled = true;
+        document.getElementById("authorized-video-progress").value = 0;
+        status.className = "muted span-all";
+        status.textContent = "권리 확인 영상을 로컬 backend로 전달하고 있습니다…";
+        try {
+          const response = await fetch("/api/video/analyze", {
+            method: "POST",
+            headers: {
+              "Content-Type": file.type || "application/octet-stream",
+              "Accept": "application/json",
+              "X-Video-Filename": encodeURIComponent(file.name),
+              "X-Rights-Basis": rightsBasis,
+              "X-Rights-Proof": encodeURIComponent(proof),
+              "X-Discovery-Ref": encodeURIComponent(discoveryRef)
+            },
+            body: file
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok || !payload.job?.id) throw new Error(payload.error || `backend HTTP ${response.status}`);
+          activeVideoJobId = payload.job.id;
+          document.getElementById("authorized-video-stop").disabled = false;
+          await pollAuthorizedVideoJob(activeVideoJobId);
+        } catch (error) {
+          document.getElementById("authorized-video-start").disabled = false;
+          status.textContent = `실제 영상 분석 시작 실패: ${error?.message || "backend 연결을 확인하세요."}`;
+          status.className = "error-text span-all";
+        }
+      });
+
+      document.getElementById("authorized-video-stop").addEventListener("click", async () => {
+        if (!activeVideoJobId) return;
+        const response = await fetch(`/api/video/jobs/${encodeURIComponent(activeVideoJobId)}/stop`, {method: "POST", headers: {"Accept": "application/json"}});
+        const payload = await response.json().catch(() => ({}));
+        document.getElementById("authorized-video-status").textContent = response.ok ? "StopRequested · 현재 구간 checkpoint에서 정지합니다." : `정지 요청 실패: ${payload.error || response.status}`;
+        document.getElementById("authorized-video-stop").disabled = true;
+      });
+
+      document.getElementById("authorized-video-result-export").addEventListener("click", () => {
+        const result = videoAnalysisResults[videoAnalysisResults.length - 1];
+        if (!result) return;
+        const blob = new Blob([JSON.stringify(result, null, 2)], {type: "application/json"});
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `${result.analysis.id}.result.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      });
+      renderAuthorizedVideoResults();
     }
 
     function setupYoutubeWorkspace() {
@@ -7566,6 +7786,7 @@
       if (!stereotype && node?.kind === "base") stereotype = "NamedIndividual";
       if (!stereotype && node?.kind === "evidence") stereotype = textValue(node.sourceType) || "SourceRecord";
       if (!stereotype && node?.kind === "candidate") stereotype = textValue(node.candidateKind) || "SituationCandidate";
+      if (!stereotype && node?.kind === "video") stereotype = textValue(node.videoKind) || "VideoObservedInstance";
       if (!stereotype && node?.kind === "approved") stereotype = textValue(node.candidateKind) === "SituationCandidate" ? "ApprovedOperationalSituation" : "ApprovedOntologyInstance";
       if (!stereotype && node?.kind === "operational" && node.operationalLevel === "InferredSituation") stereotype = "InferredOperationalSituation";
       if (!stereotype && node?.kind === "operational" && node.operationalLevel === "TemporalScenario") stereotype = "TemporalScenario";
@@ -7598,6 +7819,7 @@
 
     function buildInstanceGraph() {
       const filter = instanceFilter.value;
+      const videoResults = typeof videoAnalysisResults === "undefined" ? [] : videoAnalysisResults;
       const showBase = filter === "all" || filter === "base";
       const showCandidate = filter === "all" || filter === "candidate";
       const showApproved = filter === "all" || filter === "approved";
@@ -7932,6 +8154,46 @@
         });
       }
 
+      if (showCandidate || showApproved) {
+        videoResults.forEach(result => {
+          (result.situationCandidates || []).forEach(candidate => {
+            const reviewStatus = typeof videoReviewStatus === "function" ? videoReviewStatus(candidate.id) : "Candidate";
+            if (reviewStatus === "Approved" && !showApproved) return;
+            if (reviewStatus !== "Approved" && !showCandidate) return;
+            const situationKey = `video-situation:${candidate.id}`;
+            nodes.set(situationKey, {
+              id: situationKey, kind: "video", videoKind: reviewStatus === "Approved" ? "ApprovedVideoSituation" : "VideoSituationCandidate", reviewStatus,
+              label: candidate.naturalLanguageSummary || candidate.id, subtitle: "영상 관찰 상황",
+              sourceId: candidate.id, description: candidate.naturalLanguageSummary,
+              semanticFingerprint: candidate.situationFingerprint,
+              rdfTypeIris: ["urn:openxontology:application#InferredOperationalSituation"],
+              analysisId: result.analysis?.id, mediaSha256: result.mediaSha256,
+              segmentRefs: candidate.segmentRefs || []
+            });
+            addRdfType(situationKey, "urn:openxontology:application#InferredOperationalSituation");
+            (candidate.instances || []).forEach(instance => {
+              const instanceKey = `video-instance:${candidate.id}:${instance.localId}`;
+              nodes.set(instanceKey, {
+                id: instanceKey, kind: "video", videoKind: "ObservedOntologyInstance", reviewStatus,
+                label: instance.label || localName(instance.classIri), subtitle: "영상 관찰 인스턴스",
+                sourceId: instance.localId, description: (instance.limitations || []).join(" · "),
+                semanticClassIri: instance.classIri, rdfTypeIris: [instance.classIri],
+                mappingStatus: instance.mappingStatus, mappingReason: instance.mappingBasis,
+                confidence: instance.confidence, trackRef: instance.trackRef,
+                analysisId: result.analysis?.id, segmentRefs: instance.evidenceRefs || []
+              });
+              addRdfType(instanceKey, instance.classIri);
+              addEdge({source: situationKey, target: instanceKey, label: "containsObservation", kind: "mapping"});
+            });
+            (candidate.relations || []).forEach(relation => {
+              const source = `video-instance:${candidate.id}:${relation.subject}`;
+              const target = `video-instance:${candidate.id}:${relation.object}`;
+              if (nodes.has(source) && nodes.has(target)) addEdge({source, target, label: localName(relation.predicateIri), kind: "mapping"});
+            });
+          });
+        });
+      }
+
       if (showDraft) {
         let assetKey = null;
         if (draft.asset.id || draft.asset.name) {
@@ -7987,6 +8249,7 @@
       if (node.kind === "class" && node.operationalLevel === "OperationalClass") values.push(["Catalog 이름", node.catalogLabel || node.label], ["검토 상태", node.reviewStatus], ["Catalog 레코드 ID", node.sourceId], ["Revision", node.revision], ["선택 방식", node.mappingStatus], ["선택 근거", node.mappingReason || "미지정"], ["Catalog 출처", `${node.catalogSourceId}@${node.catalogSourceRevision}`], ["원문 위치", node.sourceRef || "미지정"]);
       if (node.kind === "class" && node.conceptDetails) values.push(["개념 종류", node.conceptDetails.conceptKind], ["상세 분류", node.conceptDetails.category], ["시간 성격", node.conceptDetails.temporalNature], ["적용 대상", (node.conceptDetails.appliesTo || []).join(", ")], ["관찰값", (node.conceptDetails.observables || []).join(", ")], ["포함 기준", (node.conceptDetails.inclusionCriteria || []).join(" · ")], ["제외 기준", (node.conceptDetails.exclusionCriteria || []).join(" · ")], ["파라미터 슬롯", (node.conceptDetails.parameterSlots || []).map(slot => `${slot.name} [${slot.unit}] ${slot.valueStatus}`).join(" · ")]);
       if (node.kind === "base") values.push(["출처", "원본 TTL"], ["IRI", node.iri]);
+      if (node.kind === "video") values.push(["상태", `${node.reviewStatus} · 영상 자동 관찰`], ["분석 ID", node.analysisId || "미지정"], ["관찰 ID", node.sourceId || "미지정"], ["구간", (node.segmentRefs || []).join(", ") || "미지정"], ["매핑", node.mappingStatus || "상황 graph"], ["매핑 근거", node.mappingReason || "영상 구간에 포함된 관찰"], ["신뢰도", Number.isFinite(node.confidence) ? String(node.confidence) : "상황 수준"], ["Track", node.trackRef || "해당 없음"], ["Semantic fingerprint", node.semanticFingerprint || "해당 없음"], ["Media SHA-256", node.mediaSha256 || "상황 상위 노드에서 확인"]);
       if (node.kind === "evidence") values.push(["종류", "SourceRecord"], ["수집 플랫폼", node.provider || "미지정"], ["원 매체", node.publisher || "미지정"], ["언어", node.language || "미지정"], ["매체 국가", node.sourceCountry || node.jurisdiction || "미지정"], ["귀속", node.attribution || "미지정"], ["증거 수준", node.evidenceLevel || "미지정"], ["증거 역할", node.evidenceRole || "미지정"], ["자료 레코드 ID", node.sourceId || "미지정"], ["레코드 일자", node.recordDate || "미지정"], ["수집 시각", node.retrievedAt || "미지정"], ["탐색 실행", node.discoveryRunId || "미지정"], ["Planner", node.discoveryPlannerKind || "미지정"], ["탐색 정책", node.discoveryPolicy || "미지정"], ["자료원 계획 이유", node.discoveryReason || "미지정"], ["레코드 일치 용어", (node.matchedTerms || []).join(", ") || "미지정"], ["후보 포함 이유", node.candidateInclusionReason || "이전 형식에서 미보존"]);
       if (node.kind === "candidate") {
         values.push(["상태", "Candidate · 자동 생성"], ["신규성", node.novelty || "legacy 미판정"], ["식별 범위", node.identityScope || "미지정"], ["후보 ID", node.sourceId], ["인스턴스 키", node.instanceKey], ["제안 클래스 (proposedType)", byId.get(node.semanticClassIri)?.label || "미지정"], ["상황", node.situationKind || "미지정"], ["요구", node.demandKind || "미지정"], ["반응", node.responseKind || "미지정"], ["구성품 계열", node.componentFamily || "미지정"], ["근거 수", String(node.evidenceCount || 0)], ["근거 병합", node.mergeable ? "같은 추상화 수준의 exact fingerprint만 병합" : "source-bound"], ["Semantic fingerprint", node.semanticFingerprint || "미지정"], ["Planner", node.plannerKind || "미지정"], ["생성 정책", node.generationPolicy || "미지정"], ["생성 이유", node.generationReason || "미지정"], ["추천 근거", node.mappingReason || "미지정"], ["갱신 시각", node.updatedAt || "미지정"]);
@@ -8046,8 +8309,8 @@
         instanceGraphFocusHistory = [];
       }
       const graphData = instanceGraphFocusId ? relatedGraphSlice(fullGraphData.nodes, fullGraphData.edges, instanceGraphFocusId) : fullGraphData;
-      const rankByKind = {evidence: 0, base: 1, candidate: 1, approved: 1, operational: 1, assessment: 2, asset: 2, draft: 2, class: 3};
-      const orderByKind = {evidence: 0, base: 0, candidate: 1, approved: 2, operational: 3, assessment: 0, asset: 2, draft: 3, class: 0};
+      const rankByKind = {evidence: 0, base: 1, candidate: 1, video: 1, approved: 1, operational: 1, assessment: 2, asset: 2, draft: 2, class: 3};
+      const orderByKind = {evidence: 0, base: 0, candidate: 1, video: 2, approved: 3, operational: 4, assessment: 0, asset: 2, draft: 3, class: 0};
       const layoutNodes = graphData.nodes.map(node => ({
         id: node.id,
         rank: rankByKind[node.kind] === undefined ? 1 : rankByKind[node.kind],
@@ -8184,7 +8447,8 @@
       instancePositions = positions;
       document.getElementById("instance-graph-back").disabled = instanceGraphFocusHistory.length === 0;
       document.getElementById("instance-related-only").disabled = !selectedInstanceId || selectedInstanceId === instanceGraphFocusId;
-      document.getElementById("instance-summary").textContent = `원본 ${data.stats.namedInstances.toLocaleString()} · 운용 분류 클래스 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 가능성 평가 ${operationalWorkspace.assessments.length} · 외부 후보 ${instanceLibrary.instances.length} · 기존 승인 ${approvedMappings.length} · 모델 요소 ${draft.elements.length}`;
+      const videoCandidateCount = (typeof videoAnalysisResults === "undefined" ? [] : videoAnalysisResults).reduce((total, result) => total + (result.situationCandidates?.length || 0), 0);
+      document.getElementById("instance-summary").textContent = `원본 ${data.stats.namedInstances.toLocaleString()} · 운용 분류 클래스 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 가능성 평가 ${operationalWorkspace.assessments.length} · 외부 후보 ${instanceLibrary.instances.length} · 영상 후보 ${videoCandidateCount} · 기존 승인 ${approvedMappings.length} · 모델 요소 ${draft.elements.length}`;
       instanceCamera.setBase({x: 0, y: 0, width, height});
     }
 
@@ -8235,6 +8499,7 @@
 
     setupOperationalWorkspace();
     setupYoutubeWorkspace();
+    setupAuthorizedVideoAnalysis();
     refreshPendingCandidates();
     updateClassResults();
     updateClassDetails();

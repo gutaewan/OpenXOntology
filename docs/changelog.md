@@ -1,5 +1,19 @@
 # 명세 변경 이력
 
+## 1.2.0 — 2026-12-07
+
+- 권리 근거와 증빙 참조가 있는 로컬 영상 파일을 실제 decode하는
+  `tools/video_analysis_worker.py`와 비동기 시작·상태·협력적 정지 API를 구현
+- OpenCV 기반 저비용 scene/motion pass 뒤 신규 구간만 pinned DETR로 검출하고,
+  IoU track과 OpenXOntology 객체·활동 class 및 `hasParticipant` 관계 Candidate 생성
+- media SHA-256은 decode 전, segment fingerprint는 검출 전, 정규화 상황 graph는
+  Candidate 생성 전에 exact 중복을 억제하고 기존 결과 참조를 보존
+- Apache-2.0 DETR 가중치 revision과 개별 artifact SHA-256을 model registry에 고정하고,
+  승인·라이선스·상업 이용·해시 gate를 모두 통과해야 실행하도록 제한
+- YouTube 탭에 권리 확인 로컬 영상 등록·진행률·정지·결과 내보내기와 후보 목록을
+  추가하고, 결과 인스턴스·관계를 `인스턴스 관계` 동적 graph에 Candidate로 투영
+- Ultralytics는 사용하지 않으며, 자동 승인·자동 위험평가·OpenXOntology 변경은 하지 않음
+
 ## 1.1.0 — 2026-12-07
 
 - `REQ-VID-008`~`014`로 YouTube metadata와 허가 영상 입력을 분리하고 실제 영상

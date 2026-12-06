@@ -26,9 +26,25 @@
         "id": {"type": "string", "minLength": 1},
         "version": {"type": "string", "minLength": 1},
         "role": {"enum": ["Detection", "Segmentation", "TemporalAction", "Embedding"]},
-        "runtime": {"enum": ["ONNXRuntime", "OpenVINO", "Native"]},
+        "runtime": {"enum": ["ONNXRuntime", "OpenVINO", "PyTorch", "Native"]},
         "artifactRef": {"type": "string", "minLength": 1},
         "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "companionArtifacts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["artifactRef", "sha256"],
+            "properties": {
+              "artifactRef": {"type": "string", "minLength": 1},
+              "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+            }
+          }
+        },
+        "repositoryId": {"type": "string"},
+        "repositoryRevision": {"type": "string"},
+        "adapter": {"type": "string"},
         "codeLicense": {"type": "string", "minLength": 1},
         "weightLicense": {"type": "string", "minLength": 1},
         "trainingDataRefs": {

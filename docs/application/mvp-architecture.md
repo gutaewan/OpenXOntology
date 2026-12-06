@@ -95,6 +95,12 @@ YouTube 경로도 자동화 결과를 Candidate graph까지만 전달합니다. 
 instance 관계만 전달하고 선택 class는 `rdf:type` 또는 `proposedType` 속성으로
 표시합니다.
 
+권리 확인 로컬 파일은 loopback backend가 비동기 worker에 전달합니다. worker는
+media hash gate, 저비용 motion/scene 탐색, 승인 DETR 검출, IoU track, Base class
+mapping과 exact 상황 graph 중복 억제를 수행합니다. 결과와 권리 source artifact는
+`.local/video-analysis-output/`에 남으며 UI localStorage에는 검토용 결과만 투영됩니다.
+프로세스 재시작 후 작업 재개와 HLS·RTSP·WebRTC 입력은 아직 지원하지 않습니다.
+
 전체 영상을 균등 프레임 캡처하는 경로는 사용하지 않습니다. Phase 2 목표 계약은
 source-level 권리와 원본/스트림 endpoint가 확인된 `AutoAnalysisEligible` 입력만
 적응형 시간 분석으로 처리하며 일반 YouTube player 화면 캡처나 headless 우회는 입력

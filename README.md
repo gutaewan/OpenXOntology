@@ -22,7 +22,10 @@ ASAM이 공개한 **OpenXOntology Concept v1.0.0** 배포본과, Turtle/OWL 온�
 - `tools/openxontology.py`: 메타데이터 확인, 검색, SPARQL 실행 도구
 - `tools/visualize_ontology.py`: 온톨로지·인스턴스·플랜트 모델 워크벤치 생성기
 - `tools/youtube_search_server.py`: API key를 브라우저에 노출하지 않는 YouTube
-  metadata 직접 검색용 loopback backend
+  metadata 직접 검색과 권리 확인 로컬 영상 분석용 loopback backend
+- `tools/video_analysis_worker.py`: scene/motion 탐색, DETR 객체 검출, IoU tracking,
+  OpenXOntology Candidate graph 생성과 exact 중복 억제 worker
+- `config/video-model-registry.json`: 승인 모델 revision·라이선스·artifact checksum gate
 - `queries/list_classes.rq`: SPARQL 예제
 - `docs/`: 승인된 MVP 요구사항과 온톨로지·자료원·플랜트 모델 명세
 - `visualization/openxontology.html`: 현재 TTL에서 생성된 자체 포함형 플랜트 모델 워크벤치
@@ -86,8 +89,8 @@ make visualize
   온톨로지 정합성, 출처·제한과 운용상황 전달 가능성을 검토하고 승인·폐기
 - `YouTube 운용상황 추출`: `신규 영상 검색`을 누르면 로컬 backend가 공식 Data
   API를 직접 검색해 신규·유사 차량 주행 후보와 권리·원본 gate를 표시. 준비된
-  영상의 추출 시작·협력적 정지 작업요청을 관리하며 실제 영상 분석은 권리 확인
-  원본을 다루는 별도 extraction worker가 필요
+  영상 metadata와 독립적으로 권리 확인 로컬 파일을 등록해 실제 frame 분석을
+  시작·협력적 정지하고 Candidate 인스턴스 graph와 JSON 결과를 검토
 - `플랜트 모델 구성`: Draft 모델 자산과 안정적 요소 ID, OpenXOntology 클래스
   바인딩, 독립 `PlantModelTargetProfile`, 요소별 P-Level, 모델 경로·인터페이스,
   요소 관계와 승인 인스턴스 바인딩 작성·검증 및 JSON 교환
@@ -108,9 +111,9 @@ make visualize
 
 YouTube 기능은 사전 승인 없이 YouTube 시청각 콘텐츠를 다운로드·캐시하지
 않습니다. video ID·URL exact 중복은 제외하고 near duplicate는 `Similar`로 남기며,
-현재 control plane은 `AuthorizedForAnalysis` 권리와 원본 SHA-256·locator가 모두
-있는 파일만 작업요청에 포함합니다. 권리 확인 스트림의 authorization snapshot·
-source revision·locator 계약과 실제 분석 worker는 후속 구현 범위입니다. 전체
+현재 분석 경로는 권리 근거·증빙 참조가 있는 로컬 파일만 처리합니다. media exact
+hash, segment fingerprint, 상황 graph fingerprint 중복을 순서대로 억제하며 권리
+확인 스트림의 authorization snapshot·source revision·locator adapter는 후속 범위입니다. 전체
 전략과 단계별 라이브러리는
 [`docs/video/youtube-operational-instance-extraction.md`](docs/video/youtube-operational-instance-extraction.md)에
 정리되어 있습니다.
@@ -129,6 +132,18 @@ source revision·locator 계약과 실제 분석 worker는 후속 구현 범위�
 
 직접 검색은 HTML 파일을 단독으로 여는 방식이 아니라 API key를 보호하는 로컬
 backend와 함께 실행합니다.
+
+최초 1회 승인 모델을 설치하고 checksum을 확인합니다.
+
+```bash
+make video-model-setup
+```
+
+로컬 영상 분석만 사용할 때는 YouTube API key가 없어도 서버를 시작할 수 있습니다.
+
+```bash
+make youtube-app
+```
 
 먼저 Google Cloud Console에서 YouTube Data API v3를 활성화하고, 해당 API로 사용을
 제한한 API key를 발급합니다. 키 값은 파일이나 git 설정에 저장하지 않습니다.

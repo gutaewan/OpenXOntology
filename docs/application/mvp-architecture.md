@@ -33,7 +33,7 @@ OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
 | Operational Situation Workspace | 내장 baseline과 추가 classification bundle의 상세 profile 분류 개념, ontology relation·rule, 자연어 관계 추론 상황, 시간 시나리오 revision을 검토 |
 | Relation Inference | 연결된 상황 graph를 결정적으로 생성. local v1은 명시 assertion의 predicate·끝점 차원·역할·cardinality를 closed-world로 검사하고, hierarchy/property path와 `requires/excludes` closure는 후속 profile로 확장 |
 | Combination Assessment | 구조·의미·시간·물리·모델 적용성 Gate와 가정·판정 근거 관리 |
-| Ontology & Model Workbench | 전체 폭 그래프에서 온톨로지 구조·원본 인스턴스·플랜트 모델 초안과 의미 바인딩을 탐색하고, 더블클릭한 노드의 직접 연결 관계에 집중하며 선택 인스턴스의 UML stereotype·속성을 오른쪽 패널에서 검토 |
+| Ontology & Model Workbench | 온톨로지 구조는 클래스 계층·관계 그래프·선택 클래스 속성의 3패널에서 상속·property·OWL restriction·연결 인스턴스를 탐색하고, 인스턴스 관계 그래프에서는 원본 인스턴스·플랜트 모델 초안과 의미 바인딩을 탐색하며 더블클릭한 노드의 직접 연결 관계와 선택 속성을 검토 |
 | Impact Explorer | 논리·증거·규칙·모델·검증·출력 영향 표시 |
 | Plant Model Registry | 모델 asset·revision·독립 `PlantModelTargetProfile`·요소·파라미터·유효영역 관리 |
 | Validation | 상황에서 파생된 시험 명세와 revision 고정 결과 관리 |

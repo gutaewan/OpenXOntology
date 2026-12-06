@@ -8,7 +8,7 @@
 
 | 현재 화면 | 책임 |
 |---|---|
-| 온톨로지 구조 | 클래스 검색, 직접 상속·다중상속, 정의와 IRI 탐색 |
+| 온톨로지 구조 | 좌측 클래스 계층, 중앙 관계 그래프, 우측 선택 클래스의 정의·속성·제약·연결 인스턴스 탐색 |
 | 인스턴스 관계 | 원본 인스턴스, 보존된 SourceRecord·후보, `OperationalClassificationConcept`·reified ontology relation·추론 상황·시간 시나리오·검토 revision과 플랜트 모델 초안·바인딩을 구분해 가시화하고 선택 노드 속성을 오른쪽 패널에 표시 |
 | 운용상황 워크스페이스 | `OPERATIONAL.md` seed와 추가 `CatalogDesignSource` bundle의 분류 개념·관계·rule, 추론 상황, 시간 시나리오와 가능성 평가 검토 |
 | 독립 Daily Agent 검토함 | 독립 일일 탐색 agent의 proposal batch JSON 가져오기, 신규·정확 중복·유사·온톨로지 정합성 검토와 사람 승인 전달 |
@@ -30,8 +30,13 @@
 - `Auto Layout`으로 node collision 제거, 컴포넌트·계층 간격 조정과 간선 교차 감소
 - 노드를 더블클릭해 해당 노드와 직접 연결된 이웃·간선만 표시하고 `뒤로가기`로
   직전 집중 범위를 복원
-- 온톨로지 그래프는 탭의 전체 가용 폭에 표시하고, 인스턴스 노드를 선택하면
-  오른쪽 속성 패널을 열어 상세를 표시
+- 온톨로지 구조는 좌측 클래스 계층·중앙 관계 그래프·우측 선택 속성의 3패널로
+  표시하고, 인스턴스 관계 그래프는 노드를 선택하면 오른쪽 속성 패널을 열어 상세 표시
+- 클래스 계층은 다중 상속 클래스를 대표 경로에 한 번 표시하고 추가 상위 수를
+  표시하며, 우측에는 전체 직접 상·하위 관계를 보존
+- 선택 클래스의 직접·상속 object/datatype property domain·range, OWL 익명 restriction과
+  원본 `rdf:type`·분류 개념 `denotesClass`·승인 `approvedAs`·후보 `proposedType`·
+  플랜트 모델 의미 바인딩을 관계 종류별로 구분해 표시
 - 인스턴스 노드 종류를 UML stereotype으로 표시하고 compact 노드의 승인 상태는
   색으로 축약하되 상태 텍스트는 속성 패널과 노드 `aria-label`에 보존
 - 전체 보기, 선택 중심, 확대·축소 버튼과 현재 배율 표시
@@ -78,8 +83,9 @@
 
 클래스·상속 탐색 범위로 `REQ-VIS-001`을, 동적 이동·확대·축소로
 `REQ-VIS-003`을, 노드 drag·자동 배치로 `REQ-VIS-006`을, 직접 연결 집중 보기와
-전체 폭 그래프로 `REQ-VIS-007`~`008`을, 인스턴스 선택 속성 패널과 UML
-stereotype으로 `REQ-VIS-009`를, 운용상황 승인 진행·후속 절차 가시화로
+직접 연결 집중 보기로 `REQ-VIS-007`을, 인스턴스 선택 속성 패널과 UML
+stereotype으로 `REQ-VIS-009`를, 온톨로지 구조 3패널 탐색으로 `REQ-VIS-011`을,
+운용상황 승인 진행·후속 절차 가시화로
 `REQ-VIS-010`을, 원본·초안 인스턴스
 관계로 `REQ-VIS-004`를, 플랜트 모델
 초안 구성으로 `REQ-MDL-003`, 검색·모델 범위 분리와 바인딩으로
@@ -157,9 +163,14 @@ domain-graph materialization은 후속 구현입니다.
 집중 범위와 선택을 복원합니다. 집중 이력이 없으면 버튼은 비활성화됩니다. 단일
 클릭 선택, 노드 drag, 확대·축소와 Auto Layout은 집중 보기에서도 유지됩니다.
 
-온톨로지 구조 그래프는 탭의 전체 가용 폭을 사용합니다. 인스턴스 관계 그래프는
-선택 전 가용 폭을 사용하고 노드를 선택하면 오른쪽 속성 패널을 열어 종류·계보·
-revision·검토 상태를 표시합니다. 노드 종류는 UML stereotype으로 구분합니다.
+온톨로지 구조 화면은 좌측 클래스 계층, 중앙 관계 그래프, 우측 선택 클래스 속성의
+3패널을 상시 사용합니다. 좌측 계층은 검색·Core/Domain 필터와 연동하며 다중 상속
+클래스를 대표 상위 경로에 한 번 표시하고 `+N`으로 추가 상위를 알립니다. 중앙
+그래프나 좌측 계층에서 클래스를 선택하면 우측에 정의·IRI·namespace, 전체/직접
+상·하위 수, 직접·상속 object/datatype property의 domain/range, OWL restriction과 연결된
+인스턴스·후보·분류 개념·모델 바인딩을 표시합니다. 인스턴스 관계 그래프는 선택 전
+가용 폭을 사용하고 노드를 선택하면 오른쪽 속성 패널을 열어 종류·계보·revision·
+검토 상태를 표시합니다. 노드 종류는 UML stereotype으로 구분합니다.
 compact 노드 면에서는 승인 상태 문구를 반복하지 않고 색으로 축약하지만, 상태
 텍스트를 속성 패널과 SVG 노드 `aria-label`에 계속 제공하므로 색만이 유일한 정보
 전달 수단은 아닙니다. 관계 추론 상황의 긴 기술 trace는 `자세히 보기` modal
@@ -181,7 +192,7 @@ Application Ontology vocabulary TTL, 실제 플랜트 모델 파일·파라미�
 | 뷰 | 목적 | 상태 |
 |---|---|---|
 | 전체 맵 | OpenX Core/Domain, Application, Evidence, Situation, Plant Model 범위 | Planned |
-| 클래스 계층 | 상속·다중상속·정의·제약 확인 | Implemented(명명 상속) |
+| 클래스 계층 | 상속·다중상속·정의·property·OWL restriction·연결 인스턴스 확인 | Implemented(3-panel) |
 | 인스턴스 관계 | 원본·보존 SourceRecord/후보·`OperationalClassificationConcept`·relation trace·추론 상황·시간 시나리오·모델 초안 관계 확인 | Partial(실제 occurrence graph Planned) |
 | 운용상황 워크스페이스 | 다중 설계 source 분류 개념·relation/rule·추론 상황·시간 시나리오와 평가 | Implemented(local draft) |
 | 독립 Daily Agent 검토함 | worker artifact 가져오기, 신규성·정합성 검토와 사람 승인 transfer | Implemented(local review) |

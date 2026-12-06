@@ -208,7 +208,7 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
         result = run_javascript(script)
         self.assertEqual(result, {"nodeCount": 3, "edgeCount": 3})
 
-    def test_focus_navigation_and_full_panel_contract_is_present(self):
+    def test_focus_navigation_and_three_panel_contract_is_present(self):
         for token in (
             'id="class-graph-back"',
             'id="instance-graph-back"',
@@ -219,7 +219,10 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
             "function leaveClassGraphFocus(",
             "function enterInstanceGraphFocus(",
             "function leaveInstanceGraphFocus(",
-            ".ontology-layout .graph-section { grid-column: 1 / -1;",
+            ".ontology-layout .graph-section { grid-column: 2;",
+            ".details { grid-column: 3;",
+            "const classTreePrimaryParent = new Map()",
+            "function classLinkedInstances(classIri)",
             "height: max(600px, calc(100vh - 330px));",
         ):
             with self.subTest(token=token):
@@ -357,6 +360,43 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
             result["fills"],
             ["var(--candidate)", "var(--approved)", "var(--discarded)"],
         )
+
+    def test_class_detail_property_and_instance_aggregation_executes(self):
+        helpers = "\n".join(
+            javascript_function(self.source, name)
+            for name in (
+                "classRelationClosure",
+                "classRelationDistances",
+                "classPropertyEntries",
+                "classLinkedInstances",
+            )
+        )
+        script = textwrap.dedent(
+            f"""
+            function localName(value) {{ return String(value || "").split(/[\\/#]/).pop(); }}
+            function operationalReviewLabel(value) {{ return value; }}
+            const parent = {{id: "Parent", label: "Parent", parents: [], children: ["Child"], properties: [{{propertyIri: "hasPart", propertyLabel: "hasPart", direction: "domain", relatedIris: ["Child"], relatedLabels: ["Child"]}}], restrictions: []}};
+            const child = {{id: "Child", label: "Child", parents: ["Parent"], children: [], properties: [], restrictions: [{{propertyIri: "hasPart", propertyLabel: "hasPart", kind: "someValuesFrom", value: "Child", targetIri: "Child", targetLabel: "Child"}}]}};
+            const byId = new Map([[parent.id, parent], [child.id, child]]);
+            const data = {{instances: [{{id: "base-1", label: "Base child", comment: "base", types: ["Child"]}}], instanceEdges: []}};
+            const operationalWorkspace = {{factors: [{{id: "factor-1", revision: "1", instanceIri: "factor-instance", label: "Factor", code: "F01", openXClassIri: "Child", reviewStatus: "Approved", mappingStatus: "Exact"}}]}};
+            const approvedMappings = [{{id: "approved-1", label: "Approved", candidateKind: "SituationCandidate", typeIri: "Parent", ontologyLevel: "O2", supportingSources: [{{}}]}}];
+            const publicCandidates = [{{id: "candidate-1", label: "Candidate", candidateKind: "SituationCandidate", proposedTypeIri: "Child", ontologyLevel: "O2", supportingSources: [{{}}]}}];
+            const draft = {{elements: [{{id: "element-1", name: "Model element", semanticClassIri: "Child", elementKind: "Subsystem", pLevel: "P2"}}]}};
+            {helpers}
+            function assert(condition, message) {{ if (!condition) throw new Error(message); }}
+            const propertyEntries = classPropertyEntries(child);
+            assert(propertyEntries.length === 2, "child detail includes its direct restriction and inherited parent property");
+            assert(propertyEntries.some(entry => entry.entryKind === "property" && entry.distance === 1), "inherited property records its ancestor distance");
+            assert(propertyEntries.some(entry => entry.entryKind === "restriction" && entry.distance === 0), "direct restriction remains direct");
+            const linked = classLinkedInstances("Parent");
+            assert(linked.length === 5, "parent class aggregates base, classification, approved, candidate, and model links through subclass closure");
+            assert(linked.some(item => item.id === "base-1" && item.relation === "rdf:type + subClassOf*"), "base child instance is inferred for the parent class");
+            assert(linked.some(item => item.id === "factor-instance" && item.relation === "denotesClass"), "classification concept mapping remains distinct from rdf:type");
+            JSON.stringify({{propertyCount: propertyEntries.length, linkedCount: linked.length}});
+            """
+        )
+        self.assertEqual(run_javascript(script), {"propertyCount": 2, "linkedCount": 5})
 
     def test_complete_template_script_has_valid_javascript_syntax(self):
         script_source = (

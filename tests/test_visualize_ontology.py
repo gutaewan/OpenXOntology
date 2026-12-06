@@ -27,7 +27,8 @@ TEST_ONTOLOGY = """
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 
-core:testProperty a owl:ObjectProperty .
+core:testProperty a owl:ObjectProperty ;
+    rdfs:domain domain:Vehicle ; rdfs:range domain:Vehicle .
 core:CoreConcepts a owl:Class ; rdfs:comment "Core root" .
 domain:DomainConcepts a owl:Class ; rdfs:subClassOf core:CoreConcepts .
 domain:Vehicle a owl:Class ; rdfs:subClassOf domain:DomainConcepts ;
@@ -83,6 +84,14 @@ class VisualizeOntologyTests(unittest.TestCase):
             nodes["Car"]["parents"],
             ["http://ontology.asam.net/ontologies/Domain#Vehicle"],
         )
+        self.assertEqual(
+            {property_relation["direction"] for property_relation in nodes["Vehicle"]["properties"]},
+            {"domain", "range"},
+        )
+        self.assertEqual(len(nodes["Car"]["restrictions"]), 1)
+        self.assertEqual(nodes["Car"]["restrictions"][0]["propertyLabel"], "testProperty")
+        self.assertEqual(nodes["Car"]["restrictions"][0]["kind"], "someValuesFrom")
+        self.assertEqual(nodes["Car"]["restrictions"][0]["targetLabel"], "Vehicle")
 
         instances = {instance["label"]: instance for instance in self.dataset["instances"]}
         self.assertEqual(set(instances), {"Ego car", "Lead truck"})
@@ -423,6 +432,36 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn('layerText.textContent = `«${node.layer}»`', rendered)
         self.assertIn('class: "stereotype", x: "78"', rendered)
         self.assertIn("마우스로 드래그해 이동할 수 있으며", rendered)
+
+    def test_html_includes_three_panel_class_hierarchy_and_details(self):
+        focus = resolve_focus(self.dataset, "Vehicle")
+        rendered = render_html(self.dataset, focus, depth=2, max_nodes=20)
+
+        for control_id in (
+            "class-tree-expand-all",
+            "class-tree-collapse-all",
+            "result-list",
+            "detail-stereotype",
+            "class-detail-summary",
+            "class-property-list",
+            "class-property-count",
+            "class-instance-list",
+            "class-instance-count",
+        ):
+            self.assertIn('id="{}"'.format(control_id), rendered)
+        self.assertIn("grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(300px, 380px)", rendered)
+        self.assertIn(".ontology-layout .graph-section { grid-column: 2;", rendered)
+        self.assertIn(".details { grid-column: 3;", rendered)
+        self.assertIn('role="tree" aria-label="OpenXOntology 클래스 계층"', rendered)
+        self.assertIn("const classTreePrimaryParent = new Map()", rendered)
+        self.assertIn("function classLinkedInstances(classIri)", rendered)
+        self.assertIn('"rdf:type + subClassOf*"', rendered)
+        self.assertIn('relation: "denotesClass"', rendered)
+        self.assertIn('relation: "approvedAs"', rendered)
+        self.assertIn('relation: "proposedType"', rendered)
+        self.assertIn("function classPropertyEntries(node)", rendered)
+        self.assertIn("source.properties.forEach(property =>", rendered)
+        self.assertIn("source.restrictions.forEach(restriction =>", rendered)
 
     def test_html_includes_instance_and_plant_model_workbench(self):
         focus = resolve_focus(self.dataset, "Vehicle")

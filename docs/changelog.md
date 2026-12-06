@@ -2,6 +2,12 @@
 
 ## 1.0.0 — 2026-12-06
 
+- `REQ-VIS-011`로 온톨로지 구조 화면을 좌측 클래스 계층·중앙 관계 그래프·우측
+  선택 클래스 속성의 3패널로 전환. 다중 상속은 대표 계층 경로와 추가 상위 수로
+  단순화하고 우측에서 전체 직접 상위를 보존하며, property domain/range·OWL
+  restriction·원본/분류/후보/승인 인스턴스와 모델 의미 바인딩을 구분해 표시.
+  기존 전체 폭 온톨로지 그래프 계약 `REQ-VIS-008`은 이 요구사항으로 대체
+
 - `REQ-SRC-006`과 `REQ-EVD-009`를 추가해 정적 워크벤치와 분리된 독립 worker가
   매일 08:00(Asia/Seoul, GitHub cron 23:00 UTC)에 외부자료를 탐색하도록 전환.
   cron 지연 가능성을 명시하고 `scopeSignature + localDate + policyVersion`으로

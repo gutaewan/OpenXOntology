@@ -90,12 +90,35 @@
     .tab-panel { min-width: 0; }
     .section-intro { padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--panel); }
     .controls { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(130px, 1fr) 90px 110px; gap: 10px; }
-    .ontology-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - 212px); }
+    .ontology-layout { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr) minmax(300px, 380px); min-height: calc(100vh - 212px); align-items: stretch; }
     aside, .graph-section { min-width: 0; padding: 16px; }
-    .ontology-layout .graph-section { grid-column: 1 / -1; grid-row: 1; }
-    .results { grid-column: 1; grid-row: 2; border-top: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--panel); }
-    .details { grid-column: 2; grid-row: 2; border-top: 1px solid var(--border); background: var(--panel); overflow-wrap: anywhere; }
-    #result-list, #relation-list { display: grid; gap: 5px; max-height: calc(100vh - 310px); overflow: auto; }
+    .ontology-layout .graph-section { grid-column: 2; grid-row: 1; }
+    .results { grid-column: 1; grid-row: 1; border-right: 1px solid var(--border); background: var(--panel); }
+    .details { grid-column: 3; grid-row: 1; border-left: 1px solid var(--border); background: var(--panel); overflow-wrap: anywhere; overflow-y: auto; max-height: calc(100vh - 212px); }
+    #result-list { display: grid; gap: 2px; max-height: calc(100vh - 330px); overflow: auto; }
+    #relation-list { display: grid; gap: 5px; }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .tree-actions { display: flex; gap: 4px; }
+    .tree-actions button { min-height: 28px; padding: 3px 6px; font-size: 11px; }
+    .class-tree-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; min-height: 30px; padding-left: calc(var(--tree-depth, 0) * 14px); }
+    .tree-toggle { min-height: 24px; width: 24px; padding: 0; border-color: transparent; background: transparent; }
+    .tree-toggle:disabled { opacity: .35; }
+    .tree-select { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; padding: 3px 6px; text-align: left; border-color: transparent; background: transparent; }
+    .tree-select:hover { border-color: var(--border); }
+    .tree-select[aria-current="true"] { border-color: var(--focus); background: var(--selected); }
+    .tree-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-layer { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+    .tree-multiple { flex: none; color: var(--muted); font-size: 10px; }
+    .detail-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 12px 0; }
+    .detail-stat { padding: 8px; border-radius: 6px; background: var(--panel-alt); }
+    .detail-stat span { display: block; color: var(--muted); font-size: 11px; }
+    .detail-stat strong { display: block; margin-top: 2px; }
+    .class-detail-section { display: grid; gap: 7px; margin-top: 16px; }
+    .class-detail-section h3 { padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+    .detail-item { display: grid; gap: 3px; padding: 8px; border-radius: 6px; background: var(--panel-alt); }
+    .detail-item button { min-height: 28px; padding: 3px 6px; text-align: left; }
+    .detail-meta { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+    .relation-direction { display: inline-block; margin-right: 5px; padding: 1px 5px; border-radius: 4px; background: var(--class-node); font-size: 10px; }
     button.node-link { width: 100%; padding: 7px 9px; text-align: left; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: 5px; }
     button.node-link:hover { border-color: var(--border); background: var(--bg); }
     button.node-link[aria-current="true"] { border-color: var(--focus); background: var(--selected); }
@@ -116,6 +139,7 @@
     .interaction-hint, .legend { color: var(--muted); font-size: 12px; }
     .legend { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 8px; }
     #graph, #instance-graph { width: 100%; height: max(600px, calc(100vh - 330px)); min-height: 600px; display: block; touch-action: none; user-select: none; cursor: grab; }
+    .ontology-layout #graph { height: max(560px, calc(100vh - 300px)); min-height: 560px; }
     #graph.is-panning, #instance-graph.is-panning { cursor: grabbing; }
     .edge { stroke: var(--edge); stroke-width: 1.4; marker-end: url(#class-arrow); }
     .graph-node, .instance-node { cursor: grab; }
@@ -228,14 +252,17 @@
     @media (max-width: 1100px) {
       .composer-grid, .operational-levels { grid-template-columns: 1fr 1fr; }
       .composer-grid .relation-panel { grid-column: 1 / -1; }
-      .ontology-layout { grid-template-columns: 1fr 1fr; }
+      .ontology-layout { grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); }
+      .ontology-layout .results { grid-column: 1; grid-row: 1; }
+      .ontology-layout .graph-section { grid-column: 2; grid-row: 1; }
+      .ontology-layout .details { grid-column: 1 / -1; grid-row: 2; max-height: none; border-left: 0; border-top: 1px solid var(--border); }
     }
     @media (max-width: 760px) {
       .controls, .composer-grid, .tables-grid, .form-grid, .ontology-layout, .agent-facts, .mapping-row, .operational-levels, .workflow-steps, .concept-attributes { grid-template-columns: 1fr; }
       .span-2, .composer-grid .relation-panel { grid-column: auto; }
       .results { border-right: 0; border-bottom: 1px solid var(--border); }
       #result-list { max-height: 220px; }
-      .ontology-layout .graph-section, .ontology-layout .results, .ontology-layout .details { grid-column: 1; grid-row: auto; }
+      .ontology-layout .graph-section, .ontology-layout .results, .ontology-layout .details { grid-column: 1; grid-row: auto; max-height: none; }
       .instance-layout, .instance-layout.property-open { grid-template-columns: minmax(0, 1fr); }
       .instance-layout .graph-section, .instance-details { grid-column: 1; }
       .instance-details { border-left: 0; border-top: 1px solid var(--border); }
@@ -273,9 +300,18 @@
       </div>
     </div>
     <div class="ontology-layout">
-      <aside class="results" aria-label="클래스 검색 결과">
-        <h2>클래스 <span id="result-status" class="muted"></span></h2>
-        <div id="result-list"></div>
+      <aside class="results" aria-label="클래스 계층">
+        <div class="panel-head">
+          <div>
+            <h2>클래스 계층 <span id="result-status" class="muted"></span></h2>
+            <p class="muted">대표 상위 경로로 한 번씩 표시합니다. 다중 상속 전체 관계는 우측에서 확인합니다.</p>
+          </div>
+          <div class="tree-actions" aria-label="클래스 계층 펼침 조작">
+            <button id="class-tree-expand-all" type="button">전체 펼침</button>
+            <button id="class-tree-collapse-all" type="button">접기</button>
+          </div>
+        </div>
+        <div id="result-list" role="tree" aria-label="OpenXOntology 클래스 계층"></div>
       </aside>
       <section class="graph-section" aria-label="클래스 관계 그래프">
         <div class="graph-toolbar">
@@ -294,15 +330,28 @@
         <div class="legend"><span><span class="badge Core">Core</span></span><span><span class="badge Domain">Domain</span></span><span><span class="badge Other">Other</span></span><span>화살표: 하위 → 상위</span><span id="graph-status"></span></div>
         <svg id="graph" role="group" aria-label="선택 클래스의 상위 및 하위 클래스 관계. 각 노드는 키보드로 선택하거나 마우스로 드래그해 이동할 수 있으며, 마우스 휠로 확대 또는 축소하고 빈 공간을 드래그하여 전체 보기를 이동할 수 있습니다."></svg>
       </section>
-      <aside class="details" aria-live="polite">
+      <aside class="details" aria-live="polite" aria-label="선택 클래스 속성">
+        <span id="detail-stereotype" class="uml-stereotype">«Class»</span>
         <h2 id="detail-title">선택 클래스</h2>
         <p id="detail-comment" class="muted"></p>
+        <div id="class-detail-summary" class="detail-stat-grid"></div>
         <dl id="detail-fields"></dl>
         <div class="button-row">
           <button id="use-selected-class" type="button" class="primary">플랜트 요소에 사용</button>
         </div>
-        <h2>직접 관계</h2>
-        <div id="relation-list"></div>
+        <section class="class-detail-section" aria-labelledby="class-hierarchy-relation-title">
+          <h3 id="class-hierarchy-relation-title">직접 계층 관계</h3>
+          <div id="relation-list"></div>
+        </section>
+        <section class="class-detail-section" aria-labelledby="class-property-title">
+          <h3 id="class-property-title">속성·제약 <span id="class-property-count" class="muted"></span></h3>
+          <div id="class-property-list"></div>
+        </section>
+        <section class="class-detail-section" aria-labelledby="class-instance-title">
+          <h3 id="class-instance-title">연결된 인스턴스 <span id="class-instance-count" class="muted"></span></h3>
+          <p class="muted">원본 <code>rdf:type</code>, 승인 매핑, 분류 개념의 <code>denotesClass</code>, 외부 후보의 <code>proposedType</code>을 구분합니다.</p>
+          <div id="class-instance-list"></div>
+        </section>
       </aside>
     </div>
   </section>
@@ -1153,6 +1202,10 @@
         tab.setAttribute("aria-selected", String(active));
       });
       panels.forEach((panel, panelName) => { panel.hidden = panelName !== name; });
+      if (name === "ontology") {
+        updateClassResults();
+        updateClassDetails();
+      }
       if (name === "instances") drawInstanceGraph();
       if (name === "operational") renderOperationalWorkspace();
       if (name === "recommendations") {
@@ -1188,8 +1241,36 @@
     let classGraphFocusHistory = [];
     let classPositions = new Map();
     let classLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
+    const classTreePrimaryParent = new Map();
+    const classTreeChildren = new Map(orderedClasses.map(node => [node.id, []]));
+    orderedClasses.forEach(node => {
+      const primaryParent = [...node.parents].sort((left, right) => byId.get(left).label.localeCompare(byId.get(right).label) || left.localeCompare(right))[0] || "";
+      classTreePrimaryParent.set(node.id, primaryParent);
+      if (primaryParent) classTreeChildren.get(primaryParent).push(node.id);
+    });
+    classTreeChildren.forEach(children => children.sort((left, right) => byId.get(left).label.localeCompare(byId.get(right).label) || left.localeCompare(right)));
+    const classTreeRoots = orderedClasses.filter(node => !classTreePrimaryParent.get(node.id)).map(node => node.id);
+    let classTreeExpanded = new Set();
     depthInput.value = String(config.depth);
     maxNodesInput.value = String(config.maxNodes);
+
+    function classTreePath(id) {
+      const path = [];
+      const visited = new Set();
+      let current = id;
+      while (current && byId.has(current) && !visited.has(current)) {
+        path.unshift(current);
+        visited.add(current);
+        current = classTreePrimaryParent.get(current) || "";
+      }
+      return path;
+    }
+
+    function expandClassTreePath(id, includeSelected = true) {
+      const path = classTreePath(id);
+      path.slice(0, includeSelected ? path.length : -1).forEach(value => classTreeExpanded.add(value));
+    }
+    expandClassTreePath(selected);
 
     function classButton(node, relation) {
       const button = document.createElement("button");
@@ -1214,17 +1295,65 @@
           node.iri.toLocaleLowerCase().includes(needle) ||
           node.comment.toLocaleLowerCase().includes(needle))
       );
-      const matches = allMatches.slice(0, 100);
-      document.getElementById("result-status").textContent = `(${matches.length}/${allMatches.length})`;
+      const matchedIds = new Set(allMatches.map(node => node.id));
+      const filtered = Boolean(needle || layerName !== "All");
+      const visibleIds = filtered ? new Set() : new Set(orderedClasses.map(node => node.id));
+      if (filtered) {
+        allMatches.forEach(node => classTreePath(node.id).forEach(id => visibleIds.add(id)));
+        allMatches.forEach(node => classTreePath(node.id).forEach(id => classTreeExpanded.add(id)));
+      }
+      expandClassTreePath(selected, false);
+      document.getElementById("result-status").textContent = `(${allMatches.length}/${orderedClasses.length})`;
       results.replaceChildren();
-      if (!matches.length) {
+      if (!allMatches.length) {
         const empty = document.createElement("p");
         empty.className = "empty";
-        empty.textContent = "검색 결과가 없습니다.";
+        empty.textContent = "조건에 맞는 클래스가 없습니다.";
         results.append(empty);
         return;
       }
-      matches.forEach(node => results.append(classButton(node)));
+      const renderTreeNode = (id, depth) => {
+        if (!visibleIds.has(id)) return;
+        const node = byId.get(id);
+        const visibleChildren = (classTreeChildren.get(id) || []).filter(childId => visibleIds.has(childId));
+        const row = document.createElement("div");
+        row.className = "class-tree-row";
+        row.style.setProperty("--tree-depth", String(depth));
+        row.setAttribute("role", "treeitem");
+        row.setAttribute("aria-level", String(depth + 1));
+        if (visibleChildren.length) row.setAttribute("aria-expanded", String(classTreeExpanded.has(id)));
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "tree-toggle";
+        toggle.textContent = visibleChildren.length ? classTreeExpanded.has(id) ? "▾" : "›" : "·";
+        toggle.disabled = !visibleChildren.length;
+        toggle.setAttribute("aria-label", `${node.label} 하위 클래스 ${classTreeExpanded.has(id) ? "접기" : "펼치기"}`);
+        toggle.addEventListener("click", () => {
+          if (classTreeExpanded.has(id)) classTreeExpanded.delete(id); else classTreeExpanded.add(id);
+          updateClassResults();
+        });
+        const select = document.createElement("button");
+        select.type = "button";
+        select.className = "tree-select";
+        select.title = node.iri;
+        if (node.id === selected) select.setAttribute("aria-current", "true");
+        const layerMark = document.createElement("span");
+        layerMark.className = `tree-layer ${node.layer}`;
+        layerMark.setAttribute("aria-hidden", "true");
+        const labelText = makeTextElement("span", node.label, "tree-label");
+        select.append(layerMark, labelText);
+        if (node.parents.length > 1) {
+          const multiple = makeTextElement("span", `+${node.parents.length - 1}`, "tree-multiple");
+          multiple.title = `추가 상위 클래스 ${node.parents.length - 1}개`;
+          select.append(multiple);
+        }
+        select.setAttribute("aria-label", `${node.label}, ${node.layer} 클래스${matchedIds.has(id) ? ", 검색 일치" : ", 계층 경로"}`);
+        select.addEventListener("click", () => selectClass(node.id));
+        row.append(toggle, select);
+        results.append(row);
+        if (classTreeExpanded.has(id)) visibleChildren.forEach(childId => renderTreeNode(childId, depth + 1));
+      };
+      classTreeRoots.filter(id => visibleIds.has(id)).forEach(id => renderTreeNode(id, 0));
     }
 
     function collectNeighborhood() {
@@ -1363,40 +1492,178 @@
       document.getElementById("class-related-only").disabled = !selected || selected === classGraphFocusId;
     }
 
+    function classRelationClosure(id, field) {
+      const visited = new Set();
+      const queue = [...(byId.get(id)?.[field] || [])];
+      while (queue.length) {
+        const current = queue.shift();
+        if (visited.has(current) || !byId.has(current)) continue;
+        visited.add(current);
+        queue.push(...(byId.get(current)?.[field] || []));
+      }
+      return visited;
+    }
+
+    function classRelationDistances(id, field) {
+      const distances = new Map([[id, 0]]);
+      const queue = [id];
+      while (queue.length) {
+        const current = queue.shift();
+        const distance = distances.get(current);
+        (byId.get(current)?.[field] || []).forEach(next => {
+          if (distances.has(next) || !byId.has(next)) return;
+          distances.set(next, distance + 1);
+          queue.push(next);
+        });
+      }
+      return distances;
+    }
+
+    function classPropertyEntries(node) {
+      const entries = [];
+      const seen = new Set();
+      [...classRelationDistances(node.id, "parents")].sort((left, right) => left[1] - right[1] || byId.get(left[0]).label.localeCompare(byId.get(right[0]).label)).forEach(([classId, distance]) => {
+        const source = byId.get(classId);
+        source.properties.forEach(property => {
+          const key = `property|${property.propertyIri}|${property.direction}|${property.relatedIris.join("|")}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          entries.push({entryKind: "property", distance, declaredOn: source.label, value: property});
+        });
+        source.restrictions.forEach(restriction => {
+          const key = `restriction|${restriction.propertyIri}|${restriction.kind}|${restriction.value}|${restriction.targetIri}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+          entries.push({entryKind: "restriction", distance, declaredOn: source.label, value: restriction});
+        });
+      });
+      return entries.sort((left, right) => left.distance - right.distance || `${left.value.propertyLabel}|${left.entryKind}`.localeCompare(`${right.value.propertyLabel}|${right.entryKind}`));
+    }
+
+    function classLinkedInstances(classIri) {
+      const records = [];
+      const descendants = classRelationClosure(classIri, "children");
+      const matchesClass = typeIri => typeIri === classIri || descendants.has(typeIri);
+      const mappingContext = typeIri => typeIri === classIri ? "직접 연결" : `하위 클래스 ${byId.get(typeIri)?.label || localName(typeIri)} 경유`;
+      const baseInstancesById = new Map(data.instances.map(instance => [instance.id, instance]));
+      data.instances.filter(instance => instance.types.some(matchesClass)).forEach(instance => {
+        const matchingType = instance.types.find(matchesClass) || classIri;
+        const related = data.instanceEdges.filter(edge => edge.source === instance.id || edge.target === instance.id).map(edge => {
+          const otherId = edge.source === instance.id ? edge.target : edge.source;
+          const other = baseInstancesById.get(otherId);
+          const arrow = edge.source === instance.id ? "→" : "←";
+          return `${edge.propertyLabel} ${arrow} ${other?.label || localName(otherId)}`;
+        });
+        records.push({id: instance.id, label: instance.label, kind: "NamedIndividual", relation: matchingType === classIri ? "rdf:type" : "rdf:type + subClassOf*", status: "원본", description: `${mappingContext(matchingType)}${instance.comment ? ` · ${instance.comment}` : ""}`, related});
+      });
+      operationalWorkspace.factors.filter(factor => matchesClass(factor.openXClassIri)).forEach(factor => {
+        records.push({id: factor.instanceIri || `${factor.id}@${factor.revision}`, label: factor.label, kind: "OperationalClassificationConcept", relation: "denotesClass", status: operationalReviewLabel(factor.reviewStatus), description: `${factor.code} · ClassificationOnly · ${factor.mappingStatus} · ${mappingContext(factor.openXClassIri)}`, related: []});
+      });
+      approvedMappings.filter(mapping => matchesClass(mapping.typeIri)).forEach(mapping => {
+        records.push({id: mapping.id, label: mapping.label, kind: mapping.candidateKind === "SituationCandidate" ? "ApprovedOperationalSituation" : "ApprovedOntologyInstance", relation: "approvedAs", status: "승인", description: `${mapping.ontologyLevel} · 근거 ${mapping.supportingSources.length}건 · ${mappingContext(mapping.typeIri)}`, related: []});
+      });
+      publicCandidates.filter(candidate => matchesClass(candidate.proposedTypeIri)).forEach(candidate => {
+        records.push({id: candidate.id, label: candidate.label, kind: candidate.candidateKind, relation: "proposedType", status: "후보", description: `${candidate.ontologyLevel} · 근거 ${candidate.supportingSources.length}건 · ${mappingContext(candidate.proposedTypeIri)}`, related: []});
+      });
+      draft.elements.filter(element => matchesClass(element.semanticClassIri)).forEach(element => {
+        records.push({id: element.id, label: element.name || element.id, kind: "PlantModelElement", relation: "semanticClass", status: "Draft", description: `${element.elementKind} · ${element.pLevel} · ${mappingContext(element.semanticClassIri)}`, related: []});
+      });
+      return records.sort((left, right) => `${left.kind}|${left.label}|${left.id}`.localeCompare(`${right.kind}|${right.label}|${right.id}`));
+    }
+
     function updateClassDetails() {
       const node = byId.get(selected);
+      const linkedInstances = classLinkedInstances(node.id);
+      const propertyEntries = classPropertyEntries(node);
+      const ancestorCount = classRelationClosure(node.id, "parents").size;
+      const descendantCount = classRelationClosure(node.id, "children").size;
+      const directPropertyCount = node.properties.length + node.restrictions.length;
+      const propertyCount = propertyEntries.length;
+      document.getElementById("detail-stereotype").textContent = `«${node.layer} Class»`;
       document.getElementById("detail-title").textContent = node.label;
-      document.getElementById("detail-comment").textContent = node.comment || "설명이 없습니다.";
+      document.getElementById("detail-comment").textContent = node.comment || "정의 설명이 없습니다.";
+      const summary = document.getElementById("class-detail-summary");
+      summary.replaceChildren();
+      [
+        ["상위 클래스", `${ancestorCount}개 · 직접 ${node.parents.length}개`],
+        ["하위 클래스", `${descendantCount}개 · 직접 ${node.children.length}개`],
+        ["속성·제약", `${propertyCount}개 · 직접 ${directPropertyCount}개`],
+        ["연결 인스턴스", `${linkedInstances.length}개`]
+      ].forEach(([label, value]) => {
+        const card = document.createElement("div");
+        card.className = "detail-stat";
+        card.append(makeTextElement("span", label), makeTextElement("strong", value));
+        summary.append(card);
+      });
       const fields = document.getElementById("detail-fields");
       fields.replaceChildren();
-      [["계층", node.layer], ["IRI", node.iri], ["상위", String(node.parents.length)], ["하위", String(node.children.length)]].forEach(([term, value]) => {
+      const boundary = Math.max(node.iri.lastIndexOf("#"), node.iri.lastIndexOf("/"));
+      [["계층", node.layer], ["IRI", node.iri], ["Namespace", boundary >= 0 ? node.iri.slice(0, boundary + 1) : node.iri], ["다중 상속", node.parents.length > 1 ? `예 · 직접 상위 ${node.parents.length}개` : "아니오"]].forEach(([term, value]) => {
         const dt = document.createElement("dt");
         dt.textContent = term;
         const dd = document.createElement("dd");
-        if (term === "IRI") {
-          const code = document.createElement("code");
-          code.textContent = value;
-          dd.append(code);
-        } else {
-          dd.textContent = value;
-        }
+        if (term === "IRI" || term === "Namespace") dd.append(makeTextElement("code", value)); else dd.textContent = value;
         fields.append(dt, dd);
       });
+
       const relations = document.getElementById("relation-list");
       relations.replaceChildren();
       node.parents.forEach(id => relations.append(classButton(byId.get(id), "상위")));
       node.children.forEach(id => relations.append(classButton(byId.get(id), "하위")));
-      if (!node.parents.length && !node.children.length) {
-        const empty = document.createElement("p");
-        empty.className = "empty";
-        empty.textContent = "직접 상속 관계가 없습니다.";
-        relations.append(empty);
-      }
+      if (!node.parents.length && !node.children.length) relations.append(makeTextElement("p", "직접 상속 관계가 없습니다.", "empty"));
+
+      const propertyList = document.getElementById("class-property-list");
+      propertyList.replaceChildren();
+      document.getElementById("class-property-count").textContent = `(${propertyCount})`;
+      propertyEntries.filter(entry => entry.entryKind === "property").forEach(entry => {
+        const property = entry.value;
+        const item = document.createElement("article");
+        item.className = "detail-item";
+        const direction = property.direction === "domain" ? "이 클래스 → 범위" : "도메인 → 이 클래스";
+        const related = property.relatedLabels.length ? property.relatedLabels.join(", ") : "명시된 상대 클래스 없음";
+        const heading = document.createElement("strong");
+        heading.append(makeTextElement("span", property.propertyKind === "ObjectProperty" ? "객체" : "데이터", "relation-direction"), document.createTextNode(property.propertyLabel));
+        const origin = entry.distance ? `${entry.declaredOn}에서 상속` : "직접 선언";
+        item.append(heading, makeTextElement("span", `${direction} · ${related}`, "detail-meta"), makeTextElement("span", origin, "detail-meta"));
+        if (property.comment) item.append(makeTextElement("span", property.comment, "detail-meta"));
+        item.append(makeTextElement("code", property.propertyIri));
+        propertyList.append(item);
+      });
+      propertyEntries.filter(entry => entry.entryKind === "restriction").forEach(entry => {
+        const restriction = entry.value;
+        const item = document.createElement("article");
+        item.className = "detail-item";
+        const heading = document.createElement("strong");
+        heading.append(makeTextElement("span", "제약", "relation-direction"), document.createTextNode(restriction.propertyLabel));
+        const value = restriction.targetLabel || restriction.value;
+        const origin = entry.distance ? `${entry.declaredOn}에서 상속` : "직접 선언";
+        item.append(heading, makeTextElement("span", `${restriction.kind} · ${value}`, "detail-meta"), makeTextElement("span", origin, "detail-meta"), makeTextElement("code", restriction.propertyIri));
+        propertyList.append(item);
+      });
+      if (!propertyCount) propertyList.append(makeTextElement("p", "이 클래스에 직접 선언된 속성 또는 익명 제약이 없습니다.", "empty"));
+
+      const instanceList = document.getElementById("class-instance-list");
+      instanceList.replaceChildren();
+      document.getElementById("class-instance-count").textContent = `(${linkedInstances.length})`;
+      linkedInstances.forEach(instance => {
+        const item = document.createElement("article");
+        item.className = "detail-item";
+        const heading = document.createElement("strong");
+        heading.append(makeTextElement("span", `«${instance.kind}»`, "uml-stereotype"), document.createTextNode(instance.label));
+        item.append(heading, makeTextElement("span", `${instance.relation} · ${instance.status}`, "detail-meta"));
+        if (instance.description) item.append(makeTextElement("span", instance.description, "detail-meta"));
+        instance.related.slice(0, 4).forEach(relation => item.append(makeTextElement("span", relation, "detail-meta")));
+        if (instance.related.length > 4) item.append(makeTextElement("span", `그 밖의 인스턴스 관계 ${instance.related.length - 4}건`, "detail-meta"));
+        item.append(makeTextElement("code", instance.id));
+        instanceList.append(item);
+      });
+      if (!linkedInstances.length) instanceList.append(makeTextElement("p", "현재 작업공간에서 이 클래스와 연결된 인스턴스 또는 후보가 없습니다.", "empty"));
     }
 
     function selectClassInGraph(id) {
       if (!byId.has(id)) return;
       selected = id;
+      expandClassTreePath(id);
       updateClassResults();
       updateClassDetails();
       graph.querySelectorAll(".graph-node.selected").forEach(element => element.classList.remove("selected"));
@@ -1407,6 +1674,7 @@
     function selectClass(id) {
       if (!byId.has(id)) return;
       selected = id;
+      expandClassTreePath(id);
       classGraphRootId = id;
       classGraphFocusId = null;
       classGraphFocusHistory = [];
@@ -1421,6 +1689,7 @@
       classGraphFocusHistory.push({focusId: classGraphFocusId, rootId: classGraphRootId, selectedId: selected});
       classGraphFocusId = id;
       selected = id;
+      expandClassTreePath(id);
       classLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
       updateClassResults();
       updateClassDetails();
@@ -1434,6 +1703,7 @@
       classGraphFocusId = previous.focusId;
       classGraphRootId = previous.rootId;
       selected = previous.selectedId;
+      expandClassTreePath(selected);
       classLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
       updateClassResults();
       updateClassDetails();
@@ -1443,6 +1713,14 @@
 
     search.addEventListener("input", updateClassResults);
     layer.addEventListener("change", updateClassResults);
+    document.getElementById("class-tree-expand-all").addEventListener("click", () => {
+      classTreeExpanded = new Set(orderedClasses.map(node => node.id));
+      updateClassResults();
+    });
+    document.getElementById("class-tree-collapse-all").addEventListener("click", () => {
+      classTreeExpanded = new Set(classTreePath(selected).slice(0, -1));
+      updateClassResults();
+    });
     depthInput.addEventListener("change", drawClassGraph);
     maxNodesInput.addEventListener("change", drawClassGraph);
     document.getElementById("zoom-out").addEventListener("click", () => classCamera.zoomBy(1 / 1.25));

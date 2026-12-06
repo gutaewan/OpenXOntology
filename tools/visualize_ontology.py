@@ -195,6 +195,8 @@ def extract_dataset(graph: Graph) -> Dict[str, object]:
             "layer": ontology_layer(iri),
             "parents": [],
             "children": [],
+            "properties": [],
+            "restrictions": [],
         }
 
     edges: List[Dict[str, str]] = []
@@ -244,6 +246,128 @@ def extract_dataset(graph: Graph) -> Dict[str, object]:
         for subject in graph.subjects(RDF.type, OWL.DatatypeProperty)
         if isinstance(subject, URIRef)
     }
+    property_kinds = [
+        (property_iri, "ObjectProperty")
+        for property_iri in object_property_iris
+    ] + [
+        (property_iri, "DatatypeProperty")
+        for property_iri in datatype_property_iris
+    ]
+    for property_iri, property_kind in sorted(property_kinds, key=lambda item: str(item[0])):
+        property_id = str(property_iri)
+        property_label = first_text(graph.objects(property_iri, RDFS.label)) or iri_local_name(property_id)
+        property_comment = first_text(graph.objects(property_iri, RDFS.comment))
+        domains = sorted(
+            str(value)
+            for value in graph.objects(property_iri, RDFS.domain)
+            if isinstance(value, URIRef)
+        )
+        ranges = sorted(
+            str(value)
+            for value in graph.objects(property_iri, RDFS.range)
+            if isinstance(value, URIRef)
+        )
+        for domain_id in domains:
+            if domain_id not in mutable_nodes:
+                continue
+            mutable_nodes[domain_id]["properties"].append(  # type: ignore[union-attr]
+                {
+                    "propertyIri": property_id,
+                    "propertyLabel": property_label,
+                    "propertyKind": property_kind,
+                    "direction": "domain",
+                    "relatedIris": ranges,
+                    "relatedLabels": [
+                        str(mutable_nodes[value]["label"])
+                        if value in mutable_nodes
+                        else iri_local_name(value)
+                        for value in ranges
+                    ],
+                    "comment": property_comment,
+                }
+            )
+        for range_id in ranges:
+            if range_id not in mutable_nodes:
+                continue
+            mutable_nodes[range_id]["properties"].append(  # type: ignore[union-attr]
+                {
+                    "propertyIri": property_id,
+                    "propertyLabel": property_label,
+                    "propertyKind": property_kind,
+                    "direction": "range",
+                    "relatedIris": domains,
+                    "relatedLabels": [
+                        str(mutable_nodes[value]["label"])
+                        if value in mutable_nodes
+                        else iri_local_name(value)
+                        for value in domains
+                    ],
+                    "comment": property_comment,
+                }
+            )
+
+    restriction_predicates = (
+        OWL.someValuesFrom,
+        OWL.allValuesFrom,
+        OWL.hasValue,
+        OWL.cardinality,
+        OWL.minCardinality,
+        OWL.maxCardinality,
+        OWL.qualifiedCardinality,
+        OWL.minQualifiedCardinality,
+        OWL.maxQualifiedCardinality,
+    )
+    for class_iri in class_iris:
+        class_id = str(class_iri)
+        restrictions: List[Dict[str, object]] = []
+        for restriction in graph.objects(class_iri, RDFS.subClassOf):
+            if not isinstance(restriction, BNode):
+                continue
+            property_iri = graph.value(restriction, OWL.onProperty)
+            if not isinstance(property_iri, URIRef):
+                continue
+            property_id = str(property_iri)
+            property_label = first_text(graph.objects(property_iri, RDFS.label)) or iri_local_name(property_id)
+            qualified_target = graph.value(restriction, OWL.onClass) or graph.value(restriction, OWL.onDataRange)
+            for predicate in restriction_predicates:
+                value = graph.value(restriction, predicate)
+                if value is None:
+                    continue
+                target = qualified_target if qualified_target is not None else value
+                target_id = str(target)
+                target_label = (
+                    first_text(graph.objects(target, RDFS.label)) or iri_local_name(target_id)
+                    if isinstance(target, URIRef)
+                    else target_id
+                )
+                restrictions.append(
+                    {
+                        "propertyIri": property_id,
+                        "propertyLabel": property_label,
+                        "kind": iri_local_name(str(predicate)),
+                        "value": str(value),
+                        "targetIri": target_id if isinstance(target, URIRef) else "",
+                        "targetLabel": target_label,
+                    }
+                )
+        mutable_nodes[class_id]["restrictions"] = sorted(  # type: ignore[index]
+            restrictions,
+            key=lambda item: (
+                str(item["propertyLabel"]),
+                str(item["kind"]),
+                str(item["targetLabel"]),
+            ),
+        )
+
+    for node in mutable_nodes.values():
+        node["properties"] = sorted(  # type: ignore[index]
+            node["properties"],  # type: ignore[arg-type]
+            key=lambda item: (
+                str(item["propertyLabel"]),
+                str(item["direction"]),
+                str(item["propertyIri"]),
+            ),
+        )
     schema_resources = {
         subject
         for schema_type in (

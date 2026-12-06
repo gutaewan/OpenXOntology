@@ -2,12 +2,19 @@
 
 ## 1.1.0 — 2026-12-07
 
+- YouTube 신규 영상 목록의 사용자 JSON 가져오기를 제거하고 `신규 영상 검색`
+  버튼과 loopback `tools/youtube_search_server.py`를 추가. backend가 공식
+  `search.list`·`videos.list`를 직접 호출하고 기존 video ID·최근 조회시각을 이용해
+  신규·exact 중복 제외 결과를 화면에 바로 누적하도록 `REQ-VID-001`, `006`을 개정
+- API key는 `YOUTUBE_API_KEY` 환경변수로만 주입하고 server를 `127.0.0.1`에 bind.
+  Google HTTPS endpoint allow-list, redirect host·timeout·응답 크기·요청 크기 검증과
+  제목·설명 metadata 기반 비주행 필터를 추가
 - `REQ-VID-001`~`006`, `REQ-SEC-002`, `REQ-VAL-005`를 발급해 YouTube 신규 차량
   주행 metadata 발견, 권리 확인 원본 gate, 다단계 영상/구간/graph 중복 필터,
   OpenXOntology/Application class mapping, 시작·협력적 정지·재개와 영상 골든셋
   계약을 기준선화
-- `YouTube 운용상황 추출` 탭을 추가해 `youtube-video-discovery-batch` 1.0.0을
-  가져오고 exact source 중복을 제외한 신규·유사 영상, 주행·권리·원본 상태와
+- `YouTube 운용상황 추출` 탭에 `youtube-video-discovery-batch` 1.0.0 응답 계약을
+  적용하고 exact source 중복을 제외한 신규·유사 영상, 주행·권리·원본 상태와
   `ReadyForExtraction` 수를 표시
 - 준비 영상만 고정한 `youtube-video-extraction-job-request`를 생성하고, 실행 중
   작업에는 `StopRequested`를 기록하는 로컬 control plane 구현. 실제 영상 처리는

@@ -14,9 +14,10 @@
 - 상태: `OPERATIONAL.md` baseline 및 추가 `CatalogDesignSource` 분류 bundle과,
   매일 08:00(Asia/Seoul)에 별도 worker가 만드는 외부자료 탐색 artifact를 사람의
   승인 아래 운용상황 작업공간으로 전달하는 기준선. 정적 UI는 외부 endpoint를
-  직접 호출하지 않고 내려받은 JSON artifact만 가져온다. YouTube 기능도 같은
-  경계를 적용해 공식 metadata discovery batch와 권리 확인 원본만 다루며, 현재
-  HTML은 영상 추출 worker가 아니라 목록·시작·정지 요청의 control plane이다.
+  직접 호출하지 않고 내려받은 JSON artifact만 가져온다. YouTube 기능은 별도
+  localhost backend가 공식 Data API를 직접 검색해 결과를 화면에 반환하며 API key를
+  브라우저에 노출하지 않는다. HTML은 영상 추출 worker가 아니라 검색 목록·시작·
+  정지 요청의 control plane이다.
 - 현재 구현 경계: 알려진 분류는 OpenXOntology 클래스를 직접 참조하고 원본보다
   세분된 분류만 Application Ontology v0.3의 명시적 하위 클래스로 정의한다.
   실제 상황이 구체화될 때만 해당 클래스의 인스턴스를 만들며, 카탈로그 상세
@@ -42,7 +43,8 @@
   Candidate occurrence를 제안하는 후속 worker 범위이며, control plane은
   metadata-only 영상이나 정확 중복 영상을 추출 준비 상태로 승격하지 않는다.
 - 현재 교환 계약: 운용상황 작업공간 `3.0.0`, 분류 bundle `1.0.0`,
-  `ontology-discovery-proposal-batch` `1.0.0`, `youtube-video-discovery-batch` `1.0.0`
+  `ontology-discovery-proposal-batch` `1.0.0`, YouTube direct-search API response
+  `youtube-video-discovery-batch` `1.0.0`
 - MVP 초점: 구동·제동, 한국·미국·유럽
 - 최종 목적: 승인 운용상황을 플랜트 모델의 요구사항, Gap, 변경 요청 및
   검증으로 연결

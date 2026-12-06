@@ -1,7 +1,7 @@
 PYTHON := .venv/bin/python
 VISUALIZATION := visualization/openxontology.html
 
-.PHONY: setup verify info classes test discovery visualize check
+.PHONY: setup verify info classes test discovery youtube-app visualize check
 
 setup:
 	python3 -m venv .venv
@@ -21,6 +21,9 @@ test:
 
 discovery:
 	$(PYTHON) tools/discovery_agent.py run
+
+youtube-app:
+	$(PYTHON) tools/youtube_search_server.py
 
 visualize:
 	$(PYTHON) tools/visualize_ontology.py --output $(VISUALIZATION)

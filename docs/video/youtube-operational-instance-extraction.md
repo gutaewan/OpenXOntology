@@ -56,18 +56,20 @@ YouTubeVideoMetadataRecord
 | Review Workspace | 영상 구간·근거 frame·후보 instance·관계·confidence·계보의 사람 검토 |
 | Artifact Store | 권리 확인된 원본, 파생 preview, segment manifest, model output, checksum 보존 |
 
-정적 HTML 워크벤치는 API key나 미디어 원본을 직접 취급하지 않습니다. 외부 worker가
-만든 immutable discovery batch를 표시하고, 시작/정지 요청 artifact와 결과 artifact를
-교환하는 control plane입니다. 실제 배포에서는 인증된 backend API가 이 계약을
-동일하게 구현합니다.
+워크벤치는 API key나 미디어 원본을 직접 취급하지 않습니다. 사용자가 `신규 영상
+검색`을 누르면 같은 origin의 loopback backend가 Data API를 직접 호출하고 정규화된
+응답을 화면에 반환합니다. API key는 `YOUTUBE_API_KEY` backend 환경변수에만 둡니다.
+브라우저는 기존 video ID와 마지막 조회시각을 전달해 exact 중복을 제외하며 JSON
+파일을 사용자가 가져오지 않습니다. 시작/정지 요청과 실제 영상 처리 결과는 별도
+extraction worker 계약으로 관리합니다.
 
 ### 3.2 권장 실행 경계
 
 ```text
 브라우저
-  └─ 목록·검토·시작/정지 요청
+  └─ 신규 영상 검색·목록·검토·시작/정지 요청
 Backend API
-  ├─ YouTube metadata connector
+  ├─ YouTube metadata direct-search connector
   ├─ rights/media gate
   └─ durable job controller
 CPU worker
@@ -88,18 +90,21 @@ Ontology worker
 
 ### 4.1 탐색 방식
 
-1. allow-list 채널은 `channels.list`의 uploads playlist ID를 얻고
+1. 현재 MVP는 탭의 검색 버튼이 server policy에 고정된 한국어·영어 차량 주행
+   query로 `search.list`를 직접 실행합니다. `publishedAfter`는 최근 조회시각에서
+   24시간을 겹쳐 색인 지연 가능성을 완화하고 기존 video ID로 중복을 제거합니다.
+2. 향후 allow-list 채널은 `channels.list`의 uploads playlist ID를 얻고
    `playlistItems.list`로 신규 업로드를 확인합니다. 공식 문서는 특정 채널의 최신
    업로드를 안정적으로 가져올 때 `search.list`보다 uploads playlist 사용을
    권고합니다.
-2. 미등록 채널 탐색은 `search.list`에 `type=video`, `publishedAfter`, `order=date`,
+3. 미등록 채널 탐색은 `search.list`에 `type=video`, `publishedAfter`, `order=date`,
    지역·언어·차량 주행 query를 사용합니다. 날짜 정렬 검색은 검색 색인 지연이나
    누락이 있을 수 있으므로 완전한 수집으로 간주하지 않습니다.
-3. `videos.list`로 duration, definition, embeddable, license 등 검토용 필드를
+4. `videos.list`로 duration, embeddable, license 등 검토용 필드를
    보강합니다.
-4. 영상 ID, canonical watch URL, channel ID, publishedAt, API etag와 조회시각을
+5. 영상 ID, canonical watch URL, channel ID, publishedAt, API etag와 조회시각을
    보존합니다. 일반 API metadata는 30일 안에 삭제하거나 refresh합니다.
-5. YouTube API Data와 자체 판정값을 구분해 표시합니다. `drivingCandidate`, 중복
+6. YouTube API Data와 자체 판정값을 구분해 표시합니다. `drivingCandidate`, 중복
    유사도와 온톨로지 후보는 YouTube가 제공한 값이 아니라 이 시스템의 판정입니다.
 
 2026-12-07 확인 기준 quota 문서는 `search.list`를 별도 일일 100회 bucket의 호출당
@@ -269,21 +274,30 @@ application-level cancellation token과 segment checkpoint를 기본 계약으�
 - 영상 ID, 제목, 채널, 업로드 시각, duration, license/embeddable
 - 시스템 판정임을 표시한 주행 관련성·중복 상태와 근거
 - 원본 media 권리·checksum·availability 상태
-- `추출 시작`, `추출 정지`, job request/result JSON 교환
+- `신규 영상 검색`, `추출 시작`, `추출 정지`와 job request/result 교환
 - job·video·segment별 queue/running/stopped/failed/completed 진행 상태
 - 후보 instance 수, 신규 class proposal 수, SHACL 통과/실패 수
 
-현재 self-contained HTML 단계는 worker artifact를 검토하고 시작/정지 요청을 만드는
-control-plane 계약까지 구현합니다. YouTube API key와 권리 확인 원본을 처리하는
-backend worker 연결은 별도 배포 단계이며, 연결 전에는 실제 영상 추출을 성공한
-것처럼 표시하지 않습니다.
+현재 구현은 `tools/youtube_search_server.py`가 공식 Data API를 직접 검색하고 결과를
+화면에 반환합니다. `make youtube-app`으로 loopback server와 워크벤치를 함께
+실행하며 API key는 브라우저에 전달하지 않습니다. metadata 검색과 실제 영상
+추출은 분리합니다. 권리 확인 원본을 처리하는 extraction worker 연결 전에는 실제
+영상 추출을 성공한 것처럼 표시하지 않습니다.
 
-교환 형식은
+HTTP 응답과 작업 요청 형식은
 [`youtube-video-discovery-batch.schema.json`](../../schemas/youtube-video-discovery-batch.schema.json)과
 [`youtube-video-extraction-job-request.schema.json`](../../schemas/youtube-video-extraction-job-request.schema.json)에
-고정합니다. 예제 discovery batch는
-[`youtube_video_discovery_batch.example.json`](../../data/youtube_video_discovery_batch.example.json)이며
-실제 영상이 아니라 metadata-only 차단 동작을 설명하는 형식 예제입니다.
+고정합니다. discovery schema는 사용자 파일 가져오기 형식이 아니라 backend가 UI에
+반환하는 내부 API 계약입니다.
+
+```bash
+export YOUTUBE_API_KEY='Google Cloud Console에서 발급한 키'
+make youtube-app
+```
+
+기본 검색 범위는 최근 7일·최대 25건이며 `YOUTUBE_LOOKBACK_DAYS`(1~30),
+`YOUTUBE_MAX_RESULTS`(1~50), `YOUTUBE_SEARCH_QUERIES`(`||` 구분)로 server policy를
+배포 시 고정할 수 있습니다. UI에는 사용자 검색어 입력을 제공하지 않습니다.
 
 ## 10. 권장 라이브러리
 
@@ -346,10 +360,11 @@ weights/dataset 라이선스는 별개이므로 model registry에서 각각 고�
 
 ## 13. 단계적 구현
 
-1. **Phase 0 — 명세/control plane**: 탭, discovery batch 목록, rights/media gate,
-   시작·정지 request artifact, 상태기계와 문서.
-2. **Phase 1 — metadata discovery**: allow-list channel uploads + 제한적 search,
-   watermark, quota, metadata refresh와 D0 중복.
+1. **Phase 0 — 명세/control plane**: 탭, rights/media gate, 시작·정지 request,
+   상태기계와 문서. 완료.
+2. **Phase 1 — metadata direct search**: loopback backend의 제한적 `search.list`와
+   `videos.list`, watermark overlap, quota, metadata refresh와 D0 중복. 현재 MVP 완료.
+   allow-list channel uploads는 후속 확장.
 3. **Phase 2 — authorized media preprocessing**: FFmpeg/PySceneDetect, D1~D3,
    checkpoint·preview·privacy redaction.
 4. **Phase 3 — perception**: detector/tracker/action model, observation schema,

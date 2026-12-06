@@ -59,7 +59,7 @@ class YoutubeControlRuntimeTests(unittest.TestCase):
         script = textwrap.dedent(
             f"""
             const YOUTUBE_DISCOVERY_BATCH_SCHEMA_VERSION = "1.0.0";
-            const YOUTUBE_EXECUTION_MODE = "ArtifactControlPlane";
+            const YOUTUBE_EXECUTION_MODE = "DirectSearchControlPlane";
             function textValue(value) {{ return typeof value === "string" ? value : ""; }}
             {functions}
             {ready_function}

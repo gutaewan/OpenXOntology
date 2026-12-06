@@ -2,8 +2,9 @@
 
 ## 현재 제공 범위
 
-저장소의 생성기는 현재 OpenXOntology TTL을 읽어 외부 서버 없이 동작하는
-`OpenXOntology 기반 플랜트 모델 워크벤치`를 생성합니다. 화면 전체를
+저장소의 생성기는 현재 OpenXOntology TTL을 읽어 기본 기능이 외부 서버 없이
+동작하는 `OpenXOntology 기반 플랜트 모델 워크벤치`를 생성합니다. YouTube 직접
+검색만 API key를 보호하는 저장소 내 loopback backend가 필요합니다. 화면 전체를
 `클래스 탐색기`라고 부르지 않고 기능 경계를 다음 여섯 화면으로 구분합니다.
 
 | 현재 화면 | 책임 |
@@ -12,7 +13,7 @@
 | 인스턴스 관계 | 운용 분류 클래스, 원본·실제 인스턴스, 보존된 SourceRecord·후보, reified ontology relation·추론 상황·시간 시나리오·검토 revision과 플랜트 모델 초안·바인딩을 구분해 가시화하고 선택 노드 속성을 오른쪽 패널에 표시 |
 | 운용상황 워크스페이스 | `OPERATIONAL.md` seed와 추가 `CatalogDesignSource` bundle의 직접 클래스 참조·관계·rule, 추론 상황, 시간 시나리오와 가능성 평가 검토 |
 | 독립 Daily Agent 검토함 | 독립 일일 탐색 agent의 proposal batch JSON 가져오기, 신규·정확 중복·유사·온톨로지 정합성 검토와 사람 승인 전달 |
-| YouTube 운용상황 추출 | 공식 metadata discovery batch의 신규·유사 차량 주행 영상, 권리·원본 gate와 추출 준비 상태를 표시하고 시작·협력적 정지 작업요청 JSON 생성 |
+| YouTube 운용상황 추출 | backend의 공식 Data API 직접 검색으로 신규·유사 차량 주행 영상, 권리·원본 gate와 추출 준비 상태를 표시하고 시작·협력적 정지 작업요청 생성 |
 | 플랜트 모델 구성 | Draft 자산·독립 `PlantModelTargetProfile`·요소·클래스·P-Level·요소 관계·승인 인스턴스 바인딩 작성 및 JSON 교환 |
 
 현재 워크벤치에는 URI 클래스 362개(Base Core 71, Base Domain 274, Base 기타 1,
@@ -80,12 +81,12 @@ Application 16), 이름이 있는 `rdfs:subClassOf` 관계 471개와 blank-node 
   `Eligible/NeedsMapping/Inconsistent/InsufficientEvidence` 표시
 - `Eligible` 후보의 사람 승인만 `OperationalCandidateTransfer`로 전달하고 기존
   관계 추론 상황 또는 `NoEligibleRelationSubgraph` 결과 표시
-- YouTube metadata batch에서 exact source 중복을 제외하고 near duplicate는
+- backend가 직접 검색한 YouTube metadata에서 exact source 중복을 제외하고 near duplicate는
   `Similar`로 표시하며, 차량 주행·분석 권리·원본 SHA-256/locator gate를 모두
   통과한 영상만 `ReadyForExtraction`으로 집계
 - `추출 시작`은 준비 영상의 immutable 작업요청을 만들고 `추출 정지`는
   cooperative `StopRequested`를 기록. 현재 HTML은 실제 처리 성공을 표시하지 않는
-  artifact control plane이며 backend worker 연결은 후속 범위
+  direct-search control plane이며 metadata backend는 구현, extraction worker는 후속 범위
 - 후보 `proposedType`과 검토 revision을 분리하고, 보존/가져온 실제 도메인
   인스턴스에 `rdf:type`이 있을 때 승인 기록과 별도 노드로 표시
 - 후보·승인 revision·결정 이력 JSON 가져오기·내보내기와 fingerprint 중복 방지
@@ -128,12 +129,13 @@ make visualize
 `ontology-discovery-proposal-batch` JSON artifact를 사용자가 내려받아 이 탭에서
 가져옵니다. GitHub cron은 전날 23:00 UTC이며 실행이 지연될 수 있습니다.
 
-`YouTube 운용상황 추출` 탭도 네트워크를 직접 호출하지 않습니다. 별도 metadata
-worker가 만든 `youtube-video-discovery-batch` JSON을 가져오면 exact 중복을 제외한
-신규·유사 목록을 표시합니다. 권리 확인 원본이 있는 준비 항목만 시작 작업요청에
-고정되며, 정지는 backend가 처리할 cooperative cancellation 요청입니다. backend가
-연결되지 않은 현재 정적 HTML에서는 `Queued` 요청을 내보낼 뿐 실제 영상 추출이
-시작되거나 완료됐다고 표시하지 않습니다.
+`YouTube 운용상황 추출` 탭에는 JSON 가져오기가 없습니다. `신규 영상 검색`을 누르면
+같은 origin의 loopback backend가 공식 Data API를 직접 호출하고
+`youtube-video-discovery-batch` 응답을 화면에 반영합니다. API key는 backend
+환경변수에만 두며 사용자가 query·자료원을 입력하지 않습니다. exact 중복을 제외한
+신규·유사 목록을 누적하고 권리 확인 원본이 있는 준비 항목만 시작 작업요청에
+고정합니다. 정지는 extraction worker가 처리할 cooperative cancellation 요청이며,
+worker가 연결되지 않은 현재 단계에서는 실제 추출 완료를 표시하지 않습니다.
 
 `EvidenceDiscoveryScope`는 관할(`ALL/KR/US/EU`), 언어(`ALL/KO/EN`), 최근
 조회일수(1~90), 온톨로지 초점과 registry version만 가지며 차량 필드는 없습니다.
@@ -215,7 +217,7 @@ Application Ontology vocabulary TTL, 실제 플랜트 모델 파일·파라미�
 | 인스턴스 관계 | 운용 분류 클래스·원본/실제 instance·보존 SourceRecord/후보·relation trace·추론 상황·시간 시나리오·모델 초안 관계 확인 | Partial(실제 occurrence graph Planned) |
 | 운용상황 워크스페이스 | 다중 설계 source의 직접 class reference·relation/rule·추론 상황·시간 시나리오와 평가 | Implemented(local draft) |
 | 독립 Daily Agent 검토함 | worker artifact 가져오기, 신규성·정합성 검토와 사람 승인 transfer | Implemented(local review) |
-| YouTube 운용상황 추출 | metadata 후보·중복·권리·원본 gate와 시작/정지 작업요청 | Implemented(control plane), worker Planned |
+| YouTube 운용상황 추출 | Data API 직접 검색, metadata 후보·중복·권리·원본 gate와 시작/정지 작업요청 | Implemented(search/control plane), extraction worker Planned |
 | 상황 시간선 | InitialScene·TriggerEvent·Demand/Action·ObservedResponse·Outcome 전개 | Implemented(local draft) |
 | 출처 계보 | SourceRecord에서 후보·승인 인스턴스까지 역추적 | Implemented(current candidates) |
 | 모델 브리지 | 승인 인스턴스–PlantModelElement 명시적 바인딩 | Implemented(local draft) |

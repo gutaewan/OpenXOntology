@@ -21,6 +21,8 @@ ASAM이 공개한 **OpenXOntology Concept v1.0.0** 배포본과, Turtle/OWL 온�
 - `documentation/pdf/`: 공식 User Guide 및 Model Reference PDF
 - `tools/openxontology.py`: 메타데이터 확인, 검색, SPARQL 실행 도구
 - `tools/visualize_ontology.py`: 온톨로지·인스턴스·플랜트 모델 워크벤치 생성기
+- `tools/youtube_search_server.py`: API key를 브라우저에 노출하지 않는 YouTube
+  metadata 직접 검색용 loopback backend
 - `queries/list_classes.rq`: SPARQL 예제
 - `docs/`: 승인된 MVP 요구사항과 온톨로지·자료원·플랜트 모델 명세
 - `visualization/openxontology.html`: 현재 TTL에서 생성된 자체 포함형 플랜트 모델 워크벤치
@@ -82,10 +84,10 @@ make visualize
   평가를 승인·교환
 - `독립 Daily Agent 검토함`: 매일 생성된 proposal batch를 가져와 신규·유사 후보,
   온톨로지 정합성, 출처·제한과 운용상황 전달 가능성을 검토하고 승인·폐기
-- `YouTube 운용상황 추출`: 공식 Data API metadata discovery batch에서 신규·유사
-  차량 주행 영상과 권리·원본 gate를 검토하고, 준비된 영상의 추출 시작·협력적
-  정지 작업요청 JSON을 생성. 현재 정적 HTML은 control plane이며 실제 영상
-  분석은 권리 확인 원본을 다루는 별도 backend worker가 필요
+- `YouTube 운용상황 추출`: `신규 영상 검색`을 누르면 로컬 backend가 공식 Data
+  API를 직접 검색해 신규·유사 차량 주행 후보와 권리·원본 gate를 표시. 준비된
+  영상의 추출 시작·협력적 정지 작업요청을 관리하며 실제 영상 분석은 권리 확인
+  원본을 다루는 별도 extraction worker가 필요
 - `플랜트 모델 구성`: Draft 모델 자산과 안정적 요소 ID, OpenXOntology 클래스
   바인딩, 독립 `PlantModelTargetProfile`, 요소별 P-Level, 모델 경로·인터페이스,
   요소 관계와 승인 인스턴스 바인딩 작성·검증 및 JSON 교환
@@ -110,6 +112,22 @@ YouTube 기능은 사전 승인 없이 YouTube 시청각 콘텐츠를 다운로�
 포함합니다. 전체 전략과 단계별 라이브러리는
 [`docs/video/youtube-operational-instance-extraction.md`](docs/video/youtube-operational-instance-extraction.md)에
 정리되어 있습니다.
+
+직접 검색은 HTML 파일을 단독으로 여는 방식이 아니라 API key를 보호하는 로컬
+backend와 함께 실행합니다.
+
+먼저 Google Cloud Console에서 YouTube Data API v3를 활성화하고, 해당 API로 사용을
+제한한 API key를 발급합니다. 키 값은 파일이나 git 설정에 저장하지 않습니다.
+
+```bash
+export YOUTUBE_API_KEY='Google Cloud Console에서 발급한 키'
+make youtube-app
+```
+
+그런 다음 터미널에 표시된 `http://127.0.0.1:8765/visualization/openxontology.html`을
+열고 `YouTube 운용상황 추출 → 신규 영상 검색`을 누릅니다. 검색어는 시스템 정책에
+고정되어 사용자가 입력하지 않으며, API key는 브라우저·HTML·저장소에 기록하지
+않습니다.
 
 초기 운용상황 작업공간은 `OPERATIONAL.md`와 SHA-256으로 고정한
 `data/operational_instance_seed.json`의 현재 schema에서 생성됩니다. 이미 알고

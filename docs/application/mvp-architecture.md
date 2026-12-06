@@ -32,7 +32,7 @@ YouTube Data API metadata discovery
 | Design Source Registry | `OPERATIONAL.md`와 추가 설계 기준의 stable ID·revision·checksum·locator/sourceRef, bundle 반입과 파생 인스턴스 계보 |
 | Source Registry | 자료원·계약·권리·snapshot·보존 정책 |
 | Autonomous Evidence Discovery | 매일 08:00(Asia/Seoul)에 정적 UI 밖의 worker가 독립 `EvidenceDiscoveryScope`와 Source Registry gate를 적용하고 검토용 proposal batch artifact를 생성 |
-| YouTube Metadata Discovery | 공식 Data API로 신규 metadata를 발견하고 watermark·quota·refresh 기한과 video ID/URL exact 중복을 관리. 정적 UI는 batch만 반입 |
+| YouTube Metadata Discovery | localhost backend가 공식 Data API를 직접 호출해 신규 metadata를 발견하고 watermark·quota·refresh 기한과 video ID/URL exact 중복을 관리. UI는 사용자가 JSON을 반입하지 않고 같은 origin API 응답을 표시 |
 | Video Extraction Control | 권리·원본·중복 gate를 통과한 immutable 작업 snapshot의 시작·협력적 정지·checkpoint·재개 요청 관리 |
 | Video Processing & Duplicate Filter | 권리 확인 원본의 FFmpeg/PySceneDetect 분할, image/scene/embedding 중복 검사, 객체·track·행동·관계 observation 생성 |
 | Ingestion | 허용된 자료만 공통 SourceRecord로 변환 |
@@ -79,6 +79,12 @@ YouTube Data API metadata discovery
 - Audit graph: 규칙·모델·사용자·출력 이력
 
 자동화 모듈은 Approved graph나 모델 release를 직접 변경할 수 없습니다.
+
+YouTube direct search는 `YOUTUBE_API_KEY`가 설정된 loopback backend에서만 실행하며
+브라우저에는 key를 전달하지 않습니다. UI가 기존 video ID와 마지막 조회시각을
+전달하면 backend가 24시간 overlap을 둔 `publishedAfter` 검색과 `videos.list`
+metadata 보강을 수행하고 exact ID를 제외합니다. 검색어는 versioned server policy가
+생성하며 사용자가 query나 자료원을 입력하지 않습니다.
 
 YouTube 경로도 자동화 결과를 Candidate graph까지만 전달합니다. OpenXOntology에
 없는 세분 개념은 Application Ontology의 기존 하위 class를 선택하거나

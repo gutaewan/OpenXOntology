@@ -57,11 +57,6 @@ CLASSIFICATION_BUNDLE_SCHEMA = (
     / "schemas"
     / "operational-classification-bundle.schema.json"
 )
-YOUTUBE_DISCOVERY_EXAMPLE = (
-    Path(__file__).resolve().parents[1]
-    / "data"
-    / "youtube_video_discovery_batch.example.json"
-)
 YOUTUBE_DISCOVERY_SCHEMA = (
     Path(__file__).resolve().parents[1]
     / "schemas"
@@ -317,15 +312,11 @@ class VisualizeOntologyTests(unittest.TestCase):
             schema["$defs"]["factor"]["properties"]["reviewStatus"]["description"],
         )
 
-    def test_youtube_discovery_example_and_schema_publish_safe_control_contract(self):
-        batch = json.loads(YOUTUBE_DISCOVERY_EXAMPLE.read_text(encoding="utf-8"))
+    def test_youtube_direct_search_response_schema_publishes_safe_control_contract(self):
         schema = json.loads(YOUTUBE_DISCOVERY_SCHEMA.read_text(encoding="utf-8"))
         job_schema = json.loads(YOUTUBE_JOB_SCHEMA.read_text(encoding="utf-8"))
 
-        self.assertEqual(batch["kind"], "youtube-video-discovery-batch")
-        self.assertEqual(batch["schemaVersion"], "1.0.0")
-        self.assertEqual(batch["run"]["source"], "YouTubeDataAPIv3")
-        self.assertEqual(schema["properties"]["kind"]["const"], batch["kind"])
+        self.assertEqual(schema["properties"]["kind"]["const"], "youtube-video-discovery-batch")
         self.assertEqual(schema["properties"]["schemaVersion"]["const"], "1.0.0")
         self.assertEqual(
             set(schema["$defs"]["video"]["properties"]["rightsStatus"]["enum"]),
@@ -334,10 +325,6 @@ class VisualizeOntologyTests(unittest.TestCase):
         required_media = schema["$defs"]["video"]["allOf"][0]["then"]["required"]
         self.assertIn("mediaSha256", required_media)
         self.assertIn("mediaLocator", required_media)
-        self.assertTrue(
-            all(video["rightsStatus"] != "AuthorizedForAnalysis" for video in batch["videos"])
-        )
-        self.assertTrue(all(video["mediaStatus"] == "Missing" for video in batch["videos"]))
         self.assertEqual(
             job_schema["properties"]["kind"]["const"],
             "youtube-video-extraction-job-request",
@@ -345,6 +332,10 @@ class VisualizeOntologyTests(unittest.TestCase):
         job_video = job_schema["properties"]["videos"]["items"]["properties"]
         self.assertEqual(job_video["rightsStatus"]["const"], "AuthorizedForAnalysis")
         self.assertEqual(job_video["duplicateStatus"]["const"], "Unique")
+        self.assertEqual(
+            job_schema["properties"]["job"]["properties"]["executionMode"]["const"],
+            "DirectSearchControlPlane",
+        )
 
     def test_html_is_self_contained_and_writeable(self):
         focus = resolve_focus(self.dataset, "Vehicle")
@@ -573,7 +564,7 @@ class VisualizeOntologyTests(unittest.TestCase):
             "approved-import-file",
             "approved-export",
             "youtube-panel",
-            "youtube-discovery-import",
+            "youtube-discovery-search",
             "youtube-extraction-start",
             "youtube-extraction-stop",
             "youtube-job-export",
@@ -591,7 +582,9 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function youtubeVideoReady(video)", rendered)
         self.assertIn("setupYoutubeWorkspace();", rendered)
         self.assertIn("renderYoutubeWorkspace();", rendered)
-        self.assertIn('const YOUTUBE_EXECUTION_MODE = "ArtifactControlPlane"', rendered)
+        self.assertIn('const YOUTUBE_EXECUTION_MODE = "DirectSearchControlPlane"', rendered)
+        self.assertIn('fetch("/api/youtube/search"', rendered)
+        self.assertNotIn('id="youtube-discovery-import"', rendered)
         self.assertIn('role="tablist"', rendered)
         self.assertIn('role="tabpanel"', rendered)
         self.assertIn(

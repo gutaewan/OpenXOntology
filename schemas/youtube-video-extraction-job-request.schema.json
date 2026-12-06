@@ -23,7 +23,7 @@
           "uniqueItems": true,
           "items": {"type": "string", "pattern": "^[A-Za-z0-9_-]{11}$"}
         },
-        "executionMode": {"const": "ArtifactControlPlane"}
+        "executionMode": {"const": "DirectSearchControlPlane"}
       }
     },
     "discoveryRun": {"type": "object"},

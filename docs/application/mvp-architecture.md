@@ -16,6 +16,13 @@ OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
 
 독립 PlantModelAsset/TargetProfile/Element 구성
 → 승인 인스턴스–PlantModelElement 명시적 binding
+
+YouTube Data API metadata discovery
+→ 신규·중복 제외 차량 주행 후보 목록
+→ 권리 확인 원본·SHA-256 gate
+→ segment/observation/relation 추출
+→ OpenXOntology/Application class mapping
+→ 사람 검토 Candidate occurrence
 ```
 
 ## 주요 모듈
@@ -25,6 +32,9 @@ OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
 | Design Source Registry | `OPERATIONAL.md`와 추가 설계 기준의 stable ID·revision·checksum·locator/sourceRef, bundle 반입과 파생 인스턴스 계보 |
 | Source Registry | 자료원·계약·권리·snapshot·보존 정책 |
 | Autonomous Evidence Discovery | 매일 08:00(Asia/Seoul)에 정적 UI 밖의 worker가 독립 `EvidenceDiscoveryScope`와 Source Registry gate를 적용하고 검토용 proposal batch artifact를 생성 |
+| YouTube Metadata Discovery | 공식 Data API로 신규 metadata를 발견하고 watermark·quota·refresh 기한과 video ID/URL exact 중복을 관리. 정적 UI는 batch만 반입 |
+| Video Extraction Control | 권리·원본·중복 gate를 통과한 immutable 작업 snapshot의 시작·협력적 정지·checkpoint·재개 요청 관리 |
+| Video Processing & Duplicate Filter | 권리 확인 원본의 FFmpeg/PySceneDetect 분할, image/scene/embedding 중복 검사, 객체·track·행동·관계 observation 생성 |
 | Ingestion | 허용된 자료만 공통 SourceRecord로 변환 |
 | Claim & Incident | 본문 이용권과 근거가 있을 때만 원문 위치를 가진 주장과 동일 사건 묶음 관리 |
 | Candidate Instance Generation | SourceRecord에서 `SituationCandidate`/`DefectMechanismCandidate`를 결정적 ID로 자동 생성하고 exact fingerprint 중복을 제거 |
@@ -51,6 +61,10 @@ OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
 - Source graph: 자료 메타데이터, snapshot, 이용권
 - Proposal exchange graph: worker의 immutable DiscoveryRun·SourceRecord·신규성·
   정합성 검사와 checksum을 담은 `ontology-discovery-proposal-batch`
+- Video source graph: YouTube API metadata, 조회 watermark·refresh 기한, 권리 상태와
+  권리 확인 원본 SHA-256/locator. metadata와 미디어를 동일 권리로 간주하지 않음
+- Video observation graph: segment timestamp, frame/object/track/state/relation
+  observation, model version·confidence·중복 판정과 파생 후보 계보
 - Claim graph: 자료가 주장한 내용과 상충 관계
 - Incident graph: 동일 사건으로 제안된 Claim 묶음
 - Candidate graph: 자동 생성된 후보 인스턴스와 승인 전 제안 assertion
@@ -65,6 +79,13 @@ OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
 - Audit graph: 규칙·모델·사용자·출력 이력
 
 자동화 모듈은 Approved graph나 모델 release를 직접 변경할 수 없습니다.
+
+YouTube 경로도 자동화 결과를 Candidate graph까지만 전달합니다. OpenXOntology에
+없는 세분 개념은 Application Ontology의 기존 하위 class를 선택하거나
+`NeedsClassExtension` 제안을 만들며, 영상 worker가 ontology TTL을 직접 수정하지
+않습니다. 인스턴스 관계 화면에는 class 노드 대신 occurrence/candidate instance와
+instance 관계만 전달하고 선택 class는 `rdf:type` 또는 `proposedType` 속성으로
+표시합니다.
 
 인터넷·공개자료 탐색은 `REQ-SRC-006`, `REQ-EVD-009`~`REQ-EVD-012`에 따라
 브라우저 밖의 독립 worker로 실행합니다. 정적 UI를 열거나 범위를 바꾸는 동작은

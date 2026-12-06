@@ -57,6 +57,21 @@ CLASSIFICATION_BUNDLE_SCHEMA = (
     / "schemas"
     / "operational-classification-bundle.schema.json"
 )
+YOUTUBE_DISCOVERY_EXAMPLE = (
+    Path(__file__).resolve().parents[1]
+    / "data"
+    / "youtube_video_discovery_batch.example.json"
+)
+YOUTUBE_DISCOVERY_SCHEMA = (
+    Path(__file__).resolve().parents[1]
+    / "schemas"
+    / "youtube-video-discovery-batch.schema.json"
+)
+YOUTUBE_JOB_SCHEMA = (
+    Path(__file__).resolve().parents[1]
+    / "schemas"
+    / "youtube-video-extraction-job-request.schema.json"
+)
 
 
 class VisualizeOntologyTests(unittest.TestCase):
@@ -302,6 +317,35 @@ class VisualizeOntologyTests(unittest.TestCase):
             schema["$defs"]["factor"]["properties"]["reviewStatus"]["description"],
         )
 
+    def test_youtube_discovery_example_and_schema_publish_safe_control_contract(self):
+        batch = json.loads(YOUTUBE_DISCOVERY_EXAMPLE.read_text(encoding="utf-8"))
+        schema = json.loads(YOUTUBE_DISCOVERY_SCHEMA.read_text(encoding="utf-8"))
+        job_schema = json.loads(YOUTUBE_JOB_SCHEMA.read_text(encoding="utf-8"))
+
+        self.assertEqual(batch["kind"], "youtube-video-discovery-batch")
+        self.assertEqual(batch["schemaVersion"], "1.0.0")
+        self.assertEqual(batch["run"]["source"], "YouTubeDataAPIv3")
+        self.assertEqual(schema["properties"]["kind"]["const"], batch["kind"])
+        self.assertEqual(schema["properties"]["schemaVersion"]["const"], "1.0.0")
+        self.assertEqual(
+            set(schema["$defs"]["video"]["properties"]["rightsStatus"]["enum"]),
+            {"AuthorizedForAnalysis", "MetadataOnly", "Rejected"},
+        )
+        required_media = schema["$defs"]["video"]["allOf"][0]["then"]["required"]
+        self.assertIn("mediaSha256", required_media)
+        self.assertIn("mediaLocator", required_media)
+        self.assertTrue(
+            all(video["rightsStatus"] != "AuthorizedForAnalysis" for video in batch["videos"])
+        )
+        self.assertTrue(all(video["mediaStatus"] == "Missing" for video in batch["videos"]))
+        self.assertEqual(
+            job_schema["properties"]["kind"]["const"],
+            "youtube-video-extraction-job-request",
+        )
+        job_video = job_schema["properties"]["videos"]["items"]["properties"]
+        self.assertEqual(job_video["rightsStatus"]["const"], "AuthorizedForAnalysis")
+        self.assertEqual(job_video["duplicateStatus"]["const"], "Unique")
+
     def test_html_is_self_contained_and_writeable(self):
         focus = resolve_focus(self.dataset, "Vehicle")
         rendered = render_html(self.dataset, focus, depth=2, max_nodes=20, ontology_name="Test")
@@ -474,6 +518,7 @@ class VisualizeOntologyTests(unittest.TestCase):
             "tab-instances",
             "tab-operational",
             "tab-recommendations",
+            "tab-youtube",
             "tab-composer",
             "operational-workspace-panel",
             "operational-level-filter",
@@ -527,6 +572,14 @@ class VisualizeOntologyTests(unittest.TestCase):
             "review-decision-count",
             "approved-import-file",
             "approved-export",
+            "youtube-panel",
+            "youtube-discovery-import",
+            "youtube-extraction-start",
+            "youtube-extraction-stop",
+            "youtube-job-export",
+            "youtube-ready-count",
+            "youtube-job-state",
+            "youtube-video-list",
         ):
             self.assertIn('id="{}"'.format(control_id), rendered)
         self.assertIn('id="instance-auto-layout" type="button" aria-label="인스턴스 그래프 자동 배치">Auto Layout</button>', rendered)
@@ -534,6 +587,11 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("updateGeometry: updateInstanceGeometry", rendered)
         self.assertIn('label.setAttribute("x"', rendered)
         self.assertIn('label.setAttribute("y"', rendered)
+        self.assertIn("function youtubeDiscoveryBatchErrors(raw)", rendered)
+        self.assertIn("function youtubeVideoReady(video)", rendered)
+        self.assertIn("setupYoutubeWorkspace();", rendered)
+        self.assertIn("renderYoutubeWorkspace();", rendered)
+        self.assertIn('const YOUTUBE_EXECUTION_MODE = "ArtifactControlPlane"', rendered)
         self.assertIn('role="tablist"', rendered)
         self.assertIn('role="tabpanel"', rendered)
         self.assertIn(

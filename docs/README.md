@@ -6,15 +6,17 @@
 
 ## 기준선
 
-- 명세 버전: `1.0.0`
-- 기준일: 2026-12-06
+- 명세 버전: `1.1.0`
+- 기준일: 2026-12-07
 - 기준 OpenXOntology: `1.0.0`
 - 기준 TTL SHA-256: `962a64623e785ad3050ab1c7106e8589127aa9de5cc456b27ab59bd4e1a019b6`
 - 기준 TTL 확인일: 2026-12-06
 - 상태: `OPERATIONAL.md` baseline 및 추가 `CatalogDesignSource` 분류 bundle과,
   매일 08:00(Asia/Seoul)에 별도 worker가 만드는 외부자료 탐색 artifact를 사람의
   승인 아래 운용상황 작업공간으로 전달하는 기준선. 정적 UI는 외부 endpoint를
-  직접 호출하지 않고 내려받은 JSON artifact만 가져온다.
+  직접 호출하지 않고 내려받은 JSON artifact만 가져온다. YouTube 기능도 같은
+  경계를 적용해 공식 metadata discovery batch와 권리 확인 원본만 다루며, 현재
+  HTML은 영상 추출 worker가 아니라 목록·시작·정지 요청의 control plane이다.
 - 현재 구현 경계: 알려진 분류는 OpenXOntology 클래스를 직접 참조하고 원본보다
   세분된 분류만 Application Ontology v0.3의 명시적 하위 클래스로 정의한다.
   실제 상황이 구체화될 때만 해당 클래스의 인스턴스를 만들며, 카탈로그 상세
@@ -36,8 +38,11 @@
   활성 `PlantModelExtensionCase` 워크플로우는 종료했고 구버전 사례·결정은 읽기
   전용 archive로 보존한다. 플랜트 모델 구성과 승인 인스턴스 바인딩은 유지한다.
   실제 사건 occurrence graph와 정식 OWL/SWRL rule 배포는 후속 범위다.
+  YouTube 영상 추출은 권리 확인 원본의 segment·observation·관계 계보를 거쳐
+  Candidate occurrence를 제안하는 후속 worker 범위이며, control plane은
+  metadata-only 영상이나 정확 중복 영상을 추출 준비 상태로 승격하지 않는다.
 - 현재 교환 계약: 운용상황 작업공간 `3.0.0`, 분류 bundle `1.0.0`,
-  `ontology-discovery-proposal-batch` `1.0.0`
+  `ontology-discovery-proposal-batch` `1.0.0`, `youtube-video-discovery-batch` `1.0.0`
 - MVP 초점: 구동·제동, 한국·미국·유럽
 - 최종 목적: 승인 운용상황을 플랜트 모델의 요구사항, Gap, 변경 요청 및
   검증으로 연결
@@ -51,6 +56,7 @@
 | [온톨로지·수준·모델 브리지](ontology/architecture-and-levels.md) | Base/Application/Plant 계층과 E/O/P 수준 |
 | [운용상황 인스턴스 확장 전략](ontology/instance-extension-strategy.md) | 다중 설계 source 분류 개념, 관계 기반 상황 추론, 시간 시나리오와 가능성 평가 |
 | [자료원·증거 정책](sources/source-and-evidence-policy.md) | 일일 독립 worker, live/planned 자료원, 이용권·중복·정합성·승격 금지 규칙 |
+| [YouTube 운용상황 추출 전략](video/youtube-operational-instance-extraction.md) | 공식 metadata 발견, 권리 gate, 영상 분할·중복 필터, 온톨로지 매핑과 시작·정지 계약 |
 | [온톨로지·플랜트 모델 워크벤치 명세](visualization/ontology-visualization.md) | 구조·운용상황 워크스페이스·분류 bundle·속성 패널·독립 탐색 에이전트 검토함·플랜트 모델 구성 기능 |
 | [ADR-0001](decisions/ADR-0001-foundation-boundaries.md) | 핵심 경계와 설계 결정 |
 | [변경 이력](changelog.md) | 명세 revision의 변경 내역 |

@@ -4,7 +4,7 @@
 
 - 형식: `REQ-{영역}-{순번}`
 - 영역: `GOV`, `SRC`, `EVD`, `ONT`, `LVL`, `SIT`, `OPS`, `VIS`, `MDL`, `REV`,
-  `VAL`, `APP`, `SEC`, `EXP`
+  `VAL`, `APP`, `SEC`, `EXP`, `VID`
 - ID는 최초 초안 생성 시 발급하며 삭제·재사용·재번호화하지 않는다.
 - `Approved`는 사용자가 명시적으로 승인한 요구사항이다.
 - `Partial`은 승인된 수용 기준 중 일부만 구현되어 남은 범위를 명시적으로 추적하는 상태이다.
@@ -24,6 +24,12 @@
 | `REQ-SIT-002` | MVP 대상 지역은 한국·미국·유럽이다. | 검색 scope는 `ALL/KR/US/EU`를 지원하고 자료별 지역 필드의 의미를 보존한다. GDELT `sourcecountry`는 매체·출처 국가로만 기록하며 더 강한 근거 없이 사건 발생지역·관할로 승격하지 않는다. | Approved |
 | `REQ-SIT-003` | 플랜트 모델 선택과 독립적으로 출처가 보존된 상황 후보 인스턴스를 자동 생성한다. | 권리·기술 gate를 통과한 일반 뉴스·공개 웹 메타데이터 중 제목에 구동·제동 정책 용어가 일치하는 관련 레코드마다 결정적 ID의 `SituationCandidate`를 Candidate graph에 생성하고 OpenXOntology 클래스에는 승인 전 제안 관계 `proposedType`으로 연결한다. 비관련 레코드는 SourceRecord나 후보로 보존하지 않고 `DiscoveryRun`의 정규화 제외·응답 중복·정책 제외 건수로 구분해 감사한다. 자동 생성만으로 승인된 `rdf:type` 또는 `ApprovedOperationalSituation`이 되지 않는다. | Implemented |
 | `REQ-SIT-004` | 동일한 상황 패턴의 중복 노드 대신 근거를 집약한다. | 차량 독립 `OperationalSituationPattern` 수준에서 MVP `SituationFrame-v1`의 후보 종류·제안 클래스·상황·요구·반응·구성품 계열이 모두 같은 exact semantic fingerprint일 때만 새 SourceRecord에서 기존 후보로 `supportsCandidate` 근거를 추가한다. 이는 사고 occurrence 동일성 판정이 아니며, 각 출처 레코드는 별도 SourceRecord로 보존하고 불완전 frame은 source-bound로 유지한다. 참여자·환경·시간·적용조건 확장은 후속 schema version으로 관리한다. | Implemented |
+| `REQ-VID-001` | YouTube에서 새로 업로드된 차량 주행 영상 후보를 독립적으로 발견하고 중복 제외 목록을 만든다. | backend worker가 공식 YouTube Data API의 채널 uploads playlist와 제한적 검색을 사용해 watermark 이후 metadata를 수집하고 video ID·canonical URL exact 중복을 제외한다. 검색 색인 누락 가능성, quota 정책, 조회시각과 30일 이내 metadata refresh/delete 기한을 run에 보존한다. 정적 UI는 API key나 외부 endpoint를 직접 취급하지 않는다. | Partial — batch 계약·예제·목록 UI 구현, discovery worker 미구현 |
+| `REQ-VID-002` | 권리 확인 미디어만 영상 분석 대상으로 사용한다. | YouTube 시청각 콘텐츠를 사전 승인 없이 다운로드·가져오기·캐시하지 않는다. `AuthorizedForAnalysis` 권리와 조직 소유·제작자 제공·별도 허가 원본의 locator·SHA-256이 모두 있어야 `ReadyForExtraction`이 되며 metadata-only 항목은 목록에는 남아도 추출 시작에서 제외된다. | Implemented(control gate) |
+| `REQ-VID-003` | 영상·구간·추출 graph의 중복을 단계적으로 필터링한다. | video ID/URL, 원본 SHA-256, keyframe image hash, scene sequence, segment embedding, 정규화 instance/relation/temporal graph fingerprint를 비용 순서로 적용한다. exact만 자동 제외하고 near/partial duplicate는 겹친 구간·근거와 함께 `Similar`로 남겨 사람이 판단한다. | Partial — 계약·상태·UI 구현, media pipeline 미구현 |
+| `REQ-VID-004` | 권리 확인 영상에서 운용상황 후보 인스턴스를 추출하고 온톨로지 정합성을 검토한다. | segment·frame·track·state/activity·relation observation과 시간 근거를 계보로 보존하고 가장 구체적인 OpenXOntology class를 우선 사용한다. 원본에 없는 세분 class는 기존 Application class를 사용하거나 `NeedsClassExtension` 하위 class 제안을 만들며 worker가 TTL을 직접 수정하지 않는다. 후보는 SHACL·관계 제약을 통과하고 사람 승인을 받기 전 `Candidate`로 유지한다. | Partial — 방법론 확정, extraction/mapper worker 미구현 |
+| `REQ-VID-005` | YouTube 추출 작업의 시작·정지·재개를 감사 가능하게 제어한다. | 시작 시 gate를 통과한 영상과 ontology/pipeline/model revision을 immutable queue snapshot으로 고정한다. 정지는 새 dequeue를 막고 segment 경계에서 cooperative cancellation·checkpoint를 수행하며 미완성 후보를 승인 graph로 보내지 않는다. 같은 checksum은 미완료 segment부터 재개하고 checksum 변경은 새 job으로 처리한다. | Partial — 로컬 작업요청·정지요청 artifact 구현, durable worker 미구현 |
+| `REQ-VID-006` | YouTube 운용상황 추출 전용 탭에서 목록과 작업 상태를 검토한다. | discovery run, 신규·유사 영상, 주행·중복·권리·원본 gate, `ReadyForExtraction` 수, 시작·정지와 작업요청 JSON을 표시한다. control plane과 실제 backend 실행을 구분하고 연결 전에는 추출 성공을 표시하지 않는다. | Implemented |
 | `REQ-OPS-001` | `OPERATIONAL.md`를 최초 운용상황 확장의 설계 기준으로 사용한다. | 파일을 기사·사건 증거가 아닌 `CatalogDesignSource`로 분류하고 최초 기준 commit·checksum·section을 고정한 뒤 운용 분류 클래스 참조·관계 assertion/rule·추론 상황·시간 시나리오와 양방향 추적한다. revision이 고정되지 않은 내용은 승인 graph의 기준 source로 사용하지 않는다. | Approved |
 | `REQ-OPS-002` | 운용상황 구성 수준을 `OS-L1/OS-L2/OS-L3`로 분리한다. | 기존 3단계 명칭은 이력을 보존하되 `REQ-OPS-006`~`008`의 분류 개념 인스턴스→관계 추론 상황→시간 시나리오 모델로 대체한다. | Superseded |
 | `REQ-OPS-003` | OS-L1을 OpenXOntology와 검토 가능한 상태로 매핑하고 OS-L2/OS-L3를 결정적으로 식별한다. | 기존 수동 상황 조합·OS-L3 명칭을 포함한 계약은 `REQ-OPS-006`~`008`로 대체한다. 기존 stable ID는 import migration에서만 legacy alias로 보존한다. | Superseded |
@@ -87,12 +93,14 @@
 | `REQ-VAL-002` | 구동·제동 골든셋을 구성한다. | 온톨로지 관계에서 재현되는 관계 추론 상황 5개와 시간 시나리오의 조합 가능·의도적 모순·정보 부족 사례 각 1개를 포함하고, 기대 relation trace·rule version·Gate·검토 결과를 고정한다. | Approved |
 | `REQ-VAL-003` | 자동 위험평가는 MVP에서 제외한다. | 위험점수·ASIL·책임·원인 확정이 자동 산출되지 않는다. | Approved |
 | `REQ-VAL-004` | 독립 일일 탐색부터 사람 승인 전달까지 end-to-end 골든 테스트를 둔다. | schedule idempotency, 권리 gate, 부분 실패 manifest, URL·fingerprint 중복, 유사 후보 비병합, ontology restriction 실패, 승인 전 workspace 불변, stale 승인 거부, transfer 원자성, `NoEligibleRelationSubgraph`, 외부 콘텐츠 비실행을 결정적 fixture로 검증한다. | Implemented |
+| `REQ-VAL-005` | 영상 기반 추출의 단계별 골든셋과 품질 기준을 둔다. | 권리 확인된 정상 주행·감속·정지·선행차 급제동·cut-in·야간·우천·편집 cut·정지 화면·재인코딩·부분 compilation·비주행 영상을 포함하고 discovery precision, duplicate precision/recall, boundary F1, track 지표, mapping·SHACL·review 수용률, 시작 멱등성과 정지·재개를 측정한다. | Approved |
 | `REQ-APP-001` | MVP 기술 스택·저장 방식·배포 경계를 확정한다. | 선택 근거와 대안을 ADR로 기록한다. 실제 선택은 TBD이다. | Approved |
 | `REQ-APP-002` | 첫 수직 슬라이스는 출처에서 모델 변경 요청까지 추적된다. | GDELT E0 SourceRecord 한 건이 O2 candidate, 사람 승인 상황, ModelGap, ChangeRequest와 검증 명세로 추적된다. E0 경로는 Claim을 자동 생성하지 않으며 본문 이용권이 있는 후속 자료만 Claim 단계를 사용한다. `REQ-APP-003`으로 대체한다. | Superseded |
 | `REQ-APP-003` | 현재 수직 슬라이스는 OPERATIONAL 설계 기준에서 플랜트 모델 확장 사례까지 추적된다. | 기존 수직 슬라이스의 활성 `PlantModelExtensionCase` 종점은 `REQ-APP-004`와 `REQ-MDL-007`로 대체한다. | Superseded |
 | `REQ-APP-004` | 현재 수직 슬라이스는 설계 source에서 승인·평가된 운용상황까지 추적된다. | 설계 source 중심 수직 슬라이스와 독립 플랜트 모델 구성은 보존하되, 인터넷 탐색 `Paused` 종점을 `REQ-APP-005`로 대체한다. | Superseded |
 | `REQ-APP-005` | 일일 탐색에서 정합성 검토·사람 승인·운용상황 관계 추론까지 추적한다. | `DailyAgentRun → SourceRecord → OntologyCandidateProposal → ontology consistency → ApprovedForTransfer → OperationalCandidateTransfer → LinkedExistingSituation/NoEligibleRelationSubgraph`를 양방향 추적한다. 정적 UI는 artifact를 검토·승인하며 네트워크 수집은 worker만 수행한다. 활성 `PlantModelExtensionCase`, 자동 위험평가와 모델 파일 변경은 생성하지 않는다. | Implemented |
 | `REQ-SEC-001` | 외부 자료를 신뢰하지 않는 독립 worker 보안 경계를 적용한다. | egress는 registry allowlist의 HTTPS endpoint로 제한하고 redirect host, 응답 크기·시간·빈도·허용 필드를 검증한다. API key는 CI secret으로만 주입하며 로그·artifact·저장소에 기록하지 않는다. 외부 HTML·스크립트·명령·문장 속 지시는 데이터로만 취급하고 실행하지 않는다. worker는 main branch나 온톨로지·플랜트 모델을 자동 수정하지 않고 proposal artifact만 생성한다. | Implemented |
+| `REQ-SEC-002` | 영상 처리의 개인정보·미디어 보안을 분리 적용한다. | 얼굴·번호판·정확한 위치·음성은 불필요하면 저장·내보내지 않고 preview에서 비식별화한다. decoder·ML worker는 network egress 없는 sandbox와 codec·크기·시간·자원 제한을 사용하고 원본·preview는 rights registry의 보존 정책에 따라 삭제한다. 사람 신원·민감속성·개인 이동경로를 추론하지 않는다. | Approved |
 
 ## 승인된 MVP 비목표
 
@@ -116,3 +124,7 @@
 | 공식 데이터 snapshot의 연도·파일·checksum | `REQ-EVD-001` | Proposed/TBD |
 | 대상 플랜트 모델 도구·저장소·revision | `REQ-MDL-001` | Proposed/TBD |
 | v0.3 이후 Application Ontology 영구 namespace·release 정책 | `REQ-ONT-002` | Proposed/TBD (`urn:openxontology:application#`은 local v0.3에 고정) |
+| 영상 분석 권리 유형·승인 책임자·원본 전달과 보존 기간 | `REQ-VID-002`, `REQ-SEC-002` | Proposed/TBD |
+| YouTube allow-list 채널·검색 지역/언어·처리량과 quota 한도 | `REQ-VID-001` | Proposed/TBD |
+| 영상 detector/tracker/action model·weights·dataset license | `REQ-VID-004`, `REQ-VAL-005` | Proposed/TBD |
+| 영상 backend API·queue·object store·CPU/GPU 배포 환경 | `REQ-VID-005`, `REQ-APP-001` | Proposed/TBD |

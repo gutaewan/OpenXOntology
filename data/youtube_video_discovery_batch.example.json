@@ -1,0 +1,31 @@
+{
+  "kind": "youtube-video-discovery-batch",
+  "schemaVersion": "1.0.0",
+  "run": {
+    "id": "YT-RUN-EXAMPLE-0001",
+    "retrievedAt": "2026-12-07T00:00:00Z",
+    "source": "YouTubeDataAPIv3",
+    "watermark": "2026-12-06T00:00:00Z",
+    "policyVersion": "YouTubeMetadataDiscovery-v1",
+    "quotaPolicy": "example-only; verify current quota before deployment",
+    "metadataRefreshBy": "2027-01-06T00:00:00Z"
+  },
+  "videos": [
+    {
+      "videoId": "EXAMPLE0001",
+      "title": "권리 확인 전 차량 주행 영상 메타데이터 예제",
+      "channelId": "EXAMPLE-CHANNEL",
+      "channelTitle": "Example Channel",
+      "publishedAt": "2026-12-06T12:00:00Z",
+      "watchUrl": "https://www.youtube.com/watch?v=EXAMPLE0001",
+      "duration": "PT2M30S",
+      "license": "unknown",
+      "embeddable": true,
+      "drivingStatus": "NeedsReview",
+      "duplicateStatus": "Unique",
+      "rightsStatus": "MetadataOnly",
+      "mediaStatus": "Missing",
+      "diagnostic": "형식 예제이며 실제 YouTube 영상이 아니다. 권리 확인 원본이 없으므로 추출 대상이 아니다."
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:openxontology:schema:youtube-video-discovery-batch:1.0.0",
+  "title": "YouTube video discovery batch",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "schemaVersion", "run", "videos"],
+  "properties": {
+    "kind": {"const": "youtube-video-discovery-batch"},
+    "schemaVersion": {"const": "1.0.0"},
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "retrievedAt", "source", "watermark", "policyVersion"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "retrievedAt": {"type": "string", "format": "date-time"},
+        "source": {"const": "YouTubeDataAPIv3"},
+        "watermark": {"type": "string", "format": "date-time"},
+        "policyVersion": {"type": "string", "minLength": 1},
+        "quotaPolicy": {"type": "string"},
+        "metadataRefreshBy": {"type": "string", "format": "date-time"}
+      }
+    },
+    "videos": {
+      "type": "array",
+      "maxItems": 500,
+      "items": {"$ref": "#/$defs/video"}
+    }
+  },
+  "$defs": {
+    "video": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "videoId", "title", "channelId", "channelTitle", "publishedAt",
+        "watchUrl", "drivingStatus", "duplicateStatus", "rightsStatus", "mediaStatus"
+      ],
+      "properties": {
+        "videoId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{11}$"},
+        "title": {"type": "string", "minLength": 1, "maxLength": 500},
+        "channelId": {"type": "string", "minLength": 1, "maxLength": 128},
+        "channelTitle": {"type": "string", "minLength": 1, "maxLength": 500},
+        "publishedAt": {"type": "string", "format": "date-time"},
+        "watchUrl": {"type": "string", "format": "uri", "pattern": "^https://www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11}$"},
+        "duration": {"type": "string", "pattern": "^P"},
+        "license": {"enum": ["creativeCommon", "youtube", "unknown"]},
+        "embeddable": {"type": ["boolean", "null"]},
+        "drivingStatus": {"enum": ["Eligible", "NeedsReview", "Rejected"]},
+        "duplicateStatus": {"enum": ["Unique", "ExactDuplicate", "NearDuplicate"]},
+        "duplicateOf": {"type": "string"},
+        "rightsStatus": {"enum": ["AuthorizedForAnalysis", "MetadataOnly", "Rejected"]},
+        "mediaStatus": {"enum": ["Available", "Missing"]},
+        "mediaSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "mediaLocator": {"type": "string"},
+        "diagnostic": {"type": "string", "maxLength": 2000}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"mediaStatus": {"const": "Available"}}},
+          "then": {"required": ["mediaSha256", "mediaLocator"]}
+        }
+      ]
+    }
+  }
+}

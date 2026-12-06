@@ -1,5 +1,23 @@
 # 명세 변경 이력
 
+## 1.1.0 — 2026-12-07
+
+- `REQ-VID-001`~`006`, `REQ-SEC-002`, `REQ-VAL-005`를 발급해 YouTube 신규 차량
+  주행 metadata 발견, 권리 확인 원본 gate, 다단계 영상/구간/graph 중복 필터,
+  OpenXOntology/Application class mapping, 시작·협력적 정지·재개와 영상 골든셋
+  계약을 기준선화
+- `YouTube 운용상황 추출` 탭을 추가해 `youtube-video-discovery-batch` 1.0.0을
+  가져오고 exact source 중복을 제외한 신규·유사 영상, 주행·권리·원본 상태와
+  `ReadyForExtraction` 수를 표시
+- 준비 영상만 고정한 `youtube-video-extraction-job-request`를 생성하고, 실행 중
+  작업에는 `StopRequested`를 기록하는 로컬 control plane 구현. 실제 영상 처리는
+  권리 확인 원본과 별도 backend worker가 필요하며 연결 전 성공 상태를 표시하지 않음
+- 영상 ID/URL·SHA-256·image hash·scene sequence·embedding·추출 graph fingerprint의
+  계층적 중복 검사, FFmpeg/PySceneDetect 분할, 객체 검출·추적·시간 행동·관계
+  observation, SHACL과 신규 Application 하위 class 제안 방법론을 문서화
+- YouTube API metadata와 시청각 미디어 권리를 분리하고, 사전 승인 없는 다운로드·
+  캐시를 금지하며 얼굴·번호판·위치·음성 최소화와 decoder/ML sandbox 경계를 명시
+
 ## 1.0.0 — 2026-12-06
 
 - `REQ-VIS-014`로 운용 분류 클래스·관계 추론 상황·시간 시나리오의 세 패널을

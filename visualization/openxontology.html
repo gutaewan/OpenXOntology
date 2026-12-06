@@ -192,6 +192,12 @@
     .validation ul { margin: 6px 0 0; padding-left: 20px; }
     .validation.ok { border-color: var(--candidate-edge); }
     .recommendation-shell { display: grid; gap: 16px; padding: 18px; }
+    .youtube-shell { display: grid; gap: 16px; padding: 18px; }
+    .youtube-video-list { display: grid; gap: 10px; }
+    .youtube-video-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel-alt); }
+    .youtube-video-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .youtube-video-card code { overflow-wrap: anywhere; }
+    .youtube-video-meta { display: flex; gap: 8px 12px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
     .agent-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
     .agent-facts { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
     .agent-fact { min-width: 0; padding: 9px 10px; background: var(--panel-alt); border-radius: 6px; }
@@ -289,6 +295,7 @@
       <button class="tab" id="tab-instances" type="button" role="tab" aria-controls="instances-panel" aria-selected="false">인스턴스 관계</button>
       <button class="tab" id="tab-operational" type="button" role="tab" aria-controls="operational-workspace-panel" aria-selected="false">운용상황 인스턴스</button>
       <button class="tab" id="tab-recommendations" type="button" role="tab" aria-controls="recommendations-panel" aria-selected="false">독립 Daily Agent 검토함</button>
+      <button class="tab" id="tab-youtube" type="button" role="tab" aria-controls="youtube-panel" aria-selected="false">YouTube 운용상황 추출</button>
       <button class="tab" id="tab-composer" type="button" role="tab" aria-controls="composer-panel" aria-selected="false">플랜트 모델 구성</button>
     </nav>
   </header>
@@ -563,6 +570,56 @@
     </div>
   </section>
 
+  <section id="youtube-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-youtube" hidden>
+    <div class="composer-boundary">
+      <strong>영상 이용 경계:</strong> YouTube Data API는 신규 영상 메타데이터 발견·목록화에만 사용합니다. 사전 승인 없이 YouTube 시청각 콘텐츠를 다운로드·캐시하지 않으며, 제작자 제공 원본이나 별도 이용권이 확인된 미디어만 추출 worker로 전달합니다.
+    </div>
+    <div class="youtube-shell">
+      <section class="form-panel" aria-labelledby="youtube-control-title">
+        <div class="approved-toolbar">
+          <div>
+            <h2 id="youtube-control-title">YouTube 운용상황 추출 제어</h2>
+            <p class="muted">현재 self-contained HTML은 discovery artifact와 시작·정지 요청을 관리하는 control plane입니다. 실제 영상 처리는 권리 확인 원본과 backend worker가 연결된 배포에서 수행합니다.</p>
+          </div>
+          <div class="button-row">
+            <label>신규 영상 목록 JSON 가져오기<input id="youtube-discovery-import" type="file" accept="application/json,.json"></label>
+            <button id="youtube-extraction-start" type="button" class="primary">추출 시작</button>
+            <button id="youtube-extraction-stop" type="button" class="danger">추출 정지</button>
+            <button id="youtube-job-export" type="button">작업 요청 JSON 내보내기</button>
+          </div>
+        </div>
+        <div class="agent-facts">
+          <div class="agent-fact"><span>실행 모드</span><strong id="youtube-execution-mode">ArtifactControlPlane</strong></div>
+          <div class="agent-fact"><span>Discovery run</span><strong id="youtube-discovery-run">가져온 실행 없음</strong></div>
+          <div class="agent-fact"><span>추출 준비</span><strong id="youtube-ready-count">0</strong></div>
+          <div class="agent-fact"><span>작업 상태</span><strong id="youtube-job-state">Idle</strong></div>
+        </div>
+        <p id="youtube-extraction-status" class="muted" role="status" aria-live="polite">외부 metadata discovery worker의 JSON batch를 가져오세요. 권리 확인 원본이 없는 영상은 시작 대상이 아닙니다.</p>
+      </section>
+
+      <div class="tables-grid">
+        <section class="form-panel" aria-labelledby="youtube-video-list-title">
+          <h2 id="youtube-video-list-title">신규·정확 중복 제외 차량 주행 영상 <span id="youtube-video-count" class="muted">(0)</span></h2>
+          <p class="muted">영상 ID·canonical URL exact 중복은 제외합니다. 유사 영상은 자동 삭제하지 않고 근거와 함께 표시합니다. 목록 포함은 분석 권한이나 실제 운용상황을 확정하지 않습니다.</p>
+          <div id="youtube-video-list" class="youtube-video-list"><p class="empty">현재 가져온 신규 영상 목록이 없습니다.</p></div>
+        </section>
+        <section class="form-panel" aria-labelledby="youtube-method-title">
+          <h2 id="youtube-method-title">추출 절차</h2>
+          <ol>
+            <li>Data API metadata 신규성·exact source 중복 검사</li>
+            <li>AI 처리 권리와 원본 media SHA-256 확인</li>
+            <li>FFmpeg/PySceneDetect 영상 분할과 구간 중복 검사</li>
+            <li>객체 검출·추적·시간 행동 및 관계 관찰</li>
+            <li>OpenXOntology/Application class 매핑과 SHACL 검증</li>
+            <li>후보 instance·관계·시간 시나리오를 사람 검토로 전달</li>
+          </ol>
+          <p class="muted">정지는 새 task dequeue를 막고 segment 경계에서 cooperative checkpoint를 남깁니다. 미완성 후보는 승인 graph로 전달하지 않습니다.</p>
+          <p><a href="../docs/video/youtube-operational-instance-extraction.md">전체 전략·방법론 문서</a></p>
+        </section>
+      </div>
+    </div>
+  </section>
+
   <section id="composer-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-composer" hidden>
     <div class="composer-boundary">
       <strong>작업 경계:</strong> 이 화면은 검토 가능한 플랜트 모델 초안과 온톨로지 바인딩을 구성합니다. 원본 TTL, 실제 모델 파일, 파라미터 및 release는 자동 변경하지 않습니다.
@@ -708,6 +765,9 @@
     const APPROVED_STORAGE_KEY = "openxontology-approved-instance-mappings-v1";
     const EVIDENCE_SCOPE_STORAGE_KEY = "openxontology-evidence-discovery-scope-v1";
     const INSTANCE_LIBRARY_STORAGE_KEY = "openxontology-instance-candidate-library-v1";
+    const YOUTUBE_WORKSPACE_STORAGE_KEY = "openxontology-youtube-extraction-workspace-v1";
+    const YOUTUBE_DISCOVERY_BATCH_SCHEMA_VERSION = "1.0.0";
+    const YOUTUBE_EXECUTION_MODE = "ArtifactControlPlane";
     const MAX_PUBLIC_EXCERPT = 900;
     const FINGERPRINT_VERSION = "SituationFrame-v1";
     const SITUATION_PATTERN_SCOPE = "OperationalSituationPattern";
@@ -1196,6 +1256,7 @@
       ["instances", document.getElementById("instances-panel")],
       ["operational", document.getElementById("operational-workspace-panel")],
       ["recommendations", document.getElementById("recommendations-panel")],
+      ["youtube", document.getElementById("youtube-panel")],
       ["composer", document.getElementById("composer-panel")]
     ]);
     const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -1215,6 +1276,7 @@
         renderRecommendationWorkspace();
         maybeStartAutonomousDiscovery();
       }
+      if (name === "youtube") renderYoutubeWorkspace();
     }
     tabs.forEach((tab, index) => {
       tab.addEventListener("click", () => activateTab(tab.id.replace("tab-", "")));
@@ -4471,6 +4533,105 @@
       localStorage.setItem(INSTANCE_LIBRARY_STORAGE_KEY, JSON.stringify(library));
     }
 
+    function blankYoutubeWorkspace() {
+      return {
+        schemaVersion: "1.0.0",
+        kind: "youtube-extraction-control-workspace",
+        discoveryRun: null,
+        videos: [],
+        job: {id: "", state: "Idle", requestedAt: "", stoppedAt: "", videoRefs: [], executionMode: YOUTUBE_EXECUTION_MODE}
+      };
+    }
+
+    function normalizeYoutubeVideo(value) {
+      const videoId = textValue(value?.videoId).trim();
+      return {
+        videoId,
+        title: textValue(value?.title).trim(),
+        channelId: textValue(value?.channelId).trim(),
+        channelTitle: textValue(value?.channelTitle).trim(),
+        publishedAt: textValue(value?.publishedAt).trim(),
+        watchUrl: textValue(value?.watchUrl).trim() || `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
+        duration: textValue(value?.duration).trim(),
+        license: textValue(value?.license).trim() || "unknown",
+        embeddable: typeof value?.embeddable === "boolean" ? value.embeddable : null,
+        drivingStatus: textValue(value?.drivingStatus).trim(),
+        duplicateStatus: textValue(value?.duplicateStatus).trim(),
+        duplicateOf: textValue(value?.duplicateOf).trim(),
+        rightsStatus: textValue(value?.rightsStatus).trim(),
+        mediaStatus: textValue(value?.mediaStatus).trim(),
+        mediaSha256: textValue(value?.mediaSha256).trim(),
+        mediaLocator: textValue(value?.mediaLocator).trim(),
+        diagnostic: textValue(value?.diagnostic).trim()
+      };
+    }
+
+    function youtubeDiscoveryBatchErrors(raw) {
+      const errors = [];
+      if (!raw || raw.kind !== "youtube-video-discovery-batch" || raw.schemaVersion !== YOUTUBE_DISCOVERY_BATCH_SCHEMA_VERSION) {
+        return [`youtube-video-discovery-batch ${YOUTUBE_DISCOVERY_BATCH_SCHEMA_VERSION} 형식이 필요합니다.`];
+      }
+      if (!raw.run || !textValue(raw.run.id).trim() || raw.run.source !== "YouTubeDataAPIv3" || !Number.isFinite(Date.parse(raw.run.retrievedAt)) || !Number.isFinite(Date.parse(raw.run.watermark)) || !textValue(raw.run.policyVersion).trim()) {
+        errors.push("run ID·source·retrievedAt·watermark·policyVersion이 필요합니다.");
+      }
+      if (raw.run?.metadataRefreshBy && !Number.isFinite(Date.parse(raw.run.metadataRefreshBy))) errors.push("metadataRefreshBy는 유효한 시각이어야 합니다.");
+      if (!Array.isArray(raw.videos) || raw.videos.length > 500) errors.push("videos는 최대 500개의 배열이어야 합니다.");
+      const ids = new Set();
+      (Array.isArray(raw.videos) ? raw.videos : []).forEach((item, index) => {
+        const prefix = `영상 ${index + 1}`;
+        const video = normalizeYoutubeVideo(item);
+        if (!/^[A-Za-z0-9_-]{11}$/.test(video.videoId)) errors.push(`${prefix}: 11자리 YouTube video ID가 필요합니다.`);
+        if (!video.title || video.title.length > 500 || !video.channelId || video.channelId.length > 128 || !video.channelTitle || video.channelTitle.length > 500 || !Number.isFinite(Date.parse(video.publishedAt))) errors.push(`${prefix}: 허용 길이의 title·channel과 publishedAt이 필요합니다.`);
+        if (video.watchUrl !== `https://www.youtube.com/watch?v=${video.videoId}`) errors.push(`${prefix}: canonical YouTube watch URL이 video ID와 일치해야 합니다.`);
+        if (!new Set(["creativeCommon", "youtube", "unknown"]).has(video.license)) errors.push(`${prefix}: license가 올바르지 않습니다.`);
+        if (video.diagnostic.length > 2000) errors.push(`${prefix}: diagnostic은 2,000자 이하여야 합니다.`);
+        if (ids.has(video.videoId)) errors.push(`${prefix}: 같은 video ID가 batch 안에 중복되었습니다.`);
+        ids.add(video.videoId);
+        if (!new Set(["Eligible", "NeedsReview", "Rejected"]).has(video.drivingStatus)) errors.push(`${prefix}: drivingStatus가 올바르지 않습니다.`);
+        if (!new Set(["Unique", "ExactDuplicate", "NearDuplicate"]).has(video.duplicateStatus)) errors.push(`${prefix}: duplicateStatus가 올바르지 않습니다.`);
+        if (!new Set(["AuthorizedForAnalysis", "MetadataOnly", "Rejected"]).has(video.rightsStatus)) errors.push(`${prefix}: rightsStatus가 올바르지 않습니다.`);
+        if (!new Set(["Available", "Missing"]).has(video.mediaStatus)) errors.push(`${prefix}: mediaStatus가 올바르지 않습니다.`);
+        if (video.mediaStatus === "Available" && (!/^[a-f0-9]{64}$/.test(video.mediaSha256) || !video.mediaLocator)) errors.push(`${prefix}: Available 원본에는 SHA-256과 locator가 필요합니다.`);
+      });
+      return errors;
+    }
+
+    function normalizeYoutubeWorkspace(value) {
+      const empty = blankYoutubeWorkspace();
+      const videos = (Array.isArray(value?.videos) ? value.videos : []).map(normalizeYoutubeVideo);
+      const job = value?.job && typeof value.job === "object" ? value.job : empty.job;
+      return {
+        ...empty,
+        discoveryRun: value?.discoveryRun && typeof value.discoveryRun === "object" ? {...value.discoveryRun} : null,
+        videos,
+        job: {
+          id: textValue(job.id),
+          state: new Set(["Idle", "Queued", "Running", "StopRequested", "Stopped", "Completed", "Partial", "Failed"]).has(job.state) ? job.state : "Idle",
+          requestedAt: textValue(job.requestedAt),
+          stoppedAt: textValue(job.stoppedAt),
+          videoRefs: textArray(job.videoRefs),
+          executionMode: YOUTUBE_EXECUTION_MODE
+        }
+      };
+    }
+
+    function loadYoutubeWorkspace() {
+      try {
+        const saved = localStorage.getItem(YOUTUBE_WORKSPACE_STORAGE_KEY);
+        return saved ? normalizeYoutubeWorkspace(JSON.parse(saved)) : blankYoutubeWorkspace();
+      } catch (error) {
+        return blankYoutubeWorkspace();
+      }
+    }
+
+    function saveYoutubeWorkspace(value) {
+      localStorage.setItem(YOUTUBE_WORKSPACE_STORAGE_KEY, JSON.stringify(value));
+    }
+
+    function youtubeVideoReady(video) {
+      return video.drivingStatus === "Eligible" && video.duplicateStatus === "Unique" && video.rightsStatus === "AuthorizedForAnalysis" && video.mediaStatus === "Available" && /^[a-f0-9]{64}$/.test(video.mediaSha256);
+    }
+
     let operationalWorkspace = loadOperationalWorkspace();
     let draft = loadDraft();
     let evidenceScope = loadEvidenceDiscoveryScope(legacyEvidenceScopeSeed);
@@ -4478,6 +4639,7 @@
       try { saveEvidenceDiscoveryScope(evidenceScope); } catch (error) { /* local file storage may be unavailable */ }
     }
     let instanceLibrary = loadInstanceLibrary();
+    let youtubeWorkspace = loadYoutubeWorkspace();
     let lastImportedAgentRun = (() => {
       const importedRun = instanceLibrary.discoveryRuns
         .filter(run => run.policy === DAILY_AGENT_POLICY.version)
@@ -5557,6 +5719,143 @@
       element.textContent = text;
       if (className) element.className = className;
       return element;
+    }
+
+    function renderYoutubeWorkspace() {
+      const listed = youtubeWorkspace.videos.filter(video => video.duplicateStatus !== "ExactDuplicate");
+      const ready = listed.filter(youtubeVideoReady);
+      const active = new Set(["Queued", "Running", "StopRequested"]).has(youtubeWorkspace.job.state);
+      document.getElementById("youtube-execution-mode").textContent = YOUTUBE_EXECUTION_MODE;
+      document.getElementById("youtube-discovery-run").textContent = youtubeWorkspace.discoveryRun
+        ? `${youtubeWorkspace.discoveryRun.id || "ID 미상"} · ${youtubeWorkspace.discoveryRun.retrievedAt || "시각 미상"}`
+        : "가져온 실행 없음";
+      document.getElementById("youtube-ready-count").textContent = `${ready.length}/${listed.length}`;
+      document.getElementById("youtube-job-state").textContent = youtubeWorkspace.job.state;
+      document.getElementById("youtube-video-count").textContent = `(${listed.length})`;
+      document.getElementById("youtube-extraction-start").disabled = !ready.length || active;
+      document.getElementById("youtube-extraction-stop").disabled = !new Set(["Queued", "Running"]).has(youtubeWorkspace.job.state);
+      document.getElementById("youtube-job-export").disabled = !youtubeWorkspace.job.id;
+
+      const status = document.getElementById("youtube-extraction-status");
+      status.className = "muted";
+      if (youtubeWorkspace.job.state === "Idle" && !listed.length) status.textContent = "외부 metadata discovery worker의 JSON batch를 가져오세요. 권리 확인 원본이 없는 영상은 시작 대상이 아닙니다.";
+      else if (youtubeWorkspace.job.state === "Idle") status.textContent = `목록 ${listed.length}건 중 ${ready.length}건이 권리·원본·중복 gate를 통과했습니다.`;
+      else if (youtubeWorkspace.job.state === "Queued") status.textContent = `작업 ${youtubeWorkspace.job.id} 요청이 생성되었습니다. JSON을 backend worker에 전달하면 실제 추출이 시작됩니다.`;
+      else if (youtubeWorkspace.job.state === "StopRequested") status.textContent = `작업 ${youtubeWorkspace.job.id}에 cooperative 정지를 요청했습니다. worker 확인 전까지 완료되지 않은 후보를 승인 graph로 전달하지 않습니다.`;
+      else status.textContent = `작업 ${youtubeWorkspace.job.id || "미지정"} · ${youtubeWorkspace.job.state}`;
+
+      const container = document.getElementById("youtube-video-list");
+      container.replaceChildren();
+      listed.forEach(video => {
+        const card = document.createElement("article");
+        card.className = "youtube-video-card";
+        const header = document.createElement("header");
+        const heading = document.createElement("div");
+        heading.append(makeTextElement("strong", video.title), makeTextElement("span", `${video.channelTitle} · ${video.publishedAt}`, "uml-stereotype"));
+        const state = makeTextElement("span", youtubeVideoReady(video) ? "ReadyForExtraction" : video.duplicateStatus === "NearDuplicate" ? "Similar" : "Blocked", "status-chip");
+        header.append(heading, state);
+        const meta = document.createElement("div");
+        meta.className = "youtube-video-meta";
+        [
+          `video ${video.videoId}`,
+          `duration ${video.duration || "미상"}`,
+          `license ${video.license}`,
+          `주행 ${video.drivingStatus}`,
+          `중복 ${video.duplicateStatus}`,
+          `권리 ${video.rightsStatus}`,
+          `원본 ${video.mediaStatus}`
+        ].forEach(value => meta.append(makeTextElement("span", value)));
+        const link = document.createElement("a");
+        link.href = video.watchUrl;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "YouTube에서 메타데이터 대상 확인";
+        card.append(header, meta);
+        if (video.diagnostic) card.append(makeTextElement("p", video.diagnostic, "muted"));
+        card.append(link);
+        container.append(card);
+      });
+      if (!listed.length) container.append(makeTextElement("p", "현재 가져온 신규·중복 제외 영상 목록이 없습니다.", "empty"));
+    }
+
+    function setupYoutubeWorkspace() {
+      document.getElementById("youtube-discovery-import").addEventListener("change", event => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const status = document.getElementById("youtube-extraction-status");
+          try {
+            const raw = JSON.parse(String(reader.result));
+            const errors = youtubeDiscoveryBatchErrors(raw);
+            if (errors.length) throw new Error(errors.join(" · "));
+            youtubeWorkspace = normalizeYoutubeWorkspace({
+              ...blankYoutubeWorkspace(),
+              discoveryRun: raw.run,
+              videos: raw.videos.filter(video => video.duplicateStatus !== "ExactDuplicate")
+            });
+            saveYoutubeWorkspace(youtubeWorkspace);
+            renderYoutubeWorkspace();
+            status.className = "muted";
+            status.textContent = `신규·유사 영상 ${youtubeWorkspace.videos.length}건을 가져왔습니다. 권리·원본 gate를 통과한 항목만 추출 시작 대상입니다.`;
+          } catch (error) {
+            status.textContent = `영상 목록을 가져오지 못했습니다: ${error?.message || "JSON 형식을 확인하세요."}`;
+            status.className = "error-text";
+          } finally {
+            event.target.value = "";
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById("youtube-extraction-start").addEventListener("click", () => {
+        const ready = youtubeWorkspace.videos.filter(youtubeVideoReady);
+        if (!ready.length || new Set(["Queued", "Running", "StopRequested"]).has(youtubeWorkspace.job.state)) return;
+        const now = new Date().toISOString();
+        youtubeWorkspace = normalizeYoutubeWorkspace({
+          ...youtubeWorkspace,
+          job: {
+            id: `YT-JOB-${now.replace(/[^0-9]/g, "").slice(0, 14)}`,
+            state: "Queued",
+            requestedAt: now,
+            stoppedAt: "",
+            videoRefs: ready.map(video => video.videoId),
+            executionMode: YOUTUBE_EXECUTION_MODE
+          }
+        });
+        saveYoutubeWorkspace(youtubeWorkspace);
+        renderYoutubeWorkspace();
+      });
+
+      document.getElementById("youtube-extraction-stop").addEventListener("click", () => {
+        if (!new Set(["Queued", "Running"]).has(youtubeWorkspace.job.state)) return;
+        youtubeWorkspace = normalizeYoutubeWorkspace({...youtubeWorkspace, job: {...youtubeWorkspace.job, state: "StopRequested", stoppedAt: new Date().toISOString()}});
+        saveYoutubeWorkspace(youtubeWorkspace);
+        renderYoutubeWorkspace();
+      });
+
+      document.getElementById("youtube-job-export").addEventListener("click", () => {
+        if (!youtubeWorkspace.job.id) return;
+        const payload = {
+          kind: "youtube-video-extraction-job-request",
+          schemaVersion: "1.0.0",
+          job: youtubeWorkspace.job,
+          discoveryRun: youtubeWorkspace.discoveryRun,
+          videos: youtubeWorkspace.videos.filter(video => youtubeWorkspace.job.videoRefs.includes(video.videoId)),
+          ontologySnapshot: {
+            baseOntologyVersion: operationalWorkspace.inferenceProfile?.baseOntologyVersion || "",
+            baseOntologySha256: operationalWorkspace.inferenceProfile?.baseOntologySha256 || "",
+            applicationOntologyVersion: operationalWorkspace.inferenceProfile?.applicationOntologyVersion || "",
+            applicationOntologySha256: operationalWorkspace.inferenceProfile?.applicationOntologySha256 || ""
+          }
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"});
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `${youtubeWorkspace.job.id}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      });
     }
 
     function linesFromControl(id) {
@@ -7909,6 +8208,7 @@
     }
 
     setupOperationalWorkspace();
+    setupYoutubeWorkspace();
     refreshPendingCandidates();
     updateClassResults();
     updateClassDetails();
@@ -7916,6 +8216,7 @@
     renderComposer();
     renderOperationalWorkspace();
     renderRecommendationWorkspace();
+    renderYoutubeWorkspace();
     renderDiscoveryAgentState();
   })();
   </script>

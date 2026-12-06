@@ -33,6 +33,29 @@ BIGKinds는 별도 계약이나 서면 동의 전 자동 수집·AI 처리 연�
 제외합니다. 해외 뉴스 검색 메타데이터도 원 언론사 본문 이용권을 대신하지
 않습니다.
 
+## YouTube metadata와 미디어 권리
+
+YouTube는 기존 일일 뉴스 탐색과 분리된 `youtube-video-discovery-batch` 자료원으로
+관리합니다. 공식 Data API metadata는 신규 후보의 식별·목록화에만 사용하며,
+시청각 콘텐츠를 분석 파일로 다운로드·가져오기·백업·캐시하지 않습니다. 실제
+프레임 처리는 제작자 제공·조직 소유·별도 라이선스 또는 YouTube 사전 서면 승인이
+확인된 원본에 한정합니다. Creative Commons metadata나 embeddable 상태만으로
+분석·파생물·개인정보 처리 권리가 모두 확보됐다고 보지 않습니다.
+
+다음 두 레코드는 분리합니다.
+
+- `YouTubeVideoMetadataRecord`: video/channel ID, 제목, 업로드 시각, duration,
+  license/embeddable, API etag·조회시각·watermark·refresh 기한
+- `AuthorizedVideoAsset`: 권리 유형·승인자·허용 처리·보존 정책, 원본 locator,
+  SHA-256, byte size·duration과 연결 metadata ID
+
+metadata-only 후보는 신규·유사 목록에 표시할 수 있지만 영상 추출을 시작할 수
+없습니다. video ID·canonical URL exact 중복은 자동 제외하고 image/scene/embedding
+유사성은 `Similar`로만 표시합니다. 일반 API metadata는 정책에 맞춰 30일 이내
+refresh/delete하며 원본·preview·observation은 별도 rights registry 보존 정책을
+따릅니다. 상세 계약은 [YouTube 운용상황 추출 전략](../video/youtube-operational-instance-extraction.md)에
+정의합니다.
+
 ## 독립 일일 탐색 capability
 
 “모든 공개자료”는 웹 전체를 무제한 수집한다는 뜻이 아니라 **Source Registry에서

@@ -239,6 +239,26 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
         self.assertIn("align-items: stretch", operational_levels_css)
         self.assertNotIn("align-items: start", operational_levels_css)
 
+    def test_operational_stage_scrollbars_keep_a_visible_gutter(self):
+        panel_css = section(
+            self.source,
+            "    .operational-levels > .form-panel {",
+            "\n    .operational-card {",
+        )
+        for token in (
+            "display: flex",
+            "flex-direction: column",
+            "min-height: 0",
+            "overflow: visible",
+            "overflow-x: hidden",
+            "overflow-y: auto",
+            "scrollbar-gutter: stable",
+            "padding: 0 8px 10px 0",
+            "overscroll-behavior: contain",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, panel_css)
+
     def test_manual_node_drag_position_is_not_clamped_to_layout_bounds(self):
         helper = javascript_function(self.source, "unboundedGraphPosition")
         script = textwrap.dedent(

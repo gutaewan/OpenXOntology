@@ -12,7 +12,9 @@ ASAM이 공개한 **OpenXOntology Concept v1.0.0** 배포본과, Turtle/OWL 온�
 - `ontology/OpenXApplicationOntology.ttl`: 분류 개념 상세 속성·reified 관계·추론
   상황·시간 시나리오를 정의하는 로컬 Application Ontology v0.2
 - `OPERATIONAL.md`: 차량 중심 운용상황 분류·관계 설계 기준
-- `data/operational_instance_seed.json`: checksum과 revision이 고정된 분류 개념·관계 규칙·추론 상황·시간 시나리오 작업공간
+- `data/operational_instance_seed.json`: checksum과 revision이 고정된 최초 분류 개념·관계 규칙·추론 상황·시간 시나리오 작업공간
+- `data/operational_classification_bundle.example.json`: 추가 분류 source 병합 예제
+- `schemas/operational-classification-bundle.schema.json`: 분류 bundle 1.0.0 교환 스키마
 - `documentation/html/`: 공식 User Guide 및 Model Reference HTML
 - `documentation/pdf/`: 공식 User Guide 및 Model Reference PDF
 - `tools/openxontology.py`: 메타데이터 확인, 검색, SPARQL 실행 도구
@@ -72,30 +74,44 @@ make visualize
 - `온톨로지 구조`: 클래스 이름·IRI·정의, Core/Domain/Other 계층과 상위·하위
   다중 상속 관계 탐색
 - `인스턴스 관계`: 원본 명명 인스턴스, 분류 개념 인스턴스, ontology relation,
-  관계 추론 상황, 시간 시나리오, 평가·확장 사례와 플랜트 모델 관계 가시화
-- `운용상황 인스턴스`: `OPERATIONAL.md`에서 만든 분류 개념·관계·규칙을
-  검토하고 추론 상황, 시간 시나리오, 가능성 평가와 플랜트 모델 확장 사례를
-  승인·교환
+  관계 추론 상황, 시간 시나리오, 가능성 평가와 플랜트 모델 관계 가시화
+- `운용상황 인스턴스`: `OPERATIONAL.md` baseline과 추가 `CatalogDesignSource`
+  분류 bundle의 개념·관계·규칙을 검토하고 추론 상황, 시간 시나리오와 가능성
+  평가를 승인·교환
 - `외부 자료 탐색 · 중지`: 기존 DiscoveryRun·SourceRecord·후보·승인 이력을
   보존해 표시하되 새 인터넷 요청은 실행하지 않음
 - `플랜트 모델 구성`: Draft 모델 자산과 안정적 요소 ID, OpenXOntology 클래스
   바인딩, 독립 `PlantModelTargetProfile`, 요소별 P-Level, 모델 경로·인터페이스,
-  요소 관계, 승인 인스턴스 바인딩과 확장 사례 작성·검증 및 JSON 교환
+  요소 관계와 승인 인스턴스 바인딩 작성·검증 및 JSON 교환
 
 온톨로지 구조와 인스턴스 그래프는 마우스 휠로 확대·축소하고 빈 공간을
 드래그해 이동할 수 있습니다. 각 노드도 직접 드래그해 배치할 수 있으며,
 `Auto Layout`은 노드 겹침과 간선 교차를 줄이도록 간격을 다시 계산합니다. 전체
 보기와 선택 중심 조작도 제공합니다. 그래프는 탭의 전체 가용 폭을 사용하고,
 노드를 더블클릭하면 그 노드와 직접 연결된 이웃·간선만 표시합니다. 중첩 집중
-보기는 `뒤로가기`로 직전 범위를 복원할 수 있습니다. 현재
+보기는 `뒤로가기`로 직전 범위를 복원할 수 있습니다. 인스턴스 그래프 노드를
+선택하면 오른쪽 속성 패널이 열리고 UML stereotype, 계보·revision과 검토 상태를
+확인할 수 있습니다. compact 노드 면의 승인 상태는 색으로 축약하지만 상태 텍스트는
+속성 패널과 노드의 `aria-label`에 남습니다. 현재
 기준 TTL에는 명명 인스턴스가 없으므로 인스턴스 화면은 이를 명시하며, 구성
 화면에서 작성한 초안을 원본과 구분해 즉시 표시합니다. 구성 UI는 원본 TTL,
 실제 모델 파일 또는 release를 자동 변경하지 않습니다.
 
 초기 운용상황 작업공간은 `OPERATIONAL.md`와 SHA-256으로 고정한
-`data/operational_instance_seed.json`에서 생성됩니다. 이미 알고 있는 항목은
+`data/operational_instance_seed.json`의 schema 2.1.0에서 생성됩니다. 이미 알고
+있는 항목은
 Application Ontology v0.2의 종류·시간 성격·적용 대상·관찰값·포함/제외 기준과
 파라미터 슬롯을 가진 `OperationalClassificationConcept` 분류 인스턴스로 관리하고,
+추가 설계 기준은 별도 revision·SHA-256이 있는
+`operational-classification-bundle` 1.0.0 JSON으로 병합합니다. 가져온 분류 개념은
+항상 `Candidate`입니다. 같은 ID·revision·내용 또는 같은 의미 fingerprint의
+항목과 같은 relation fingerprint가 기존 작업공간에 있으면 중복으로 건너뜁니다.
+반면 한 입력 bundle 안의 stable ID·의미 fingerprint·relation ID/fingerprint
+중복은 입력 오류로 전체 거부합니다. 같은 stable ID의 다른 내용, 다른
+revision·내용의 동일 CatalogDesignSource ID 또는 instance IRI 충돌이 하나라도
+있어도 작업공간을 바꾸지 않고 bundle 전체를 거부합니다. relation assertion이
+없는 새 개념은 검토 목록에는 추가되지만 관계 추론 상황을 자동으로 만들지
+않습니다.
 상황은 사용자가 직접 만들거나
 무작위 조합하지 않습니다. 분류 개념 관계는 base predicate triple이 아닌 reified
 assertion으로 보존하고, revision 고정·검증을 통과한 eligible baseline과 versioned
@@ -104,14 +120,29 @@ closed-world rule을 만족하는 연결 subgraph만 관계 추론 상황 후보
 constraint·checksum·fingerprint는 `자세히 보기` dialog에서 분리해 표시합니다.
 승인 가능한 작업 항목은 `Discarded`로 폐기할 수 있지만 revision과 근거는 삭제하지
 않고 append-only 검토 이력에 보존하며, 다시 사용하려면 검토를 재개해야 합니다.
-승인 graph·평가·확장 승격은 별도 승인 의존성을 요구합니다. 시간 전개는 별도 `시간
+승인 graph·평가는 별도 승인 의존성을 요구합니다. 시간 전개는 별도 `시간
 시나리오`로 관리합니다. 사용자가 각 revision을
 승인하고 구조·의미·시간·물리·모델 적용성 Gate를 검토한 뒤에만
 `Feasible`, `ConditionallyFeasible`, `Infeasible`, `Undetermined` 또는
-`OutOfPlantModelScope` 판정을 기록합니다. 승인된 추론 상황·시간 시나리오와 가능성 평가가
-특정 플랜트 모델 revision의 `Partial/NotCovered` 커버리지에 연결될 때만
-`PlantModelExtensionCase`를 만들 수 있습니다. 위험도·ASIL·책임은 자동으로
+`OutOfPlantModelScope` 판정을 기록합니다. 활성 `PlantModelExtensionCase`
+생성·승인·그래프 투영은 종료했으며, 구버전 작업공간의 사례와 결정은 삭제하지
+않고 읽기 전용 legacy archive로 보존합니다. 플랜트 모델 자산·대상 profile·요소·
+관계·P-Level과 승인 인스턴스 바인딩 구성은 계속 사용할 수 있습니다.
+위험도·ASIL·책임은 자동으로
 평가하지 않으며 실제 OWL graph, 모델 파일, 파라미터와 release도 변경하지 않습니다.
+
+### `OPERATIONAL.md` 외 분류 개념 추가
+
+1. `운용상황 인스턴스` 탭에서 `분류 개념 템플릿`을 내려받습니다.
+2. 새 `CatalogDesignSource`의 stable ID, locator, revision, SHA-256과 설명을 기록하고
+   각 분류 개념의 상세 속성·OpenX 매핑·원문 위치를 채웁니다.
+3. 온톨로지 관계 근거가 있으면 선택적으로 `relationAssertions`를 추가합니다. 관계가
+   없으면 개념만 반입되며 추론 상황은 생성되지 않습니다.
+4. `분류 개념 JSON 병합`으로 파일을 선택하고 추가·중복 제외 건수를 확인한 뒤
+   병합을 승인합니다. 반입된 항목은 원자료 상태와 관계없이 `Candidate`입니다.
+
+전체 backup을 복원할 때만 별도의 `작업공간 JSON 교체`를 사용합니다. 인터넷 검색은
+현재 `Paused`이므로 새 분류 source의 선정과 snapshot 작성은 앱 밖에서 수행합니다.
 
 인터넷·공개자료 자동 탐색은 현재 `Paused`입니다. 탭 진입, 범위 변경 및 실행
 버튼으로 외부 endpoint를 호출하지 않습니다. 기존 GDELT adapter,

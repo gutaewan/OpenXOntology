@@ -17,6 +17,50 @@ def section(source: str, start: str, end: str) -> str:
     return source[start_index:end_index]
 
 
+def javascript_function(source: str, name: str) -> str:
+    start = source.index("    function {}(".format(name))
+    opening_brace = source.index("{", start)
+    depth = 0
+    quote = None
+    escaped = False
+    line_comment = False
+    block_comment = False
+    index = opening_brace
+    while index < len(source):
+        character = source[index]
+        following = source[index + 1] if index + 1 < len(source) else ""
+        if line_comment:
+            if character in "\r\n":
+                line_comment = False
+        elif block_comment:
+            if character == "*" and following == "/":
+                block_comment = False
+                index += 1
+        elif quote:
+            if escaped:
+                escaped = False
+            elif character == "\\":
+                escaped = True
+            elif character == quote:
+                quote = None
+        elif character == "/" and following == "/":
+            line_comment = True
+            index += 1
+        elif character == "/" and following == "*":
+            block_comment = True
+            index += 1
+        elif character in ('"', "'", "`"):
+            quote = character
+        elif character == "{":
+            depth += 1
+        elif character == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start : index + 1]
+        index += 1
+    raise ValueError("Unterminated JavaScript function {}".format(name))
+
+
 def run_javascript(source: str) -> dict:
     executable = shutil.which("osascript")
     if not executable:
@@ -261,6 +305,58 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
         self.assertGreater(result["singleWidth"], 0)
         self.assertEqual(result["horizontalStart"], 90)
         self.assertGreaterEqual(result["componentDistance"], 170)
+
+    def test_operational_nodes_use_uml_stereotypes_and_color_only_review_status(self):
+        stereotype_helper = javascript_function(
+            self.source, "operationalNodeStereotype"
+        )
+        fill_helper = javascript_function(self.source, "instanceNodeFill")
+        script = textwrap.dedent(
+            f"""
+            function textValue(value) {{ return typeof value === "string" ? value : ""; }}
+            {stereotype_helper}
+            {fill_helper}
+
+            function assert(condition, message) {{
+              if (!condition) throw new Error(message);
+            }}
+            const levels = [
+              ["ClassificationConcept", "«OperationalClassificationConcept»"],
+              ["InferredSituation", "«InferredOperationalSituation»"],
+              ["TemporalScenario", "«TemporalScenario»"]
+            ];
+            levels.forEach(([operationalLevel, expected]) => {{
+              const candidate = {{kind: "operational", operationalLevel, reviewStatus: "Candidate"}};
+              const approved = {{...candidate, reviewStatus: "Approved"}};
+              const discarded = {{...candidate, reviewStatus: "Discarded"}};
+              assert(operationalNodeStereotype(candidate) === expected, operationalLevel + " uses its UML stereotype");
+              assert(operationalNodeStereotype(approved) === expected && operationalNodeStereotype(discarded) === expected, "review state never leaks into the stereotype text");
+              assert(instanceNodeFill(candidate) === "var(--candidate)", "Candidate is encoded by candidate color");
+              assert(instanceNodeFill(approved) === "var(--approved)", "Approved is encoded by approved color");
+              assert(instanceNodeFill(discarded) === "var(--discarded)", "Discarded is encoded by discarded color");
+            }});
+            [["Candidate", "var(--candidate)"], ["Approved", "var(--approved)"], ["Discarded", "var(--discarded)"]].forEach(([reviewStatus, expected]) => {{
+              assert(instanceNodeFill({{kind: "assessment", reviewStatus}}) === expected, "assessment review state is also encoded only by its status color");
+            }});
+            JSON.stringify({{
+              stereotypes: levels.map(([operationalLevel]) => operationalNodeStereotype({{kind: "operational", operationalLevel, reviewStatus: "Approved"}})),
+              fills: ["Candidate", "Approved", "Discarded"].map(reviewStatus => instanceNodeFill({{kind: "operational", operationalLevel: "ClassificationConcept", reviewStatus}}))
+            }});
+            """
+        )
+        result = run_javascript(script)
+        self.assertEqual(
+            result["stereotypes"],
+            [
+                "«OperationalClassificationConcept»",
+                "«InferredOperationalSituation»",
+                "«TemporalScenario»",
+            ],
+        )
+        self.assertEqual(
+            result["fills"],
+            ["var(--candidate)", "var(--approved)", "var(--discarded)"],
+        )
 
     def test_complete_template_script_has_valid_javascript_syntax(self):
         script_source = (

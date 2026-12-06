@@ -6,26 +6,33 @@
 
 ## 기준선
 
-- 명세 버전: `0.8.0`
+- 명세 버전: `0.9.0`
 - 기준일: 2026-12-06
 - 기준 OpenXOntology: `1.0.0`
 - 기준 TTL SHA-256: `962a64623e785ad3050ab1c7106e8589127aa9de5cc456b27ab59bd4e1a019b6`
 - 기준 TTL 확인일: 2026-12-06
-- 상태: 인터넷 탐색을 일시 중지하고 `OPERATIONAL.md` 기반 분류 개념
-  인스턴스·ontology relation 추론·시간 시나리오·플랜트 모델 확장 사례를
-  승인한 기준선
-- 현재 구현 경계: 알려진 분류 개념을 Application Ontology v0.2의 상세 profile과
-  파라미터 슬롯이 연결된 `OperationalClassificationConcept`로 관리하고,
+- 상태: 인터넷 탐색을 일시 중지하고 `OPERATIONAL.md` baseline 및 추가
+  `CatalogDesignSource` 분류 bundle의 개념 인스턴스·ontology relation 추론·시간
+  시나리오·가능성 평가를 승인하는 기준선
+- 현재 구현 경계: 알려진 분류 개념과 원자적으로 병합한 추가 분류 개념을
+  Application Ontology v0.2의 상세 profile과 파라미터 슬롯이 연결된
+  `OperationalClassificationConcept`로 관리하고,
   revision 고정·검증을 통과한 reified relation assertion과 versioned closed-world
-  rule에서 관계 추론 상황 후보를 결정적으로 생성한다. 승인 graph·평가·확장
-  승격은 참조 분류 개념·추론 상황·시간 시나리오·평가의 승인 의존성을 요구한다.
+  rule에서 관계 추론 상황 후보를 결정적으로 생성한다. relation assertion이 없는
+  새 개념을 무작위 상황으로 조합하지 않으며 승인 graph·평가는 참조 분류 개념·
+  추론 상황·시간 시나리오의 승인 의존성을 요구한다.
   관계 추론 상황은 자연어 요약과 별도 기술 상세 dialog로 검토하며 후보의 승인·
   폐기·재검토는 삭제하지 않는 `ReviewDecision`으로 보존한다. 온톨로지·인스턴스
-  그래프는 전체 폭에서 직접 연결 노드 집중 보기와 뒤로가기를 제공한다. relation
+  그래프는 전체 폭에서 직접 연결 노드 집중 보기와 뒤로가기를 제공하고,
+  인스턴스 노드를 선택하면 UML stereotype과 전체 상태를 오른쪽 속성 패널에서
+  확인한다. relation
   assertion/rule별 별도 승인 UI는 후속 범위다. formal vocabulary는
   `ontology/OpenXApplicationOntology.ttl`에 두고 실제 occurrence SHACL/
   materialization은 후속 범위다.
+  활성 `PlantModelExtensionCase` 워크플로우는 종료했고 구버전 사례·결정은 읽기
+  전용 archive로 보존한다. 플랜트 모델 구성과 승인 인스턴스 바인딩은 유지한다.
   실제 사건 occurrence graph와 정식 OWL/SWRL rule 배포는 후속 범위다.
+- 현재 교환 계약: 운용상황 작업공간 `2.1.0`, 분류 bundle `1.0.0`
 - MVP 초점: 구동·제동, 한국·미국·유럽
 - 최종 목적: 승인 운용상황을 플랜트 모델의 요구사항, Gap, 변경 요청 및
   검증으로 연결
@@ -37,9 +44,9 @@
 | [요구사항 카탈로그](requirements/requirements-catalog.md) | 안정적인 요구사항 ID, 상태, 수용 기준 |
 | [MVP 논리 아키텍처](application/mvp-architecture.md) | 앱 모듈, 처리 흐름, 역할과 비목표 |
 | [온톨로지·수준·모델 브리지](ontology/architecture-and-levels.md) | Base/Application/Plant 계층과 E/O/P 수준 |
-| [운용상황 인스턴스 확장 전략](ontology/instance-extension-strategy.md) | 분류 개념 인스턴스, 관계 기반 상황 추론, 시간 시나리오와 플랜트 모델 확장 사례 |
+| [운용상황 인스턴스 확장 전략](ontology/instance-extension-strategy.md) | 다중 설계 source 분류 개념, 관계 기반 상황 추론, 시간 시나리오와 가능성 평가 |
 | [자료원·증거 정책](sources/source-and-evidence-policy.md) | 자료별 역할, 이용권, 승격 금지 규칙 |
-| [온톨로지·플랜트 모델 워크벤치 명세](visualization/ontology-visualization.md) | 구조·운용상황 워크스페이스·중지된 자료 탐색·인스턴스·모델 확장 사례 기능 |
+| [온톨로지·플랜트 모델 워크벤치 명세](visualization/ontology-visualization.md) | 구조·운용상황 워크스페이스·분류 bundle·속성 패널·중지된 자료 탐색·플랜트 모델 구성 기능 |
 | [ADR-0001](decisions/ADR-0001-foundation-boundaries.md) | 핵심 경계와 설계 결정 |
 | [변경 이력](changelog.md) | 명세 revision의 변경 내역 |
 

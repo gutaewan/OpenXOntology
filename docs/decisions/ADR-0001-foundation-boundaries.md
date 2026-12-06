@@ -1,11 +1,21 @@
 # ADR-0001: 온톨로지·증거·플랜트 모델의 경계
 
-- 상태: Accepted
+- 상태: Accepted, 0.9.0 amendment 적용
 - 결정일: 2026-12-06
 - 관련 요구사항: `REQ-ONT-001`, `REQ-EVD-002`, `REQ-EVD-003`,
   `REQ-EVD-007`, `REQ-EVD-008`, `REQ-MDL-002`, `REQ-MDL-005`,
-  `REQ-MDL-006`, `REQ-SRC-004`, `REQ-SRC-005`, `REQ-OPS-001`~`008`,
-  `REQ-REV-001`, `REQ-VAL-003`, `REQ-VIS-006`
+  `REQ-MDL-006`~`007`, `REQ-SRC-004`, `REQ-SRC-005`, `REQ-OPS-001`~`011`,
+  `REQ-REV-001`, `REQ-REV-004`, `REQ-APP-004`, `REQ-VAL-003`,
+  `REQ-VIS-006`, `REQ-VIS-009`
+
+## 0.9.0 대체 메모
+
+결정 21의 활성 `PlantModelExtensionCase` 승격은 `REQ-MDL-007`과
+`REQ-APP-004`로 대체되었습니다. 현재 수직 슬라이스는 승인·평가된 운용상황에서
+끝나며, 플랜트 모델 구성과 승인 인스턴스–요소 바인딩은 독립 기능으로 유지합니다.
+구버전 확장 사례와 관련 결정은 삭제하지 않고 작업공간 2.1.0의 읽기 전용
+`retiredArtifacts`로 이전합니다. 이 메모는 아래 역사적 결정문을 삭제하지 않고
+현재 적용 범위만 한정합니다.
 
 ## 배경
 
@@ -64,7 +74,7 @@
     `Feasible`, `ConditionallyFeasible`, `Infeasible`, `Undetermined`,
     `OutOfPlantModelScope`로 판단한다. 이 판단으로 위험도·ASIL·책임을 자동
     산출하지 않는다.
-21. 승인된 관계 추론 상황 또는 시간 시나리오가 `Feasible` 또는 명시적 가정을 가진
+21. (0.9.0에서 대체됨) 승인된 관계 추론 상황 또는 시간 시나리오가 `Feasible` 또는 명시적 가정을 가진
     `ConditionallyFeasible`이고 특정 PlantModelRevision의 커버리지가
     `Partial/NotCovered`일 때만 `PlantModelExtensionCase`로 승격한다. 확장 사례는
     모델 Gap·변경 요청·수용 기준·검증 명세를 추적하지만 모델 파일·파라미터·

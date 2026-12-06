@@ -16,7 +16,7 @@
 ### Application Ontology
 
 [`ontology/OpenXApplicationOntology.ttl`](../../ontology/OpenXApplicationOntology.ttl)은
-원본을 읽기 전용으로 import/reuse합니다. v0.1 TTL은 현재 수직 슬라이스의
+원본을 읽기 전용으로 import/reuse합니다. v0.2 TTL은 현재 수직 슬라이스의
 `OperationalClassificationConcept`, reified `OntologyRelationAssertion`, 관계
 rule/profile, `InferredOperationalSituation`, `TemporalScenario`를 formalize합니다.
 이 operational core class/property vocabulary의 source of truth는 TTL이며 seed
@@ -48,7 +48,7 @@ formalize합니다.
   `PlantModelElement`, `ModelInterface`, `ModelParameter`, `ModelElementBinding`
 - `PhysicalPhenomenon`, `PlantModelRequirement`, `ModelCoverageAssessment`
 - `ModelGap`, `ModelChangeRequest`, `ModelRevision`
-- `PlantModelExtensionCase`, `ModelAssessmentCase`
+- `PlantModelExtensionCase`(legacy archive only), `ModelAssessmentCase`(후속 범위)
 - `AcceptanceCriterion`, `ValidationSpecification`, `ValidationRun`,
   `ValidationResult`
 
@@ -96,8 +96,7 @@ TemporalScenario(candidate)
 → hasInitialSituation InferredOperationalSituation
 → hasStep ScenarioStep / SceneSnapshot
 
-InferredOperationalSituation / TemporalScenario
-→ mayCreate PlantModelExtensionCase
+ApprovedOperationalSituation / ApprovedOntologyInstance
 → mayBindTo PlantModelElement
 InferredOperationalSituation / TemporalScenario
 → mayMaterializeDomainGraph Activity / Participant / Condition
@@ -113,6 +112,12 @@ ApprovedOperationalSituation / ApprovedOntologyInstance
 → hasModelBinding ModelElementBinding
 → bindsTo PlantModelElement
 ```
+
+현재 수직 슬라이스는 `CombinationAssessment`까지이며 활성
+`PlantModelExtensionCase`를 생성하지 않습니다. 플랜트 모델 자산·대상 profile·
+요소·관계·P-Level과 승인 인스턴스 바인딩은 별도 구성 기능으로 유지합니다.
+구버전 확장 사례와 해당 결정은 운용상황 작업공간 2.1.0의 읽기 전용
+`retiredArtifacts`에만 보존합니다.
 
 위 `mayMaterializeDomainGraph`와 domain-instance `rdf:type`은 승인된 목표
 아키텍처입니다. `OperationalClassificationConcept`와 관계 추론 결과는 실제 사건
@@ -156,8 +161,11 @@ OpenXOntology `rdf:type`은 실제 활동·참여자·조건 노드에만 부여
 기록 자체를 활동이나 물리 객체로 타입화하지 않습니다.
 
 현재 인터넷·공개자료 자동 탐색의 실행 모드는 `Paused`입니다. 기존
-DiscoveryRun·SourceRecord·후보·승인 revision은 삭제하거나 무효화하지 않으며,
-1차 인스턴스 확장 입력은 revision이 고정된 `OPERATIONAL.md` 설계 자료입니다.
+DiscoveryRun·SourceRecord·후보·승인 revision은 삭제하거나 무효화하지 않습니다.
+최초 인스턴스 확장 입력은 revision이 고정된 `OPERATIONAL.md` 설계 자료이며,
+추가 입력은 `operational-classification-bundle` 1.0.0의 revision·SHA-256이 고정된
+별도 `CatalogDesignSource`입니다. 반입 개념은 항상 `Candidate`이고 명시 relation
+assertion이 없으면 관계 추론 상황을 만들지 않습니다.
 
 현재 GDELT E0 `NewsArticleMetadata` SourceRecord의 `ontologyLevel`은 O1
 discovery이고, 이 메타데이터로 생성된 `SituationCandidate`는 O2 candidate입니다.

@@ -9,8 +9,8 @@
 | 현재 화면 | 책임 |
 |---|---|
 | 온톨로지 구조 | 클래스 검색, 직접 상속·다중상속, 정의와 IRI 탐색 |
-| 인스턴스 관계 | 원본 인스턴스, 보존된 SourceRecord·후보, `OperationalClassificationConcept`·reified ontology relation·추론 상황·시간 시나리오·검토 revision과 플랜트 모델 초안·바인딩을 구분해 가시화 |
-| 운용상황 워크스페이스 | `OPERATIONAL.md` seed에서 분류 개념 인스턴스와 관계·rule, 추론 상황, 시간 시나리오, 가능성 평가와 PlantModelExtensionCase 검토 |
+| 인스턴스 관계 | 원본 인스턴스, 보존된 SourceRecord·후보, `OperationalClassificationConcept`·reified ontology relation·추론 상황·시간 시나리오·검토 revision과 플랜트 모델 초안·바인딩을 구분해 가시화하고 선택 노드 속성을 오른쪽 패널에 표시 |
+| 운용상황 워크스페이스 | `OPERATIONAL.md` seed와 추가 `CatalogDesignSource` bundle의 분류 개념·관계·rule, 추론 상황, 시간 시나리오와 가능성 평가 검토 |
 | AI 자료 추천 | 현재 `Paused`; 기존 탐색 계보 조회와 재활성화 가능한 공개자료 capability 상태 표시 |
 | 플랜트 모델 구성 | Draft 자산·독립 `PlantModelTargetProfile`·요소·클래스·P-Level·요소 관계·승인 인스턴스 바인딩 작성 및 JSON 교환 |
 
@@ -30,7 +30,10 @@
 - `Auto Layout`으로 node collision 제거, 컴포넌트·계층 간격 조정과 간선 교차 감소
 - 노드를 더블클릭해 해당 노드와 직접 연결된 이웃·간선만 표시하고 `뒤로가기`로
   직전 집중 범위를 복원
-- 그래프를 탭의 전체 가용 폭에 표시하고 선택 상세는 그래프 아래 영역으로 분리
+- 온톨로지 그래프는 탭의 전체 가용 폭에 표시하고, 인스턴스 노드를 선택하면
+  오른쪽 속성 패널을 열어 상세를 표시
+- 인스턴스 노드 종류를 UML stereotype으로 표시하고 compact 노드의 승인 상태는
+  색으로 축약하되 상태 텍스트는 속성 패널과 노드 `aria-label`에 보존
 - 전체 보기, 선택 중심, 확대·축소 버튼과 현재 배율 표시
 - `owl:NamedIndividual` 또는 알려진 클래스의 URI 인스턴스와 인스턴스 간
   object-property 관계 추출
@@ -38,14 +41,17 @@
 - 모델 자산·독립 대상 차량 프로필·요소·의미 클래스·P-Level·경로·인터페이스·
   요소 관계와 승인 인스턴스–요소 바인딩 구성
 - 원본, SourceRecord, 후보, 승인 인스턴스와 플랜트 모델 초안을 별도 표기로 표시
-- `OPERATIONAL.md` seed의 상세 속성이 있는 `OperationalClassificationConcept`·
-  reified ontology relation·rule과 source section·revision 표시
+- `OPERATIONAL.md` seed와 병합된 추가 source의 상세 속성이 있는
+  `OperationalClassificationConcept`·reified ontology relation·rule 및 source
+  ID·locator/sourceRef·revision 표시
+- 추가 classification bundle을 Candidate로 원자적 병합하고 동일 항목 skip,
+  의미·relation fingerprint 중복 skip, stable ID·source·instance IRI 충돌 전체 거부
 - 관계 추론 결과는 자연어 요약을 우선 표시하고 node·edge·rule trace, 누락/제외
   이유와 결정적 fingerprint는 `자세히 보기` dialog에 표시
 - 시간 시나리오 step·시간 관계 구성과 승인
 - 후보·승인 항목을 append-only `ReviewDecision`으로 폐기·재검토하고 폐기 상태를
   삭제와 구분해 표시
-- Gate별 가능성 평가와 PlantModelExtensionCase 생성·목록·모델 revision 연결
+- Gate별 가능성 평가와 구버전 extension case의 읽기 전용 archive 보존
 - 승인 revision과 분류 개념·추론 상황·시간 시나리오 노드를 표시. 실제
   활동·참여자·조건 도메인 인스턴스와 OpenXOntology `rdf:type` 생성은 아직
   구현하지 않음
@@ -64,7 +70,8 @@
 
 클래스·상속 탐색 범위로 `REQ-VIS-001`을, 동적 이동·확대·축소로
 `REQ-VIS-003`을, 노드 drag·자동 배치로 `REQ-VIS-006`을, 직접 연결 집중 보기와
-전체 폭 그래프로 `REQ-VIS-007`~`008`을, 원본·초안 인스턴스
+전체 폭 그래프로 `REQ-VIS-007`~`008`을, 인스턴스 선택 속성 패널과 UML
+stereotype으로 `REQ-VIS-009`를, 원본·초안 인스턴스
 관계로 `REQ-VIS-004`를, 플랜트 모델
 초안 구성으로 `REQ-MDL-003`, 검색·모델 범위 분리와 바인딩으로
 `REQ-MDL-004`~`REQ-MDL-005`를 구현합니다. registry 탐색·후보 자동 생성·중복
@@ -72,8 +79,8 @@
 `REQ-SIT-003`~`REQ-SIT-004`, `REQ-REV-002`를 구현합니다. 출처→후보→승인→
 플랜트 모델 가시화는 `REQ-VIS-005`의 현재 범위이며 ModelGap 이후 전체 영향은
 `REQ-VIS-002`의 다음 단계입니다. 운용상황 워크스페이스는 `REQ-OPS-001`,
-`REQ-OPS-004`~`010`, `REQ-REV-003`, `REQ-SRC-005`와 `REQ-MDL-006`·
-`REQ-APP-003`의 로컬
+`REQ-OPS-004`~`011`, `REQ-REV-004`, `REQ-SRC-005`와 `REQ-MDL-007`·
+`REQ-APP-004`의 로컬
 브라우저 추론/검토 초안을 구현합니다. OWL/SWRL rule 배포와 실제 occurrence
 materialization은 후속 범위입니다.
 
@@ -143,19 +150,24 @@ domain-graph materialization은 후속 구현입니다.
 집중 범위와 선택을 복원합니다. 집중 이력이 없으면 버튼은 비활성화됩니다. 단일
 클릭 선택, 노드 drag, 확대·축소와 Auto Layout은 집중 보기에서도 유지됩니다.
 
-두 그래프는 탭의 전체 가용 폭을 사용합니다. 이전의 상시 우측 상세 열은 그래프
-아래의 별도 상세 영역으로 이동하여 그래프를 가리지 않습니다. 관계 추론 상황의
-긴 기술 trace는 `자세히 보기` modal dialog에서 제공하며 닫기 버튼과 Escape를
-지원하고 닫은 뒤 호출 버튼으로 초점을 돌려줍니다.
+온톨로지 구조 그래프는 탭의 전체 가용 폭을 사용합니다. 인스턴스 관계 그래프는
+선택 전 가용 폭을 사용하고 노드를 선택하면 오른쪽 속성 패널을 열어 종류·계보·
+revision·검토 상태를 표시합니다. 노드 종류는 UML stereotype으로 구분합니다.
+compact 노드 면에서는 승인 상태 문구를 반복하지 않고 색으로 축약하지만, 상태
+텍스트를 속성 패널과 SVG 노드 `aria-label`에 계속 제공하므로 색만이 유일한 정보
+전달 수단은 아닙니다. 관계 추론 상황의 긴 기술 trace는 `자세히 보기` modal
+dialog에서 제공하며 닫기 버튼과 Escape를 지원하고 닫은 뒤 호출 버튼으로 초점을
+돌려줍니다.
 
 플랜트 모델 구성 초안은 브라우저 로컬 저장소에 임시 보존됩니다. 검증을
 통과한 초안은 JSON으로 내보내고, 같은 구조의 JSON을 다시 가져올 수 있습니다.
 이 동작은 원본 TTL이나 실제 플랜트 모델 파일을 수정하지 않습니다.
 
-운용상황 워크스페이스도 브라우저 로컬 초안입니다. seed 분류 개념, relation
-assertion·rule, 추론 상황·시간 시나리오, 검토 결정, 가능성 평가와 확장 사례를
-JSON으로 보존할 수 있지만 원본 OpenXOntology TTL, formal Application Ontology
-vocabulary TTL, 실제 플랜트 모델 파일·파라미터·release를 직접 수정하지 않습니다.
+운용상황 워크스페이스도 브라우저 로컬 초안입니다. seed와 추가 classification
+bundle의 분류 개념, relation assertion·rule, 추론 상황·시간 시나리오, 검토 결정과
+가능성 평가를 JSON으로 보존할 수 있지만 원본 OpenXOntology TTL, formal
+Application Ontology vocabulary TTL, 실제 플랜트 모델 파일·파라미터·release를
+직접 수정하지 않습니다. 구버전 extension case는 읽기 전용 archive에만 보존합니다.
 
 ## 목표 뷰
 
@@ -164,11 +176,11 @@ vocabulary TTL, 실제 플랜트 모델 파일·파라미터·release를 직접 
 | 전체 맵 | OpenX Core/Domain, Application, Evidence, Situation, Plant Model 범위 | Planned |
 | 클래스 계층 | 상속·다중상속·정의·제약 확인 | Implemented(명명 상속) |
 | 인스턴스 관계 | 원본·보존 SourceRecord/후보·`OperationalClassificationConcept`·relation trace·추론 상황·시간 시나리오·모델 초안 관계 확인 | Partial(실제 occurrence graph Planned) |
-| 운용상황 워크스페이스 | 분류 개념·relation/rule·추론 상황·시간 시나리오·평가와 확장 사례 | Implemented(local draft) |
+| 운용상황 워크스페이스 | 다중 설계 source 분류 개념·relation/rule·추론 상황·시간 시나리오와 평가 | Implemented(local draft) |
 | AI 자료 추천 | 보존된 탐색 계보 조회와 재활성화 가능 capability 표시 | Implemented(Paused) |
 | 상황 시간선 | InitialScene·TriggerEvent·Demand/Action·ObservedResponse·Outcome 전개 | Implemented(local draft) |
 | 출처 계보 | SourceRecord에서 후보·승인 인스턴스까지 역추적 | Implemented(current candidates) |
-| 모델 브리지 | 승인 추론 상황/시간 시나리오–모델 revision–확장 사례–Gap·검증 연결 | Implemented(local draft) |
+| 모델 브리지 | 승인 인스턴스–PlantModelElement 명시적 바인딩 | Implemented(local draft) |
 | 수준 매트릭스 | 현재 구성 단계/E/O/P 수준과 목표·Gap 비교 | Partial(P-Level 표시) |
 | 영향·diff | revision 변경의 상·하류 영향과 stale 항목 | Planned |
 | 검증 오버레이 | SHACL·단위·출처·권리·ModelBinding 오류 | Planned |
@@ -181,7 +193,10 @@ vocabulary TTL, 실제 플랜트 모델 파일·파라미터·release를 직접 
 
 인스턴스 관계 화면에서는 원본 TTL 인스턴스, 보존된 SourceRecord와
 `SituationCandidate`/`DefectMechanismCandidate`, `OperationalClassificationConcept`·추론 상황·시간 시나리오, 사용자 검토
-revision과 플랜트 모델 초안을 텍스트 배지로 구분합니다. 짧은
+revision과 플랜트 모델 초안을 UML stereotype으로 구분합니다. 선택한 노드의
+전체 속성과 상태는 오른쪽 패널에서 확인합니다. compact 노드 면의 승인 상태는
+색으로만 표시하고 승인·후보·폐기 문자열은 반복하지 않지만, 동일 문자열은
+속성 패널과 노드 `aria-label`에 포함합니다. 짧은
 점선(mapping)은 승인 전 `proposedType`, 분류 개념의 `denotesClass` 매핑과 후보–승인
 revision의 `approvedAs`를 나타냅니다. 타입 점선은 원본·실제 도메인 인스턴스의
 `rdf:type`과 초안 요소의 semantic class 연결을 위한 표기입니다. 현재 로컬
@@ -192,8 +207,8 @@ revision의 `approvedAs`를 나타냅니다. 타입 점선은 원본·실제 도
 구성·요소 관계와 승인 인스턴스–모델 요소의 `coversSituation`,
 `requiresRepresentationOf`, `supportsMechanism`입니다. 이 MVP Application/Model
 bridge 라벨과 초안 관계는 ASAM 원본 표준 속성으로 간주하지 않습니다.
-폐기된 작업 항목은 별도 `폐기` 배지와 색으로 표시하지만 원자료·revision·관계·
-fingerprint는 그래프와 JSON 감사 이력에 보존합니다. 이는 노드 삭제나 원본
+폐기된 작업 항목도 상태 색, 속성 패널과 접근성 설명으로 구분하고 원자료·revision·
+관계·fingerprint는 그래프와 JSON 감사 이력에 보존합니다. 이는 노드 삭제나 원본
 온톨로지 수정이 아닙니다.
 
 AI 자료 추천 화면은 기본적으로 `탐색 중지됨(Paused)`과 보존된 실행 수를
@@ -209,9 +224,10 @@ fingerprint, 제안/승인 클래스, 결정 ID와
 보존하고 JSON 교환에 포함합니다. 후보 자동 생성과 `승인` 표시는 자료의
 사실성·인과·결함을 자동 확정했다는 뜻이 아닙니다.
 
-운용상황 워크스페이스는 분류 개념 인스턴스, ontology relation/rule, 관계 추론
-상황과 시간 시나리오를 별도 배지와 영역으로 표시합니다. 분류 개념 상세에는
-code·semantic role·`ClassificationOnly` 상태·source section·매핑 상태와 대상
+운용상황 워크스페이스는 내장·추가 source의 분류 개념 인스턴스, ontology
+relation/rule, 관계 추론 상황과 시간 시나리오를 별도 영역으로 표시합니다.
+분류 개념 상세에는
+code·semantic role·`ClassificationOnly` 상태·source locator/sourceRef·매핑 상태와 대상
 클래스뿐 아니라 개념 종류·분류·시간 성격·범위, 적용 대상, 관찰값, 포함/제외
 기준과 파라미터 슬롯을 표시합니다. 슬롯의 실제 값이 없으면
 `RequiredAtMaterialization`로 표시하며 추정값을 만들지 않습니다. 추론 상황
@@ -221,8 +237,8 @@ fingerprint는 `자세히 보기` dialog에 표시합니다. 시간
 시나리오에는 순서가 있는 step과 graph signature를 표시합니다. 가능성 평가는
 Gate별 통과·실패·정보 부족, 가정과
 최종 상태를 표시하며, 최종 상태를 위험도나 ASIL 점수로 표현하지 않습니다.
-확장 사례는 승인 시나리오 revision, 대상 PlantModelRevision, 커버리지,
-PhysicalPhenomenon, ModelGap과 수용·검증 기준을 함께 보여 줍니다.
+활성 extension case를 생성하거나 표시하지 않으며 구버전 데이터는 읽기 전용
+archive로만 보존합니다.
 
 확장 뷰에서는 다음 표기를 사용합니다.
 
@@ -233,8 +249,9 @@ PhysicalPhenomenon, ModelGap과 수용·검증 기준을 함께 보여 줍니다
 - 시계: 재검토 또는 stale
 - 잠금: 이용권으로 원문·발췌 표시 제한
 
-색상만으로 의미를 전달하지 않고 선 모양·노드 형태·텍스트 라벨을 함께
-사용합니다. 과밀한 전체 그래프 대신 검색한 노드의 1~2 hop부터 펼칩니다.
+관계 종류와 노드 종류는 선 모양·UML stereotype·텍스트 라벨을 함께 사용합니다.
+compact 노드의 승인 상태만 색으로 축약하고 동일 상태 텍스트는 속성 패널·ARIA에
+제공합니다. 과밀한 전체 그래프 대신 검색한 노드의 1~2 hop부터 펼칩니다.
 
 ## 목표 공통 설명 카드
 
@@ -251,10 +268,10 @@ MappingProposal과 ReviewDecision
 분류 인스턴스·relation/rule revision과 추론 fingerprint/시나리오 signature
 CombinationAssessment Gate·가정·판정
 상류·하류 영향
-연결된 PlantModelExtensionCase·PlantModelElement와 ValidationResult
+연결된 PlantModelElement와 ValidationResult
 ```
 
-## 현재 단계 완료 조건 (`REQ-VIS-001`, `REQ-VIS-003`, `REQ-VIS-006`~`008`)
+## 현재 단계 완료 조건 (`REQ-VIS-001`, `REQ-VIS-003`, `REQ-VIS-006`~`009`)
 
 - 현재 TTL을 파싱해 가시화 결과를 재현할 수 있다.
 - 클래스 검색과 이름이 있는 직접 상속 계층 탐색이 가능하다.
@@ -263,7 +280,10 @@ CombinationAssessment Gate·가정·판정
 - 휠 확대·축소와 빈 공간 드래그 이동이 노드 선택과 충돌하지 않는다.
 - 더블클릭하면 선택 노드의 직접 이웃과 직접 연결 간선만 표시하고 뒤로가기로
   직전 집중 범위를 복원한다.
-- 그래프는 탭의 전체 가용 폭을 사용하고 상세 영역이 그래프 폭을 줄이지 않는다.
+- 온톨로지 그래프는 탭의 전체 가용 폭을 사용한다. 인스턴스 노드를 선택하면
+  오른쪽 속성 패널을 열어 종류·계보·revision·상태를 표시한다.
+- 인스턴스 노드 종류는 UML stereotype으로 구분하고 compact 노드의 승인 상태는
+  색으로 축약하되 동일 상태 텍스트를 속성 패널과 노드 `aria-label`에 보존한다.
 - 확대·축소 배율을 제한하고 전체 보기와 선택 중심으로 복구할 수 있다.
 - 외부 CDN이나 서버 없이 생성된 HTML을 열 수 있다.
 
@@ -289,11 +309,11 @@ CombinationAssessment Gate·가정·판정
 - SourceRecord→후보→승인 인스턴스→모델 요소 계보를 그래프에서 추적할 수 있다.
 - 원본 TTL, 실제 플랜트 모델 파일, 파라미터와 release를 자동 변경하지 않는다.
 
-## 운용상황 워크스페이스 목표 완료 조건 (`REQ-OPS-001`, `REQ-OPS-004`~`REQ-OPS-010`, `REQ-REV-003`, `REQ-MDL-006`, `REQ-APP-003`)
+## 운용상황 워크스페이스 목표 완료 조건 (`REQ-OPS-001`, `REQ-OPS-004`~`REQ-OPS-011`, `REQ-REV-004`, `REQ-MDL-007`, `REQ-APP-004`)
 
 다음은 승인된 목표 완료 조건입니다. 로컬 작업공간은 분류 개념 인스턴스,
-명시 관계·추론 규칙, 관계 추론 상황, 시간 시나리오, 검토 revision, 가능성 평가와
-확장 사례 초안을 구분합니다. 실제 사건 occurrence를 구성하는 활동·참여자·조건
+명시 관계·추론 규칙, 관계 추론 상황, 시간 시나리오, 검토 revision과 가능성
+평가를 구분합니다. 실제 사건 occurrence를 구성하는 활동·참여자·조건
 도메인 인스턴스의 OWL `rdf:type` materialization과 Application Ontology instance
 graph 내보내기는 아직 완료하지 않았습니다.
 
@@ -301,8 +321,14 @@ graph 내보내기는 아직 완료하지 않았습니다.
 revision에 고정되지만 동일 stable ID의 다중 revision 보관·전환 UI와
 `supersedes`/영향·diff/`NeedsRevalidation` 관리는 후속 범위입니다.
 
-- 기준 `OPERATIONAL.md` design-source revision·checksum·section과 seed ID를
-  표시한다.
+- 기준 `OPERATIONAL.md`와 추가 `CatalogDesignSource`의 stable ID·revision·checksum·
+  locator/sourceRef를 표시한다.
+- `operational-classification-bundle` 1.0.0을 별도 병합 경로로 가져오고 새 개념은
+  항상 Candidate로 반입한다. 기존 작업공간과 같은 ID·revision·내용, 같은 의미
+  fingerprint의 다른 ID와 같은 relation fingerprint는 건너뛴다. 입력 bundle 내부
+  stable ID·의미 fingerprint·relation ID/fingerprint 중복, 같은 stable ID의 다른
+  내용, 동일 CatalogDesignSource ID의 다른 revision·내용 또는 instance IRI 충돌은
+  기존 작업공간을 바꾸지 않고 전체 거부한다.
 - 이미 알고 있는 분류 개념은 안정적 ID·revision·code·role·정의·출처,
   `rdf:type app:OperationalClassificationConcept`,
   `occurrenceStatus=ClassificationOnly`와 mapping status를 가진 인스턴스로
@@ -317,6 +343,8 @@ revision에 고정되지만 동일 stable ID의 다중 revision 보관·전환 U
   profile로 predicate 허용 목록, endpoint dimension, 역할·유일성·cardinality와
   rule을 적용해 만족하는 연결 star graph만 관계 추론 상황으로 만든다. hierarchy,
   property path와 `requires/excludes` closure는 후속 profile 범위다.
+- 추가 개념에 relation assertion이 없으면 목록·검토에는 표시하되 이름·차원·
+  OpenX 매핑만으로 관계나 상황을 임의 생성하지 않는다.
 - 관계 추론 상황마다 사용한 개체 revision·간선·rule version, 충족 제약과
   제외·누락 이유, Base/Application Ontology checksum과 engine/profile version이
   포함된 결정적 fingerprint를 표시한다.
@@ -324,22 +352,23 @@ revision에 고정되지만 동일 stable ID의 다중 revision 보관·전환 U
   문장화하며, 긴 기술 trace는 별도 상세 dialog에서 조회한다.
 - 시간 시나리오 후보는 revision이 고정된 관계 추론 상황 후보를 참조하고 순서가
   있는 Scene/Event/Transition step과 graph signature를 가진다. UI·신규 ID에는
-  `OS-L3` 명칭을 사용하지 않고 `TS-*`를 사용한다. 활성 승인·평가·확장 승격에는
+  `OS-L3` 명칭을 사용하지 않고 `TS-*`를 사용한다. 활성 승인·평가에는
   참조 상황과 상류 입력의 승인 의존성을 요구한다.
 - 승인 기록과 실제 도메인 인스턴스를 별도 노드로 만들고 OpenXOntology
   `rdf:type`은 실제 활동·참여자·조건에만 부여한다.
 - 승인 가능한 각 작업 항목은 `Discarded` 결정으로 폐기할 수 있다. 폐기는
-  append-only 감사 이력을 남기고 활성 선택·승인·평가·확장 입력에서만 제외하며,
+  append-only 감사 이력을 남기고 활성 선택·승인·평가 입력에서만 제외하며,
   다시 사용하려면 `Reopened` 결정이 필요하다.
 - 구조·의미·시간·물리·모델 적용성 Gate별 결과·근거·가정을 표시하고 최종
   상태를 `Feasible`, `ConditionallyFeasible`, `Infeasible`, `Undetermined`,
   `OutOfPlantModelScope`로 제한한다.
 - 값이나 관계가 부족하면 `Undetermined`로 두고 속도·TTC·마찰계수 등을 자동
   추정하지 않는다.
-- `Feasible` 또는 명시적 가정이 있는 `ConditionallyFeasible` 승인 시나리오와
-  `Partial/NotCovered` 모델 커버리지만 `PlantModelExtensionCase`로 생성한다.
-- 확장 사례에서 대상 PlantModelRevision, 물리현상, 요구, 현재/목표 P-Level,
-  ModelGap, 변경 요청, 수용 기준과 검증 명세를 추적한다.
+- 활성 `PlantModelExtensionCase` 생성·승인·선택·그래프 투영을 제공하지 않는다.
+  작업공간 2.1.0에는 활성 `extensionCases` collection이 없고, 구버전 extension
+  case와 관련 결정은 읽기 전용 `retiredArtifacts`로 이전한다.
+- 플랜트 모델 자산·대상 profile·요소·관계·P-Level과 승인 인스턴스 바인딩은
+  독립 구성 기능으로 유지한다.
 - 동일 설계 source·분류 개념 revision·관계·rule version에서 같은 연결 subgraph가
   다시 도출되면 결정적 fingerprint로 중복을 차단한다. 시간 시나리오 중복은
   참조 상황 revision·step·시간 관계의 graph signature로 차단한다.

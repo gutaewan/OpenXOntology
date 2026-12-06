@@ -878,11 +878,11 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             function scenarioPatternFingerprint(scenario) {{ return scenario.id + "@" + scenario.revision; }}
             const operationalWorkspace = {{
               designSource: {{id: "urn:design:operational", title: "Operational baseline", kind: "CatalogDesignSource", status: "Baseline", sha256: "a".repeat(64), description: "Curated design source", path: "OPERATIONAL.md", revision: "v1"}},
-              factors: [{{id: "OS-L1-DECEL", revision: "1", label: "감속", definition: "실제 감속", reviewStatus: "Candidate", mappingStatus: "Exact", openXClassIri: classIri, mappingReason: "Direct mapping", sourceRef: "OPERATIONAL.md:84"}}],
+              catalogSources: [{{id: "urn:design:operational", title: "Operational baseline", kind: "CatalogDesignSource", status: "Baseline", sha256: "a".repeat(64), description: "Curated design source", locator: "OPERATIONAL.md", revision: "v1"}}],
+              factors: [{{id: "OS-L1-DECEL", revision: "1", label: "감속", definition: "실제 감속", reviewStatus: "Candidate", mappingStatus: "Exact", openXClassIri: classIri, mappingReason: "Direct mapping", catalogSourceId: "urn:design:operational", catalogSourceRevision: "v1", sourceRef: "OPERATIONAL.md:84"}}],
               situationPatterns: [{{id: "OS-L2-1", revision: "1", label: "감속 상황", description: "정적 상황", reviewStatus: "Candidate", factorRoles: [{{factorId: "OS-L1-DECEL", factorRevision: "1", role: "egoResponse"}}], constraints: [], assumptions: []}}],
               scenarioPatterns: [{{id: "OS-L3-1", revision: "1", label: "감속 시나리오", reviewStatus: "Candidate", initialSituationId: "OS-L2-1", initialSituationRevision: "1", steps: [{{order: 0, kind: "InitialScene", label: "초기", factorRefs: [{{factorId: "OS-L1-DECEL", factorRevision: "1"}}]}}], assumptions: []}}],
-              assessments: [{{id: "ASSESS-1", scenarioId: "OS-L3-1", scenarioRevision: "1", status: "Undetermined", reviewStatus: "Candidate", rationale: "정량값 부족", gateResults: {{physical: "Unknown"}}, assumptions: []}}],
-              extensionCases: [{{id: "PMX-1", assessmentId: "ASSESS-1", targetAssetId: "PM-1", targetModelRevision: "r1", coverageStatus: "Partial", modelRequirement: "감속 응답", currentPLevel: "P1", targetPLevel: "P3", requiredPhenomena: ["brake dynamics"], acceptanceCriterion: "criterion", validationSpecification: "validation", gapSummary: "Gap", relatedModelElementIds: ["brake"], reviewStatus: "Candidate"}}]
+              assessments: [{{id: "ASSESS-1", scenarioId: "OS-L3-1", scenarioRevision: "1", status: "Undetermined", reviewStatus: "Candidate", rationale: "정량값 부족", gateResults: {{physical: "Unknown"}}, assumptions: []}}]
             }};
             const draft = {{
               asset: {{id: "PM-1", name: "Brake model", revision: "r1", target: "repo", description: "Draft"}},
@@ -899,8 +899,11 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const kinds = new Set(allGraph.nodes.map(node => node.kind));
             ["base", "evidence", "candidate", "approved", "asset", "draft", "class"].forEach(kind => assert(kinds.has(kind), "missing node kind " + kind));
             ["supportsCandidate", "proposedType", "approvedAs", "supportsApproved", "rdf:type", "coversSituation"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing lineage edge " + label));
-            ["operational", "assessment", "extension"].forEach(kind => assert(kinds.has(kind), "missing operational node kind " + kind));
-            ["definesFactor", "usesFactor:egoResponse", "hasInitialSituation", "assessedBy", "producesExtensionCase", "targetsRevision", "affectsElement"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing operational lineage edge " + label));
+            ["operational", "assessment"].forEach(kind => assert(kinds.has(kind), "missing operational node kind " + kind));
+            assert(!kinds.has("extension"), "retired plant extension cases are absent from the active graph");
+            ["definesFactor", "usesFactor:egoResponse", "hasInitialSituation", "assessedBy"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing operational lineage edge " + label));
+            ["producesExtensionCase", "targetsRevision", "affectsElement"].forEach(label => assert(!allGraph.edges.some(edge => edge.label === label), "retired extension lineage edge must be absent: " + label));
+            assert(allGraph.nodes.some(node => node.id.indexOf("design-source:") === 0), "all view retains classification catalog provenance");
 
             instanceFilter.value = "candidate";
             const candidateGraph = buildInstanceGraph();
@@ -911,8 +914,7 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const draftGraph = buildInstanceGraph();
             assert(draftGraph.nodes.some(node => node.kind === "approved") && draftGraph.nodes.some(node => node.kind === "draft"), "model view includes the bound approved instance");
             assert(draftGraph.edges.some(edge => edge.label === "coversSituation"), "model binding remains visible");
-            assert(draftGraph.nodes.some(node => node.id.indexOf("design-source:") === 0), "model view retains OPERATIONAL.md design provenance");
-            assert(!draftGraph.nodes.some(node => node.id === "source:" + source.sourceKey || node.kind === "candidate"), "model view avoids unrelated external discovery clutter");
+            assert(!draftGraph.nodes.some(node => node.id.indexOf("design-source:") === 0 || node.id === "source:" + source.sourceKey || node.kind === "candidate"), "model view avoids unrelated catalog and external discovery clutter after extension graph retirement");
 
             JSON.stringify({{
               allNodes: allGraph.nodes.length,

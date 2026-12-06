@@ -46,6 +46,17 @@ domain:car01 a owl:NamedIndividual, domain:Car ; rdfs:label "Ego car" ;
 domain:truck01 a domain:Truck ; rdfs:label "Lead truck" .
 """
 
+CLASSIFICATION_BUNDLE_EXAMPLE = (
+    Path(__file__).resolve().parents[1]
+    / "data"
+    / "operational_classification_bundle.example.json"
+)
+CLASSIFICATION_BUNDLE_SCHEMA = (
+    Path(__file__).resolve().parents[1]
+    / "schemas"
+    / "operational-classification-bundle.schema.json"
+)
+
 
 class VisualizeOntologyTests(unittest.TestCase):
     def setUp(self):
@@ -110,7 +121,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         seed = load_operational_seed(DEFAULT_OPERATIONAL_SEED)
 
         self.assertEqual(seed["kind"], "operational-instance-workspace")
-        self.assertEqual(seed["schemaVersion"], "2.0.0")
+        self.assertEqual(seed["schemaVersion"], "2.1.0")
         self.assertEqual(seed["designSource"]["path"], "OPERATIONAL.md")
         self.assertEqual(seed["designSource"]["kind"], "CatalogDesignSource")
         self.assertTrue(seed["designSource"]["revision"])
@@ -120,6 +131,17 @@ class VisualizeOntologyTests(unittest.TestCase):
                 (DEFAULT_OPERATIONAL_SEED.parents[1] / "OPERATIONAL.md").read_bytes()
             ).hexdigest(),
         )
+        self.assertEqual(len(seed["catalogSources"]), 1)
+        baseline_source = seed["catalogSources"][0]
+        self.assertEqual(
+            (baseline_source["id"], baseline_source["revision"], baseline_source["sha256"]),
+            (
+                seed["designSource"]["id"],
+                seed["designSource"]["revision"],
+                seed["designSource"]["sha256"],
+            ),
+        )
+        self.assertEqual(baseline_source["locator"], seed["designSource"]["path"])
 
         factors = seed["factors"]
         situations = seed["situationPatterns"]
@@ -144,6 +166,20 @@ class VisualizeOntologyTests(unittest.TestCase):
             self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(factor["sourceRef"].startswith("OPERATIONAL.md:") for factor in factors))
         self.assertTrue(all(factor["revision"] == "1" for factor in factors))
+        self.assertTrue(
+            all(
+                factor.get("catalogSourceId") == baseline_source["id"]
+                and factor.get("catalogSourceRevision") == baseline_source["revision"]
+                for factor in factors
+            )
+        )
+        self.assertTrue(
+            all(
+                assertion.get("catalogSourceId") == baseline_source["id"]
+                and assertion.get("catalogSourceRevision") == baseline_source["revision"]
+                for assertion in assertions
+            )
+        )
         self.assertTrue(
             all(
                 factor["details"]["profile"] == "OperationalConceptDetail-v1"
@@ -191,7 +227,9 @@ class VisualizeOntologyTests(unittest.TestCase):
                 for factor_ref in step["factorRefs"]
             )
         )
-        self.assertEqual(seed["extensionCases"], [])
+        self.assertNotIn("extensionCases", seed)
+        self.assertEqual(seed["retiredArtifacts"]["plantModelExtensionCases"], [])
+        self.assertEqual(seed["retiredArtifacts"]["reviewDecisions"], [])
 
     def test_operational_seed_loader_rejects_wrong_source_and_shape(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -200,20 +238,56 @@ class VisualizeOntologyTests(unittest.TestCase):
                 json.dumps(
                     {
                         "kind": "operational-instance-workspace",
-                        "schemaVersion": "2.0.0",
+                        "schemaVersion": "2.1.0",
                         "designSource": {"path": "news.json"},
                         "factors": [],
                         "situationPatterns": [],
                         "scenarioPatterns": [],
                         "assessments": [],
                         "reviewDecisions": [],
-                        "extensionCases": [],
+                        "catalogSources": [],
+                        "retiredArtifacts": {
+                            "plantModelExtensionCases": [],
+                            "reviewDecisions": [],
+                        },
                     }
                 ),
                 encoding="utf-8",
             )
             with self.assertRaisesRegex(ValueError, "OPERATIONAL.md"):
                 load_operational_seed(invalid)
+
+    def test_classification_bundle_example_and_schema_publish_the_import_contract(self):
+        bundle = json.loads(CLASSIFICATION_BUNDLE_EXAMPLE.read_text(encoding="utf-8"))
+        schema = json.loads(CLASSIFICATION_BUNDLE_SCHEMA.read_text(encoding="utf-8"))
+
+        self.assertEqual(bundle["kind"], "operational-classification-bundle")
+        self.assertEqual(bundle["schemaVersion"], "1.0.0")
+        self.assertEqual(bundle["catalogSource"]["kind"], "CatalogDesignSource")
+        self.assertRegex(bundle["catalogSource"]["sha256"], r"^[a-f0-9]{64}$")
+        self.assertGreaterEqual(len(bundle["factors"]), 1)
+        self.assertTrue(
+            all(
+                factor["reviewStatus"] == "Candidate"
+                and factor["sourceRef"]
+                and factor["details"]["profile"] == "OperationalConceptDetail-v1"
+                and factor["details"]["parameterSlots"]
+                for factor in bundle["factors"]
+            )
+        )
+        self.assertEqual(bundle.get("relationAssertions", []), [])
+        self.assertEqual(
+            schema["properties"]["kind"]["const"],
+            "operational-classification-bundle",
+        )
+        self.assertEqual(schema["properties"]["schemaVersion"]["const"], "1.0.0")
+        self.assertNotIn("relationAssertions", schema["required"])
+        self.assertEqual(schema["properties"]["relationAssertions"]["default"], [])
+        self.assertNotIn("reviewStatus", schema["$defs"]["factor"]["required"])
+        self.assertIn(
+            "Candidate",
+            schema["$defs"]["factor"]["properties"]["reviewStatus"]["description"],
+        )
 
     def test_html_is_self_contained_and_writeable(self):
         focus = resolve_focus(self.dataset, "Vehicle")
@@ -344,6 +418,8 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("svg: graph, group, nodeId: id", rendered)
         self.assertIn("updateGeometry: updateClassGeometry", rendered)
         self.assertIn("clippedGraphEndpoints(source, target, 78, 26)", rendered)
+        self.assertIn('layerText.textContent = `«${node.layer}»`', rendered)
+        self.assertIn('class: "stereotype", x: "78"', rendered)
         self.assertIn("마우스로 드래그해 이동할 수 있으며", rendered)
 
     def test_html_includes_instance_and_plant_model_workbench(self):
@@ -363,14 +439,15 @@ class VisualizeOntologyTests(unittest.TestCase):
             "situation-pattern-list",
             "scenario-pattern-list",
             "combination-assessment-list",
-            "plant-extension-case-list",
             "operational-export",
             "operational-import",
+            "classification-bundle-import",
+            "classification-bundle-template",
             "operational-workspace-status",
             "scenario-pattern-form",
             "combination-assessment-form",
-            "extension-case-form",
             "instance-graph",
+            "instance-property-panel",
             "instance-zoom-out",
             "instance-zoom-in",
             "instance-auto-layout",
@@ -417,10 +494,17 @@ class VisualizeOntologyTests(unittest.TestCase):
             rendered,
         )
         self.assertIn('id="operational-workspace-status" class="muted" aria-live="polite"', rendered)
+        self.assertIn(
+            'document.getElementById("classification-bundle-import").addEventListener("change"',
+            rendered,
+        )
+        self.assertIn(
+            'document.getElementById("classification-bundle-template").addEventListener("click"',
+            rendered,
+        )
         for alert_id in (
             "scenario-pattern-error",
             "combination-assessment-error",
-            "extension-case-error",
         ):
             self.assertIn('id="{}" class="error-text" role="alert"'.format(alert_id), rendered)
         self.assertIn('id="instance-graph" role="group"', rendered)
@@ -428,8 +512,53 @@ class VisualizeOntologyTests(unittest.TestCase):
             "evidence-vehicle-year",
             "evidence-vehicle-make",
             "evidence-vehicle-model",
+            "plant-extension-case-title",
+            "plant-extension-case-list",
+            "extension-case-form",
+            "extension-assessment",
+            "extension-target-asset",
+            "extension-target-revision",
+            "extension-target-profile-ref",
+            "extension-target-profile-summary",
+            "extension-coverage",
+            "extension-review-status",
+            "extension-current-p-level",
+            "extension-target-p-level",
+            "extension-model-elements",
+            "extension-phenomena",
+            "extension-requirement",
+            "extension-inputs",
+            "extension-outputs",
+            "extension-states",
+            "extension-parameters",
+            "extension-transitions",
+            "extension-gap",
+            "extension-change-request",
+            "extension-acceptance",
+            "extension-validation",
+            "extension-case-error",
         ):
             self.assertNotIn('id="{}"'.format(removed_control_id), rendered)
+        self.assertNotIn(
+            'document.getElementById("extension-case-form")', rendered
+        )
+        self.assertNotIn("function renderPlantExtensionCases(", rendered)
+        self.assertNotIn("operationalWorkspace.extensionCases", rendered)
+        self.assertIn(
+            ".instance-layout { display: grid; grid-template-columns: minmax(0, 1fr);",
+            rendered,
+        )
+        self.assertIn(
+            ".instance-layout.property-open { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);",
+            rendered,
+        )
+        self.assertIn('instanceLayout.classList.add("property-open")', rendered)
+        self.assertIn('instanceLayout.classList.remove("property-open")', rendered)
+        self.assertIn(".instance-details { grid-column: 2;", rendered)
+        self.assertIn(
+            ".instance-layout .graph-section, .instance-details { grid-column: 1;",
+            rendered,
+        )
         self.assertIn("원본 TTL, 실제 모델 파일, 파라미터 및 release는 자동 변경하지 않습니다.", rendered)
         self.assertIn("원본 온톨로지에는 명명된 인스턴스가 없습니다", rendered)
         self.assertIn("localStorage.setItem", rendered)
@@ -474,6 +603,35 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function inferredSituationNaturalLanguage(pattern)", rendered)
         self.assertIn('detailButton.textContent = "자세히 보기"', rendered)
         self.assertIn('reviewDecisionButton(item, targetKind, "Discarded")', rendered)
+        operational_card = rendered[
+            rendered.index("    function operationalCard(") : rendered.index(
+                "    function koreanList(", rendered.index("    function operationalCard(")
+            )
+        ]
+        self.assertNotIn('badge.textContent = status === "Approved"', operational_card)
+        self.assertNotIn('"승인"', operational_card)
+        self.assertNotIn('"폐기"', operational_card)
+        self.assertNotIn('"후보"', operational_card)
+
+        instance_graph_builder = rendered[
+            rendered.index("    function buildInstanceGraph(") : rendered.index(
+                "    function updateInstanceDetails(",
+                rendered.index("    function buildInstanceGraph("),
+            )
+        ]
+        self.assertNotIn("분류 개념 · ${factor.reviewStatus}", instance_graph_builder)
+        self.assertNotIn("관계 추론 상황 · ${pattern.reviewStatus}", instance_graph_builder)
+        self.assertNotIn("시간 시나리오 · ${scenario.reviewStatus}", instance_graph_builder)
+        self.assertNotIn("CombinationAssessment · ${assessment.reviewStatus}", instance_graph_builder)
+        self.assertNotIn("PlantModelExtensionCase", instance_graph_builder)
+        instance_graph_renderer = rendered[
+            rendered.index("    function drawInstanceGraph(") : rendered.index(
+                "    function enterInstanceGraphFocus(",
+                rendered.index("    function drawInstanceGraph("),
+            )
+        ]
+        self.assertIn("operationalNodeStereotype(node)", instance_graph_renderer)
+        self.assertIn("const fill = instanceNodeFill(node);", instance_graph_renderer)
         self.assertIn("function discardPublicCandidate(candidateSnapshot)", rendered)
         self.assertIn('discard.textContent = "후보 폐기"', rendered)
         self.assertIn('value="approved">사람 승인 인스턴스', rendered)
@@ -508,13 +666,23 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("maybeStartAutonomousDiscovery();", rendered)
         self.assertIn('const DISCOVERY_MODE = "Paused";', rendered)
         self.assertIn("function normalizeOperationalWorkspace", rendered)
+        self.assertIn("function migrateOperationalWorkspaceV2", rendered)
         self.assertIn("function validateOperationalWorkspace", rendered)
+        self.assertIn("function normalizeClassificationBundle", rendered)
+        self.assertIn("function classificationBundleErrors", rendered)
+        self.assertIn("function mergeClassificationBundle", rendered)
+        self.assertIn("function operationalNodeStereotype", rendered)
+        self.assertIn("function instanceNodeFill", rendered)
         self.assertIn("function operationalFactorFingerprint", rendered)
         self.assertIn("function situationPatternFingerprint", rendered)
         self.assertIn("function scenarioPatternFingerprint", rendered)
         self.assertIn("function assessOperationalCombination", rendered)
-        self.assertIn("function canCreatePlantExtensionCase", rendered)
         self.assertIn("openxontology-operational-workspace-v1", rendered)
+        self.assertIn('const OPERATIONAL_SCHEMA_VERSION = "2.1.0";', rendered)
+        self.assertIn('const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";', rendered)
+        self.assertIn('"kind":"operational-classification-bundle"', rendered)
+        self.assertIn("catalogSources", rendered)
+        self.assertIn("retiredArtifacts", rendered)
         self.assertGreaterEqual(
             rendered.count("if (requestSequence !== discoverySequence) return false;"),
             2,

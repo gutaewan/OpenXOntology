@@ -1,0 +1,370 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:openxontology:schema:operational-classification-bundle:1.0.0",
+  "title": "OpenXOntology Operational Classification Bundle",
+  "description": "외부 CatalogDesignSource에서 분류 개념과 선택적 관계 assertion을 교환하기 위한 엄격한 입력 계약.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "schemaVersion",
+    "catalogSource",
+    "factors"
+  ],
+  "properties": {
+    "kind": {
+      "const": "operational-classification-bundle"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "catalogSource": {
+      "$ref": "#/$defs/catalogSource"
+    },
+    "factors": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/factor"
+      }
+    },
+    "relationAssertions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/relationAssertion"
+      },
+      "default": []
+    }
+  },
+  "$defs": {
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nonEmptyStringArray": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/nonEmptyString"
+      }
+    },
+    "catalogSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "title",
+        "locator",
+        "revision",
+        "sha256",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        "kind": {
+          "const": "CatalogDesignSource"
+        },
+        "title": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "locator": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "revision": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "conceptParameterSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "quantityKind",
+        "unit",
+        "valueStatus",
+        "description",
+        "sourceRef"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "quantityKind": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "unit": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "valueStatus": {
+          "enum": [
+            "Known",
+            "Unknown",
+            "RequiredAtMaterialization"
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "sourceRef": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "operationalConceptDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "conceptKind",
+        "category",
+        "temporalNature",
+        "scopeNote",
+        "appliesTo",
+        "observables",
+        "inclusionCriteria",
+        "exclusionCriteria",
+        "parameterSlots"
+      ],
+      "properties": {
+        "profile": {
+          "const": "OperationalConceptDetail-v1"
+        },
+        "conceptKind": {
+          "enum": [
+            "Activity",
+            "Condition",
+            "Role",
+            "Event",
+            "Demand",
+            "Pattern",
+            "FunctionState"
+          ]
+        },
+        "category": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "temporalNature": {
+          "enum": [
+            "Instantaneous",
+            "Transitional",
+            "Persistent",
+            "Repeating"
+          ]
+        },
+        "scopeNote": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "appliesTo": {
+          "$ref": "#/$defs/nonEmptyStringArray"
+        },
+        "observables": {
+          "$ref": "#/$defs/nonEmptyStringArray"
+        },
+        "inclusionCriteria": {
+          "$ref": "#/$defs/nonEmptyStringArray"
+        },
+        "exclusionCriteria": {
+          "$ref": "#/$defs/nonEmptyStringArray"
+        },
+        "parameterSlots": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/conceptParameterSlot"
+          }
+        }
+      }
+    },
+    "factor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "code",
+        "label",
+        "dimension",
+        "semanticRole",
+        "definition",
+        "details",
+        "mappingStatus",
+        "openXClassIri",
+        "mappingReason",
+        "sourceRef"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "revision": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "code": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "label": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "dimension": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "semanticRole": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "definition": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "details": {
+          "$ref": "#/$defs/operationalConceptDetail"
+        },
+        "mappingStatus": {
+          "enum": [
+            "Exact",
+            "Close",
+            "ExtensionNeeded",
+            "Rejected"
+          ]
+        },
+        "openXClassIri": {
+          "type": "string"
+        },
+        "mappingReason": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "sourceRef": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "reviewStatus": {
+          "description": "선택적인 원자료 상태다. 병합 시 승인으로 신뢰하지 않으며 항상 Candidate로 정규화한다.",
+          "enum": [
+            "Candidate",
+            "Approved",
+            "Discarded"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mappingStatus": {
+                "enum": [
+                  "Exact",
+                  "Close"
+                ]
+              }
+            },
+            "required": [
+              "mappingStatus"
+            ]
+          },
+          "then": {
+            "properties": {
+              "openXClassIri": {
+                "type": "string",
+                "format": "uri",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mappingStatus": {
+                "const": "ExtensionNeeded"
+              }
+            },
+            "required": [
+              "mappingStatus"
+            ]
+          },
+          "then": {
+            "properties": {
+              "openXClassIri": {
+                "const": ""
+              }
+            }
+          }
+        }
+      ]
+    },
+    "relationAssertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "revision",
+        "subjectFactorId",
+        "subjectFactorRevision",
+        "predicateIri",
+        "objectFactorId",
+        "objectFactorRevision",
+        "subjectRole",
+        "objectRole",
+        "sourceRef"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "revision": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "subjectFactorId": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "subjectFactorRevision": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "predicateIri": {
+          "enum": [
+            "urn:openxontology:application#hasConcurrentActivity",
+            "urn:openxontology:application#hasRoadFacility",
+            "urn:openxontology:application#hasRoadGeometry",
+            "urn:openxontology:application#hasRoadSurface",
+            "urn:openxontology:application#hasEnvironmentCondition",
+            "urn:openxontology:application#hasParticipantRole",
+            "urn:openxontology:application#hasFunctionState",
+            "urn:openxontology:application#hasExpectedResponse",
+            "urn:openxontology:application#hasVehicleCondition",
+            "urn:openxontology:application#constrainedByVehicleCondition",
+            "urn:openxontology:application#hasTemporalActivityMember"
+          ]
+        },
+        "objectFactorId": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "objectFactorRevision": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "subjectRole": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "objectRole": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "sourceRef": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,30 @@
 # 명세 변경 이력
 
+## 0.9.0 — 2026-12-06
+
+- `REQ-OPS-011`을 추가해 내장 `OPERATIONAL.md` baseline뿐 아니라 별도
+  `CatalogDesignSource`의 revision·SHA-256·원문 위치가 고정된
+  `operational-classification-bundle` 1.0.0을 현재 작업공간에 원자적으로 병합
+- bundle의 분류 개념은 외부 승인 상태를 신뢰하지 않고 모두 `Candidate`로
+  반입. 기존 작업공간과 같은 ID·revision·내용, 의미 fingerprint 또는 relation
+  fingerprint는 건너뛰되, 입력 bundle 내부 중복과 동일 stable ID의 다른 내용·
+  동일 CatalogDesignSource ID의 다른 revision/내용·instance IRI 충돌은 전체
+  병합을 거부. relation assertion이 없는 개념으로 관계 추론 상황을 임의 생성하지
+  않음
+- 운용상황 작업공간을 schema 2.1.0으로 올리고 활성 `extensionCases` collection을
+  제거. 2.0.0 작업공간의 사례와 해당 결정은 `retiredArtifacts`로 이전
+- `REQ-VIS-009`를 추가해 인스턴스 그래프 노드 선택 시 오른쪽 속성 패널을 열고,
+  UML stereotype으로 노드 종류를 구분. compact 노드 면의 승인 상태 텍스트는
+  색으로 축약하되 상태 문자열은 속성 패널과 노드 `aria-label`에 계속 보존
+- 활성 `PlantModelExtensionCase` 생성·승인·목록·그래프 투영을 종료하는
+  `REQ-MDL-007`을 추가하고 기존 `REQ-MDL-006`을 `Superseded` 처리. 구버전 확장
+  사례와 결정은 삭제하지 않고 읽기 전용 legacy archive로 이전
+- 플랜트 모델 자산·대상 profile·요소·관계·P-Level과 승인 인스턴스 바인딩은
+  유지하되 현재 수직 슬라이스의 종점을 승인·평가된 운용상황으로 재정의한
+  `REQ-APP-004`를 추가하고 `REQ-APP-003`을 `Superseded` 처리
+- 확장 사례를 제외한 분류 개념·관계 추론 상황·시간 시나리오·가능성 평가의
+  승인·폐기·재검토 계약을 `REQ-REV-004`로 승계하고 `REQ-REV-003`은 이력으로 보존
+
 ## 0.8.0 — 2026-12-06
 
 - 온톨로지 구조와 인스턴스 관계 그래프의 노드를 더블클릭하면 선택 노드, 직접

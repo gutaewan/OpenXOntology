@@ -21,6 +21,7 @@ DEFAULT_APPLICATION_ONTOLOGY = ROOT / "ontology" / "OpenXApplicationOntology.ttl
 DEFAULT_OUTPUT = ROOT / "visualization" / "openxontology.html"
 WORKBENCH_TEMPLATE = ROOT / "tools" / "templates" / "openxontology_workbench.html"
 DEFAULT_OPERATIONAL_SEED = ROOT / "data" / "operational_instance_seed.json"
+DEFAULT_CLASSIFICATION_BUNDLE_EXAMPLE = ROOT / "data" / "operational_classification_bundle.example.json"
 
 CORE_NAMESPACE = "http://ontology.asam.net/ontologies/Core#"
 DOMAIN_NAMESPACE = "http://ontology.asam.net/ontologies/Domain#"
@@ -46,10 +47,10 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
     if (
         not isinstance(value, dict)
         or value.get("kind") != "operational-instance-workspace"
-        or value.get("schemaVersion") != "2.0.0"
+        or value.get("schemaVersion") != "2.1.0"
     ):
         raise ValueError(
-            "Operational seed must be an operational-instance-workspace schema 2.0.0"
+            "Operational seed must be an operational-instance-workspace schema 2.1.0"
         )
     source = value.get("designSource")
     if not isinstance(source, dict) or source.get("path") != "OPERATIONAL.md":
@@ -79,10 +80,49 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
         "scenarioPatterns",
         "assessments",
         "reviewDecisions",
-        "extensionCases",
     ):
         if not isinstance(value.get(key), list):
             raise ValueError("Operational seed {} must be an array".format(key))
+    catalog_sources = value.get("catalogSources")
+    if not isinstance(catalog_sources, list) or len(catalog_sources) != 1:
+        raise ValueError("Operational seed must contain one baseline catalog source")
+    catalog_source = catalog_sources[0]
+    if (
+        not isinstance(catalog_source, dict)
+        or catalog_source.get("id") != source.get("id")
+        or catalog_source.get("revision") != source.get("revision")
+        or catalog_source.get("sha256") != source.get("sha256")
+        or catalog_source.get("locator") != source.get("path")
+    ):
+        raise ValueError("Operational seed catalog source must match designSource")
+    for index, factor in enumerate(value.get("factors", []), start=1):
+        if (
+            not isinstance(factor, dict)
+            or factor.get("catalogSourceId") != catalog_source.get("id")
+            or factor.get("catalogSourceRevision") != catalog_source.get("revision")
+        ):
+            raise ValueError(
+                "Operational seed factor {} must reference the baseline catalog source".format(
+                    index
+                )
+            )
+    for index, assertion in enumerate(value.get("relationAssertions", []), start=1):
+        if (
+            not isinstance(assertion, dict)
+            or assertion.get("catalogSourceId") != catalog_source.get("id")
+            or assertion.get("catalogSourceRevision") != catalog_source.get("revision")
+        ):
+            raise ValueError(
+                "Operational seed relation assertion {} must reference the baseline catalog source".format(
+                    index
+                )
+            )
+    retired_artifacts = value.get("retiredArtifacts")
+    if not isinstance(retired_artifacts, dict):
+        raise ValueError("Operational seed retiredArtifacts must be an object")
+    for key in ("plantModelExtensionCases", "reviewDecisions"):
+        if not isinstance(retired_artifacts.get(key), list):
+            raise ValueError("Operational seed retiredArtifacts.{} must be an array".format(key))
     if value.get("situationPatterns"):
         raise ValueError("Operational seed situationPatterns must be empty; situations are inferred from relations")
     profile = value.get("inferenceProfile")
@@ -407,11 +447,21 @@ def render_html(
         raise FileNotFoundError("Workbench template not found: {}".format(WORKBENCH_TEMPLATE))
     template = WORKBENCH_TEMPLATE.read_text(encoding="utf-8")
     seed = operational_seed or load_operational_seed(DEFAULT_OPERATIONAL_SEED)
+    if not DEFAULT_CLASSIFICATION_BUNDLE_EXAMPLE.is_file():
+        raise FileNotFoundError(
+            "Classification bundle example not found: {}".format(
+                DEFAULT_CLASSIFICATION_BUNDLE_EXAMPLE
+            )
+        )
+    classification_bundle_example = json.loads(
+        DEFAULT_CLASSIFICATION_BUNDLE_EXAMPLE.read_text(encoding="utf-8")
+    )
     replacements = {
         "@@TITLE@@": html.escape(ontology_name),
         "@@TITLE_JSON@@": json_for_html(ontology_name),
         "@@DATASET@@": json_for_html(dataset),
         "@@OPERATIONAL_SEED@@": json_for_html(seed),
+        "@@CLASSIFICATION_BUNDLE_EXAMPLE@@": json_for_html(classification_bundle_example),
         "@@CONFIG@@": json_for_html(
             {"focus": focus_id, "depth": depth, "maxNodes": max_nodes}
         ),

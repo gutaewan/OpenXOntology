@@ -2,14 +2,16 @@
 
 ## 1. 목적과 현재 경계
 
-이 문서는 `OPERATIONAL.md`의 알려진 운용 분류 개념을 ASAM OpenXOntology의
-인스턴스로 정리하고, 온톨로지에 정의된 관계와 규칙으로 상황을 추론하여 플랜트
-모델 확장 사례까지 연결하는 기준 전략입니다.
+이 문서는 `OPERATIONAL.md`와 추가 설계 source의 알려진 운용 분류 개념을 ASAM
+OpenXOntology의 인스턴스로 정리하고, 온톨로지에 정의된 관계와 규칙으로 상황을
+추론하여 사람이 승인·평가하는 기준 전략입니다.
 
 인터넷·공개자료 검색은 구현 범위가 아닙니다. 기존 탐색 capability와
 DiscoveryRun·SourceRecord·후보·승인 이력은 삭제하지 않고 `Paused`로 보존하지만,
 새 분류 개념이나 상황을 인터넷에서 생성하지 않습니다. 최초 입력은 revision과
-SHA-256이 고정된 `OPERATIONAL.md` `CatalogDesignSource`입니다.
+SHA-256이 고정된 `OPERATIONAL.md` `CatalogDesignSource`입니다. 추가 분류 개념은
+동일한 계보 계약을 가진 별도 `CatalogDesignSource` classification bundle로만
+병합합니다.
 
 `OPERATIONAL.md`는 실제 사건의 증거가 아니라 분류 체계와 관계를 설계하는
 자료입니다. 따라서 기사·공식 사건 레코드와 같은 E-Level 증거로 승격하지
@@ -26,7 +28,6 @@ CatalogDesignSource
 → ReviewDecision
 → TemporalScenario
 → CombinationAssessment
-→ PlantModelExtensionCase
 ```
 
 핵심 원칙은 다음과 같습니다.
@@ -45,6 +46,8 @@ CatalogDesignSource
 8. 자동화는 추론 후보와 검증 결과를 제시하지만 승인·모델 변경에는 사람의
    명시적 결정이 필요합니다.
 9. 자동 위험도·ASIL·책임·근본원인 판정과 모델 파일 자동 변경은 제외합니다.
+10. 활성 `PlantModelExtensionCase` 워크플로우는 제공하지 않으며 구버전 사례와
+    관련 결정은 읽기 전용 archive로 보존합니다.
 
 관계 vocabulary의 source of truth는
 [`ontology/OpenXApplicationOntology.ttl`](../../ontology/OpenXApplicationOntology.ttl)
@@ -159,6 +162,43 @@ egoDecelerationAtT4
 - `Parking`을 주차 동작으로, 보행자 활동 `Slide`를 차량 미끄러짐으로 재사용하지
   않습니다.
 - `causes`를 단순 동시 발생에 사용하지 않습니다.
+
+### 4.5 추가 CatalogDesignSource와 classification bundle
+
+`OPERATIONAL.md`는 최초 baseline이지만 유일한 분류 source는 아닙니다. 추가
+분류는 전체 작업공간을 교체하는 backup JSON과 구분된
+`operational-classification-bundle` 1.0.0으로 병합합니다. 각 bundle은 다음을
+가집니다.
+
+교환 파일은
+[`schemas/operational-classification-bundle.schema.json`](../../schemas/operational-classification-bundle.schema.json)으로
+검증하며, 최소 예제는
+[`data/operational_classification_bundle.example.json`](../../data/operational_classification_bundle.example.json)입니다.
+
+```text
+kind / schemaVersion
+CatalogDesignSource stable ID / title / locator
+source revision / SHA-256 / description
+OperationalClassificationConcept[]
+optional OntologyRelationAssertion[]
+```
+
+각 개념과 파라미터 슬롯은 source ID·revision·원문 위치를 역참조할 수 있어야
+합니다. import 파일의 승인 상태와 `ReviewDecision`은 신뢰하지 않고, 새 개념은
+항상 `Candidate`로 정규화합니다. 기존 작업공간과 같은 stable ID·revision·내용,
+같은 의미 fingerprint의 다른 ID 또는 같은 relation fingerprint는 이미 있는 중복
+항목으로 보고 건너뜁니다. 한 입력 bundle 안의 stable ID·의미 fingerprint·relation
+ID/fingerprint 중복은 입력 오류로 전체 거부합니다. 같은 stable ID의 다른 내용,
+같은 `CatalogDesignSource` ID의 다른 revision·내용 또는 중복 instance IRI도
+충돌이며, 이때 기존 작업공간을 일부만 바꾸지 않고 전체 병합을 원자적으로
+거부합니다. 현재 local v1은 stable ID마다 활성 revision 한 건만 유지하므로 새
+revision으로 기존 ID를 덮어쓰지 않습니다.
+
+추가 개념에 relation assertion이 없으면 분류 목록·사람 검토에는 나타나지만 관계
+추론 graph의 edge가 아닙니다. 이름·차원·OpenX 매핑이 비슷하다는 이유만으로 기존
+개념과 임의 연결하거나 관계 추론 상황을 생성하지 않습니다. bundle에 assertion이
+있다면 양 endpoint revision, 허용 predicate IRI, 역할과 source revision을 기존
+workspace와 합친 snapshot에서 검증한 뒤에만 추론 입력으로 사용합니다.
 
 ## 5. 온톨로지 관계 graph
 
@@ -311,7 +351,7 @@ ID에서 `OS-L3` 명칭을 사용하지 않습니다. 신규 ID는 `TS-*`이고 
 `OS-L3-*`는 schema migration에서 `legacyId`로만 보존합니다.
 
 시간 단계가 참조하는 분류 인스턴스도 revision을 고정합니다. 후보는 검토 전에
-표시할 수 있지만, 시간 시나리오를 활성 승인하거나 평가·플랜트 모델 확장 사례에
+표시할 수 있지만, 시간 시나리오를 활성 승인하거나 가능성 평가에
 사용하려면 초기 `InferredOperationalSituation`과 모든 상류 분류·assertion·rule의
 승인 의존성을 충족해야 합니다. 특정 시험 실행은 별도 `ScenarioExecution`으로
 만들고 사용한 시나리오·모델 revision, 입력값·실행환경·결과를 기록합니다.
@@ -333,22 +373,19 @@ ID에서 `OS-L3` 명칭을 사용하지 않습니다. 신규 ID는 `TS-*`이고 
 `Infeasible`로 단정하지 않고 `Undetermined`로 둡니다. 이 결과는 위험도·발생
 빈도·ASIL·책임 판정이 아닙니다.
 
-## 9. 플랜트 모델 확장 사례
+## 9. 플랜트 모델 경계와 legacy extension archive
 
-다음 조건에서만 `PlantModelExtensionCase`를 생성합니다.
+현재 활성 수직 슬라이스는 승인·평가된 운용상황에서 끝납니다. 플랜트 모델 자산,
+`PlantModelTargetProfile`, 요소·관계·P-Level과 승인 인스턴스 바인딩은 독립 구성
+기능으로 유지하지만, 가능성 평가에서 `PlantModelExtensionCase`를 새로 만들거나
+승인·그래프 투영하지 않습니다.
 
-```text
-승인된 관계 추론 상황 또는 시간 시나리오 revision
-+ 승인된 Feasible/ConditionallyFeasible 평가
-+ 고정된 PlantModelAsset/Revision/TargetProfile
-+ Partial 또는 NotCovered 모델 커버리지
-+ 필요한 현상·입출력·상태·파라미터·전이·모델 요소
-→ PlantModelExtensionCase
-```
-
-확장 사례는 ModelGap, ModelChangeRequest, 현재/목표 P-Level,
-AcceptanceCriterion과 ValidationSpecification을 고정합니다. 실제 모델 파일,
-파라미터와 release는 자동 변경하지 않습니다.
+운용상황 작업공간 2.1.0은 활성 `extensionCases` collection을 갖지 않습니다.
+구버전 작업공간의 extension case와 해당 `ReviewDecision`은 삭제하지 않고 각각
+읽기 전용 `retiredArtifacts.plantModelExtensionCases`와
+`retiredArtifacts.reviewDecisions`로 이전합니다. archive 항목은 현재 모델
+구성·선택지·검증·승인 상태를 만들지 않으며, 다시 활성화하려면 별도 후속
+요구사항과 migration 승인이 필요합니다.
 
 ## 10. 구동·제동 골든셋
 
@@ -375,21 +412,20 @@ OperationalClassificationConcept
 → InferredOperationalSituation
 → TemporalScenario
 → CombinationAssessment
-→ PlantModelExtensionCase
 ```
 
 이 순서는 후보를 화면에 생성하는 순서가 아니라 승인 graph와 downstream 승격의
 의존성입니다. eligible baseline에서 관계 추론 상황·시간 시나리오 후보를 먼저
-계산해 검토할 수 있으나, 상류 항목이 승인되지 않은 후보는 평가·확장 사례의 활성
+계산해 검토할 수 있으나, 상류 항목이 승인되지 않은 후보는 가능성 평가의 활성
 입력으로 사용할 수 없습니다.
 
 각 `ReviewDecision`은 대상 content fingerprint를 고정합니다. 상류 node, edge 또는
-rule revision이 바뀌면 파생 상황을 새로 추론하고 기존 결과·시간 시나리오·평가·
-확장 사례는 `NeedsRevalidation` 대상이 됩니다. local v1은 stable ID별 현재
+rule revision이 바뀌면 파생 상황을 새로 추론하고 기존 결과·시간 시나리오·평가는
+`NeedsRevalidation` 대상이 됩니다. local v1은 stable ID별 현재
 revision 한 건만 편집하므로 다중 revision 전환·diff UI는 후속 범위입니다.
 
 승인과 대칭되는 작업 흐름으로 분류 개념, 관계 추론 상황, 시간 시나리오,
-가능성 평가와 플랜트 모델 확장 사례에 다음 결정을 사용합니다.
+가능성 평가에 다음 결정을 사용합니다.
 
 ```text
 Candidate --Approved--> Approved
@@ -399,7 +435,7 @@ Discarded/Approved --Reopened--> Candidate
 
 `Discarded`는 revision이나 근거를 삭제하는 명령이 아닙니다. 대상 fingerprint,
 reviewer, 사유와 시각을 append-only `ReviewDecision`에 보존하고 활성 선택 목록,
-승인 graph, 평가·확장 사례 입력에서만 제외합니다. 다시 사용하려면 새
+승인 graph와 평가 입력에서만 제외합니다. 다시 사용하려면 새
 `Reopened` 결정을 추가해야 합니다. 승인된 하류 항목이 상류 revision을 참조하면
 하류 승인을 먼저 재검토해야 하므로 기존 dependency guard가 폐기를 차단합니다.
 과거 결정은 덮어쓰거나 제거하지 않습니다. 최초 `Reopened`, 같은 결정의 연속
@@ -407,12 +443,10 @@ reviewer, 사유와 시각을 append-only `ReviewDecision`에 보존하고 활�
 `Discarded → Reopened → Approved` 순서를 지킵니다. 브라우저 저장소 기록에
 실패하면 메모리 상태도 변경하지 않아 화면의 상태와 영구 감사 이력이 어긋나지
 않게 합니다. 가져온 결정 배열도 결정 시각 순으로 재생하며, 관계 추론 상황은
-분류 개념 뒤에, 시간 시나리오는 초기 상황 뒤에, 가능성 평가와 확장 사례는 각각
-승인된 상류 항목 뒤에 승인되어야 합니다. 최종 상태만 맞춘 순서 역전 이력은
-허용하지 않습니다. `PlantModelExtensionCase.createdAt`도 같은 시간선에서
-재생하여, 사례 생성 시점에 분류 개념·추론 상황·시간 시나리오·가능성 평가가
-모두 승인 상태였는지 확인합니다. 나중의 재승인으로 잘못된 생성 시점을 소급
-정당화할 수 없습니다.
+분류 개념 뒤에, 시간 시나리오는 초기 상황 뒤에, 가능성 평가는 승인된 시간
+시나리오 뒤에 승인되어야 합니다. 최종 상태만 맞춘 순서 역전 이력은 허용하지
+않습니다. 과거 extension-case 결정은 이 활성 상태 재생과 분리된 archive로만
+읽습니다.
 
 ## 12. 앱 화면과 migration
 
@@ -420,15 +454,19 @@ reviewer, 사유와 시각을 append-only `ReviewDecision`에 보존하고 활�
 
 - `분류 개념 인스턴스`: 타입/mapping, 역할, 상세 profile·파라미터 슬롯, source
   revision과 승인·폐기·재검토
+- `분류 bundle 병합`: 추가 CatalogDesignSource와 개념·선택적 relation assertion,
+  Candidate 반입, 중복 skip·충돌 원자적 거부
 - `온톨로지 관계`: predicate IRI, 양 끝점, domain/range, 근거와 승인
 - `관계 추론 상황`: 자연어 요약, 별도 상세 dialog의 실행 rule·trace·누락/제외
   이유·fingerprint와 승인·폐기·재검토
 - `시간 시나리오`: 초기 추론 상황과 시간 단계 구성·검토
-- 가능성 평가와 PlantModelExtensionCase
+- 가능성 평가와 읽기 전용 legacy extension archive
 - 인터넷 탐색 `Paused`와 기존 계보 보존
 - node drag, 확대·축소·pan, 전체 보기와 `Auto Layout`
 - 노드 더블클릭 시 직접 연결 이웃·간선만 남기는 집중 보기와 `뒤로가기`
-- 탭 전체 가용 폭의 그래프와 그래프 아래 선택 상세 영역
+- 온톨로지 그래프의 전체 가용 폭과 인스턴스 선택 시 열리는 오른쪽 속성 패널
+- 인스턴스 노드 종류의 UML stereotype, compact 노드의 색상 승인 상태와 속성
+  패널·접근성 이름의 상태 텍스트
 
 `Auto Layout`은 계층·관계 방향과 연결 컴포넌트를 고려하고, node collision을
 제거하며 간선 교차를 줄이는 방향으로 간격을 반복 조정합니다. 사용자가 드래그한
@@ -446,7 +484,11 @@ schema migration은 다음 원칙을 따릅니다.
 - 기존 `scenarioPatterns`/`OS-L3-*`는 참조하는 legacy 상황의 relation trace가
   재구성되어 활성 `RIS-*`로 승격된 경우에만 시간 시나리오/`TS-*`로 변환하고 원
   ID를 `legacyId`로 보존합니다. 선행 상황의 추론 재구성이 실패하면 시나리오도
-  `LegacyNeedsInference`로 남겨 승인·평가·확장 사례에 사용할 수 없습니다.
+  `LegacyNeedsInference`로 남겨 승인·평가에 사용할 수 없습니다.
+- schema 2.0의 `extensionCases`와 이를 대상으로 한 review decision은 활성
+  collection으로 가져오지 않고 각각 읽기 전용
+  `retiredArtifacts.plantModelExtensionCases`와 `retiredArtifacts.reviewDecisions`로
+  이동합니다.
 - 가져오기는 migration과 전체 참조 검증이 성공한 뒤에만 원자적으로 교체합니다.
 
 ## 13. 후속 범위

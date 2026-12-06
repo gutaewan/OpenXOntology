@@ -1,0 +1,61 @@
+{
+  "kind": "operational-classification-bundle",
+  "schemaVersion": "1.0.0",
+  "catalogSource": {
+    "id": "urn:openxontology:catalog-source:external-brake-demand-example",
+    "kind": "CatalogDesignSource",
+    "title": "External Brake Demand Classification Example",
+    "locator": "https://example.org/openxontology/catalog/brake-demand",
+    "revision": "external-example-v1",
+    "sha256": "33ef2cb41a9a12cd5a40944afa749f172befba7ecd1191d9ceb9694a9e8e1b33",
+    "description": "Reserved example.org 자료원을 사용한 결정적 교환 예제다. sha256은 UTF-8 snapshot 식별 문자열 'OpenXOntology operational classification catalog example|brake-demand|revision=external-example-v1|source=https://example.org/openxontology/catalog/brake-demand'의 실제 SHA-256이다."
+  },
+  "factors": [
+    {
+      "id": "EXT-L1-BRAKE-DEMAND",
+      "revision": "external-example-v1",
+      "code": "EXT-BRAKE-DEMAND",
+      "label": "외부 예제 제동 요구",
+      "dimension": "EgoDemand",
+      "semanticRole": "control-demand",
+      "definition": "운전자 또는 제어 기능이 차량에 전달하는 종방향 제동 요구를 분류하는 외부 카탈로그 예제.",
+      "details": {
+        "profile": "OperationalConceptDetail-v1",
+        "conceptKind": "Demand",
+        "category": "종방향 제어 요구",
+        "temporalNature": "Transitional",
+        "scopeNote": "제동 요구의 발생을 실제 차량 감속 반응과 구분하여 분류한다.",
+        "appliesTo": [
+          "ControllerOrDriver",
+          "EgoVehicle"
+        ],
+        "observables": [
+          "brakeDemand",
+          "requestedDeceleration"
+        ],
+        "inclusionCriteria": [
+          "운전자 또는 제어 기능이 명시적인 제동 요구를 생성함"
+        ],
+        "exclusionCriteria": [
+          "제동 요구 없이 저항 또는 경사로 차량 속도만 감소함"
+        ],
+        "parameterSlots": [
+          {
+            "name": "requestedDeceleration",
+            "quantityKind": "Acceleration",
+            "unit": "m/s²",
+            "valueStatus": "RequiredAtMaterialization",
+            "description": "운용상황 occurrence를 구체화할 때 제공해야 하는 요구 종방향 감속도.",
+            "sourceRef": "External example: https://example.org/openxontology/catalog/brake-demand#parameter-requested-deceleration"
+          }
+        ]
+      },
+      "mappingStatus": "ExtensionNeeded",
+      "openXClassIri": "",
+      "mappingReason": "현재 OpenXOntology의 Decelerate는 관찰된 실제 반응이므로 제동 요구 분류 개념은 Application Ontology 확장이 필요하다.",
+      "sourceRef": "External example: https://example.org/openxontology/catalog/brake-demand#factor-brake-demand",
+      "reviewStatus": "Candidate"
+    }
+  ],
+  "relationAssertions": []
+}

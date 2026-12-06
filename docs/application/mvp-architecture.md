@@ -7,7 +7,7 @@
 
 ```text
 OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
-→ 알려진 분류 개념의 온톨로지 인스턴스화
+→ OpenXOntology/Application 하위 클래스의 직접 참조
 → ontology relation assertion + versioned inference rule
 → 관계 추론 상황
 → 시간 시나리오의 Scene/Event/Transition
@@ -41,12 +41,13 @@ OPERATIONAL.md 및 추가 CatalogDesignSource revision 고정
 ## 그래프 경계
 
 - Base graph: ASAM OpenXOntology, 읽기 전용
-- Application vocabulary graph: `ontology/OpenXApplicationOntology.ttl` v0.2의
-  versioned class/property 정의. seed JSON의 `app:*` 문자열은 이 graph를 참조하며
-  대체하지 않음
-- Design graph: 내장·추가 `CatalogDesignSource`, 상세 `ConceptDetailProfile`과
-  파라미터 슬롯이 연결된 `OperationalClassificationConcept`, source revision 계보
-- Relation graph: revision이 고정된 reified ontology relation assertion, inference rule, 검토 상태와 derivation trace
+- Application vocabulary graph: `ontology/OpenXApplicationOntology.ttl` v0.3의
+  세부 분류 하위 클래스, 추론 상황·시간 시나리오, 규칙·계보, 출처·검토·revision
+  class/property 정의
+- Design graph: 내장·추가 `CatalogDesignSource`, 직접 참조하는 Base/Application
+  class IRI, 검토용 상세 profile과 source revision 계보
+- Relation graph: revision이 고정된 class-to-class reified ontology relation
+  assertion, inference rule, 검토 상태와 derivation trace
 - Source graph: 자료 메타데이터, snapshot, 이용권
 - Proposal exchange graph: worker의 immutable DiscoveryRun·SourceRecord·신규성·
   정합성 검사와 checksum을 담은 `ontology-discovery-proposal-batch`
@@ -186,42 +187,41 @@ archive에 보존합니다.
 | 영역 | 책임 |
 |---|---|
 | Design source | 내장·추가 source의 stable ID·revision·checksum·locator/sourceRef와 가져오기 상태 표시 |
-| 분류 bundle 병합 | 별도 source와 분류 개념·선택적 relation assertion 검증, 내용·의미·관계 중복 skip, stable ID·source·instance IRI 충돌 전체 거부, Candidate 반입 |
-| 분류 개념 인스턴스 | code·역할·정의, 개념 종류·시간 성격·적용 대상·관찰값·포함/제외 기준·파라미터 슬롯, `ClassificationOnly` 상태, `Exact/Close/ExtensionNeeded/Rejected` 매핑과 사람 승인·폐기 |
-| 온톨로지 관계 | reified subject prototype/predicate IRI/object prototype revision, predicate별 허용 차원·역할·cardinality, 근거와 승인 |
+| 분류 bundle 병합 | 별도 source와 클래스 참조·선택적 relation assertion 검증, 내용·의미·관계 중복 skip, stable ID·source 충돌 전체 거부, Candidate 반입 |
+| 운용 분류 클래스 | code·역할·정의, 직접 `classIri`, Base/Application 소유권, 상세 조건과 `Exact/Close/ApplicationSubclass/Rejected` 판정, 사람 승인·폐기 |
+| 온톨로지 관계 | reified subject class/predicate IRI/object class revision, predicate별 허용 차원·역할·cardinality, 근거와 승인 |
 | 관계 추론 상황 | relation assertion 기반 자연어 요약과 별도 상세 dialog의 rule version, node·edge trace, 누락·제외 사유와 graph fingerprint |
 | 시간 시나리오 | InitialScene·TriggerEvent·Demand/Action·ObservedResponse·Outcome의 순서 graph |
 | 가능성 평가 | Gate별 상태·가정·근거와 `Feasible/ConditionallyFeasible/Infeasible/Undetermined/OutOfPlantModelScope` 판정 |
 | Legacy archive | 활성 기능에서 제외된 과거 `PlantModelExtensionCase`와 관련 결정을 읽기 전용으로 보존 |
 
-분류 개념은 `rdf:type app:OperationalClassificationConcept`와
-`occurrenceStatus=ClassificationOnly`를 가진, 실제 사건 occurrence가 아닌 분류
-prototype 인스턴스입니다.
-각 prototype은 Application Ontology v0.2의 `ConceptDetailProfile`을 하나 가지며,
-개념 종류·분류·시간 성격·범위, 적용 대상, 관찰값, 포함/제외 기준과 하나 이상의
-`ConceptParameterSlot`을 표현합니다. 슬롯의 실제 값이 없으면
-`RequiredAtMaterialization`로 두고 임의 값을 추정하지 않습니다. 이 상세 구조는
-승인 fingerprint와 import 검증에 포함됩니다.
-승인 revision은 reviewer와 결정 이력을 가진 별도 감사 기록입니다. 특정 실행의
-실제 활동·참여자·조건 노드는 `DomainOccurrence`로 별도 생성하고 prototype과
-`instantiatesPrototype`으로 연결합니다.
+운용 분류 항목은 별도 OWL 개체가 아니라 OpenXOntology 또는 Application Ontology의
+`owl:Class`를 직접 가리키는 카탈로그 레코드입니다. `Exact/Close`는 기존
+OpenXOntology class를 선택하고, 더 세분된 의미가 필요하면 먼저 Application
+Ontology에 `rdfs:subClassOf`를 가진 정식 class를 선언한 뒤
+`ApplicationSubclass`로 참조합니다. `Rejected`는 추론 입력에서 제외합니다.
+개념 종류·시간 성격·적용 대상·관찰값·포함/제외 기준·파라미터 슬롯은 OWL 래퍼
+인스턴스가 아니라 검토용 JSON 상세 profile이며 fingerprint와 import 검증에
+포함됩니다. 실제 활동·참여자·조건이 구체화될 때에만 선택한 class의 도메인
+인스턴스를 만들고 `rdf:type`을 부여합니다. 승인 revision은 reviewer와 결정 이력을
+가진 별도 감사 기록으로 유지합니다.
 
 추가 분류 개념은 전체 작업공간 복원 파일이 아닌
 `operational-classification-bundle` 1.0.0으로 병합합니다. bundle은 하나의
-`CatalogDesignSource`와 그 source를 참조하는 분류 개념, 선택적 relation assertion만
+`CatalogDesignSource`와 그 source를 참조하는 클래스 레코드, 선택적 relation assertion만
 가집니다. 외부 파일의 승인 상태와 `ReviewDecision`은 반입하지 않고 모든 새 개념을
 `Candidate`로 정규화합니다. 기존 작업공간과 같은 ID·revision·내용, 같은 의미
 fingerprint의 다른 ID 또는 같은 relation fingerprint는 중복으로 건너뜁니다. 한
 입력 bundle 안의 stable ID·의미 fingerprint·relation ID/fingerprint 중복은 입력
 오류로 전체 거부합니다. 동일 stable ID의 다른 내용, 같은 CatalogDesignSource ID의
 다른 revision·내용 또는 instance IRI 충돌도 기존 작업공간을 바꾸지 않고 전체
-병합을 거부합니다. relation assertion이 없는 개념은 검토·승인할 수 있지만 추론
+병합을 거부합니다. relation assertion이 없는 클래스 참조는 검토·승인할 수 있지만 추론
 입력 edge가 없으므로 관계 추론 상황을 생성하지 않습니다.
 
 관계 추론 엔진은 revision이 고정되고 schema/참조 검증을 통과한 eligible baseline
-분류 인스턴스·reified relation assertion·rule snapshot을 입력으로 사용해 후보를
-생성합니다. prototype 사이에 intended OpenXOntology
-predicate triple을 직접 만들지 않으며, 해당 triple은 실제 occurrence
+분류 class reference·reified relation assertion·rule snapshot을 입력으로 사용해
+후보를 생성합니다. class-to-class assertion은 추론 설계 기록이며 실제 occurrence
+사이의 base predicate triple과 구분합니다. 해당 occurrence triple은 실제 상황
 materialization 단계에서만 생성합니다. local v1은 하나의 versioned
 `OutgoingRelationStarMatch` 규칙과 closed-world profile로 anchor의 모든 outgoing
 assertion을 읽고, predicate 허용 목록, root/object dimension, subject/object role,
@@ -231,7 +231,7 @@ assertion을 읽고, predicate 허용 목록, root/object dimension, subject/obj
 path와 `requires/excludes` closure는 후속 inference profile 범위입니다. 결과
 fingerprint는 Base/Application Ontology version·checksum, rule·engine·closed-world
 profile version, node revision, predicate IRI와 제약을 포함합니다. 후보 생성은
-입력을 자동 승인하지 않습니다. local v1의 사람 승인 gate는 참조 분류 개념,
+입력을 자동 승인하지 않습니다. local v1의 사람 승인 gate는 참조 분류 클래스,
 추론 결과, 시간 시나리오와 평가 revision에 적용되고, relation assertion·rule·
 profile은 checksum이 고정된 baseline 구성으로 검증됩니다. assertion·rule별 별도
 `ReviewDecision` UI는 후속 범위이며, 최종 승인 graph에서는 `REQ-OPS-007`의 전체
@@ -291,7 +291,7 @@ OpenXOntology의 공식 object property 또는 승인된 Application Ontology �
 원본 TTL 인스턴스와 초안 인스턴스는 병합하거나 혼동하지 않습니다.
 
 활성 `PlantModelExtensionCase` 생성 폼·목록·검토 동작·그래프 투영은 제공하지
-않습니다. 운용상황 작업공간 2.1.0은 활성 `extensionCases` collection을 갖지
+않습니다. 운용상황 작업공간 3.0.0은 활성 `extensionCases` collection을 갖지
 않습니다. 구버전 운용상황 작업공간에 있던 extension case와 관련 결정은 import
 migration에서 각각 읽기 전용 `retiredArtifacts.plantModelExtensionCases`와
 `retiredArtifacts.reviewDecisions`로 옮기며, 이를 현재 플랜트 모델 구성이나 승인
@@ -301,7 +301,7 @@ migration에서 각각 읽기 전용 `retiredArtifacts.plantModelExtensionCases`
 
 ```text
 고정된 OPERATIONAL.md 또는 추가 CatalogDesignSource
-→ 구동·제동 분류 개념 인스턴스와 OpenXOntology 매핑
+→ 구동·제동 OpenXOntology/Application 분류 클래스의 직접 참조
 → checksum 고정 ontology relation assertion + inference rule/profile
 → 관계 추론 상황과 derivation trace
 → 고속도로 선행차 급제동 시간 시나리오
@@ -324,7 +324,7 @@ migration에서 각각 읽기 전용 `retiredArtifacts.plantModelExtensionCases`
 - 자료 관리자: 권리·자료원·snapshot
 - 자료 분석가: Claim·사건 군집
 - 온톨로지 검토자: 클래스·관계·수준
-- 운용상황 검토자: 분류 개념 역할, ontology relation/rule, 추론 trace와 시간 전개
+- 운용상황 검토자: 분류 클래스 역할, ontology relation/rule, 추론 trace와 시간 전개
 - 차량동역학 검토자: 구동·제동 입력과 반응
 - 모델 소유자: 모델 자산·대상 profile·요소·바인딩·release
 - 감사자: 전체 계보와 변경 이력

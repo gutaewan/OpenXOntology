@@ -19,6 +19,7 @@
       --danger: #9b2c2c;
       --core: #d9e7ff;
       --domain: #dff2e5;
+      --application: #fff0bd;
       --other: #eee6fa;
       --selected: #fff0bd;
       --draft: #d9f1ec;
@@ -45,6 +46,7 @@
         --danger: #ff9c9c;
         --core: #243b63;
         --domain: #214b38;
+        --application: #654f16;
         --other: #45335c;
         --selected: #654f16;
         --draft: #21483f;
@@ -125,6 +127,7 @@
     .badge { display: inline-block; margin-right: 5px; padding: 1px 5px; border-radius: 4px; color: var(--text); font-size: 11px; }
     .Core { background: var(--core); }
     .Domain { background: var(--domain); }
+    .Application { background: var(--application); }
     .Other { background: var(--other); }
     .Draft { background: var(--draft); }
     .Candidate { background: var(--candidate); }
@@ -294,7 +297,7 @@
     <div class="section-intro">
       <div class="controls" role="search">
         <label>클래스 검색<input id="search" type="search" placeholder="예: Vehicle, Decelerate"></label>
-        <label>온톨로지 계층<select id="layer"><option value="All">전체</option><option>Core</option><option>Domain</option><option>Other</option></select></label>
+        <label>온톨로지 계층<select id="layer"><option value="All">전체</option><option>Core</option><option>Domain</option><option>Application</option><option>Other</option></select></label>
         <label>관계 깊이<input id="depth" type="number" min="0" step="1"></label>
         <label>최대 노드<input id="max-nodes" type="number" min="1" max="250" step="1"></label>
       </div>
@@ -327,7 +330,7 @@
             <output id="zoom-status" aria-live="polite" aria-label="현재 클래스 그래프 확대 배율">100%</output>
           </div>
         </div>
-        <div class="legend"><span><span class="badge Core">Core</span></span><span><span class="badge Domain">Domain</span></span><span><span class="badge Other">Other</span></span><span>화살표: 하위 → 상위</span><span id="graph-status"></span></div>
+        <div class="legend"><span><span class="badge Core">Core</span></span><span><span class="badge Domain">Domain</span></span><span><span class="badge Application">Application</span></span><span><span class="badge Other">Other</span></span><span>화살표: 하위 → 상위</span><span id="graph-status"></span></div>
         <svg id="graph" role="group" aria-label="선택 클래스의 상위 및 하위 클래스 관계. 각 노드는 키보드로 선택하거나 마우스로 드래그해 이동할 수 있으며, 마우스 휠로 확대 또는 축소하고 빈 공간을 드래그하여 전체 보기를 이동할 수 있습니다."></svg>
       </section>
       <aside class="details" aria-live="polite" aria-label="선택 클래스 속성">
@@ -348,8 +351,8 @@
           <div id="class-property-list"></div>
         </section>
         <section class="class-detail-section" aria-labelledby="class-instance-title">
-          <h3 id="class-instance-title">연결된 인스턴스 <span id="class-instance-count" class="muted"></span></h3>
-          <p class="muted">원본 <code>rdf:type</code>, 승인 매핑, 분류 개념의 <code>denotesClass</code>, 외부 후보의 <code>proposedType</code>을 구분합니다.</p>
+          <h3 id="class-instance-title">연결된 인스턴스·작업 레코드 <span id="class-instance-count" class="muted"></span></h3>
+          <p class="muted">실제 인스턴스의 <code>rdf:type</code>, 운용 분류의 직접 클래스 참조, 외부 후보의 <code>proposedType</code>을 구분합니다.</p>
           <div id="class-instance-list"></div>
         </section>
       </aside>
@@ -367,7 +370,7 @@
     <div class="instance-layout">
       <section class="graph-section" aria-label="원본 인스턴스·자동 생성 후보·승인 인스턴스·플랜트 모델 초안 관계 그래프">
         <div class="graph-toolbar">
-          <span class="interaction-hint">노드 안쪽: 실제 OWL 타입 또는 비타입 클래스 연결 · 타입 점선: rdf:type · 짧은 점선: denotesClass·proposedType·semanticClass · 긴 파선: 근거 계보 · 실선: 모델 관계</span>
+          <span class="interaction-hint">분류체계: OpenXOntology/Application 하위 클래스 직접 사용 · 타입 점선: 실제 인스턴스의 rdf:type · 짧은 점선: proposedType·semanticClass · 긴 파선: 근거 계보 · 실선: 모델 관계</span>
           <div class="graph-actions" aria-label="인스턴스 그래프 보기 조작">
             <button id="instance-graph-back" type="button" disabled>← 뒤로가기</button>
             <button id="instance-related-only" type="button">관련 노드만</button>
@@ -395,7 +398,7 @@
 
   <section id="operational-workspace-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-operational" hidden>
     <div class="composer-boundary">
-      <strong>인스턴스 확장 경계:</strong> <code>OPERATIONAL.md</code>와 검증된 추가 catalog의 분류 개념은 실제 사건 occurrence가 아닌 <code>OperationalClassificationConcept</code> 인스턴스입니다. 명시된 온톨로지 관계 assertion·추론 규칙·호환성 제약이 모두 일치할 때만 관계 추론 상황 후보를 만들며, 실제 도메인 occurrence를 materialize하지 않습니다. 위험도·ASIL·원인·플랜트 모델 변경은 자동 수행하지 않습니다.
+      <strong>클래스·인스턴스 경계:</strong> <code>OPERATIONAL.md</code>와 검증된 추가 catalog는 OpenXOntology 클래스 또는 Application Ontology 하위 클래스를 직접 참조합니다. 실제 사건이 관찰되거나 구체화될 때만 해당 클래스의 인스턴스를 생성합니다. 명시된 클래스 관계 assertion·추론 규칙·호환성 제약이 모두 일치할 때만 관계 추론 상황 후보를 만들며, 위험도·ASIL·원인·플랜트 모델 변경은 자동 수행하지 않습니다.
     </div>
     <div class="operational-shell">
       <section class="form-panel" aria-labelledby="operational-source-title">
@@ -405,10 +408,10 @@
             <p id="operational-source-summary" class="muted"></p>
           </div>
           <div class="button-row">
-            <label>표시 수준<select id="operational-level-filter"><option value="all">전체</option><option value="ClassificationConcept">분류 개념 인스턴스</option><option value="InferredSituation">관계 추론 상황</option><option value="TemporalScenario">시간 시나리오</option></select></label>
+            <label>표시 수준<select id="operational-level-filter"><option value="all">전체</option><option value="OperationalClass">운용 분류 클래스</option><option value="InferredSituation">관계 추론 상황</option><option value="TemporalScenario">시간 시나리오</option></select></label>
             <label>검토 상태<select id="operational-review-filter"><option value="all">전체</option><option value="ready">지금 승인 가능</option><option value="Candidate">후보</option><option value="Approved">승인</option><option value="Discarded">폐기</option></select></label>
-            <label>분류 개념 JSON 병합<input id="classification-bundle-import" type="file" accept="application/json,.json"></label>
-            <button id="classification-bundle-template" type="button">분류 개념 템플릿</button>
+            <label>운용 분류 클래스 JSON 병합<input id="classification-bundle-import" type="file" accept="application/json,.json"></label>
+            <button id="classification-bundle-template" type="button">분류 클래스 템플릿</button>
             <label>작업공간 JSON 교체<input id="operational-import" type="file" accept="application/json,.json"></label>
             <button id="operational-export" type="button">작업공간 JSON 내보내기</button>
             <button id="operational-reset" type="button" class="danger">초기 seed로 복원</button>
@@ -425,14 +428,14 @@
         </div>
         <div id="operational-workflow-steps" class="workflow-steps" aria-label="운용상황 승인 단계"></div>
         <div id="operational-review-feedback" class="review-feedback" data-tone="info" role="status" aria-live="polite">
-          <span>분류 개념을 승인하면 관련 관계 추론 상황의 입력 승인 충족 여부가 갱신됩니다.</span>
+          <span>운용 분류 클래스 참조를 승인하면 관련 관계 추론 상황의 입력 승인 충족 여부가 갱신됩니다.</span>
           <button id="operational-next-action" type="button" class="small">다음 승인 가능 항목 보기</button>
         </div>
       </section>
 
       <div class="operational-levels">
-        <section class="form-panel" data-operational-level="ClassificationConcept" aria-labelledby="operational-factor-title">
-          <h2 id="operational-factor-title">분류 개념 인스턴스 <span id="operational-factor-count" class="muted"></span></h2>
+        <section class="form-panel" data-operational-level="OperationalClass" aria-labelledby="operational-factor-title">
+          <h2 id="operational-factor-title">운용 분류 클래스 <span id="operational-factor-count" class="muted"></span></h2>
           <div id="operational-factor-list" class="operational-list"></div>
         </section>
 
@@ -695,11 +698,12 @@
     const MIN_ZOOM = 0.35;
     const MAX_ZOOM = 8;
     const STORAGE_KEY = "openxontology-plant-model-draft-v1";
-    const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
+    const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v3";
+    const PREVIOUS_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
     const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
-    const OPERATIONAL_SCHEMA_VERSION = "2.2.0";
+    const OPERATIONAL_SCHEMA_VERSION = "3.0.0";
     const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";
-    const OPERATIONAL_REVIEW_KINDS = Object.freeze({factor: "ClassificationConcept", situation: "InferredSituation", scenario: "TemporalScenario"});
+    const OPERATIONAL_REVIEW_KINDS = Object.freeze({factor: "OperationalClass", situation: "InferredSituation", scenario: "TemporalScenario"});
     const DISCOVERY_MODE = "ExternalDailyAgent";
     const APPROVED_STORAGE_KEY = "openxontology-approved-instance-mappings-v1";
     const EVIDENCE_SCOPE_STORAGE_KEY = "openxontology-evidence-discovery-scope-v1";
@@ -752,7 +756,7 @@
     const RELATION_TYPES = new Set(["contains", "feeds", "dependsOn", "coupledWith", "representsPhenomenon", "exposesInterface"]);
     const SITUATION_BINDING_TYPES = new Set(["coversSituation", "requiresRepresentationOf", "supportsMechanism"]);
     const DISCOVERY_RUN_STATUSES = new Set(["Complete", "NoChange", "Partial", "Failed"]);
-    const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ExtensionNeeded", "Rejected"]);
+    const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ApplicationSubclass", "Rejected"]);
     const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Discarded"]);
     const CONCEPT_KINDS = new Set(["Activity", "Condition", "Role", "Event", "Demand", "Pattern", "FunctionState"]);
     const TEMPORAL_NATURES = new Set(["Instantaneous", "Transitional", "Persistent", "Repeating"]);
@@ -1457,7 +1461,7 @@
       positions.forEach((position, id) => {
         const node = byId.get(id);
         const group = svgElement("g", {class: `graph-node${id === selected ? " selected" : ""}`, transform: `translate(${position.x - 78} ${position.y - 26})`, role: "button", tabindex: "0", "data-node-id": id, "aria-label": `${node.label}, «${node.layer}» stereotype, 마우스로 드래그해 이동 가능, 더블클릭하면 직접 관련된 노드와 간선만 표시`});
-        const fill = node.layer === "Core" ? "var(--core)" : node.layer === "Domain" ? "var(--domain)" : "var(--other)";
+        const fill = node.layer === "Core" ? "var(--core)" : node.layer === "Domain" ? "var(--domain)" : node.layer === "Application" ? "var(--application)" : "var(--other)";
         group.append(svgElement("rect", {width: "156", height: "52", fill}));
         const layerText = svgElement("text", {class: "stereotype", x: "78", y: "16", "text-anchor": "middle"});
         layerText.textContent = `«${node.layer}»`;
@@ -1556,8 +1560,8 @@
         });
         records.push({id: instance.id, label: instance.label, kind: "NamedIndividual", relation: matchingType === classIri ? "rdf:type" : "rdf:type + subClassOf*", status: "원본", description: `${mappingContext(matchingType)}${instance.comment ? ` · ${instance.comment}` : ""}`, related});
       });
-      operationalWorkspace.factors.filter(factor => matchesClass(factor.openXClassIri)).forEach(factor => {
-        records.push({id: factor.instanceIri || `${factor.id}@${factor.revision}`, label: factor.label, kind: "OperationalClassificationConcept", relation: "denotesClass", status: operationalReviewLabel(factor.reviewStatus), description: `${factor.code} · ClassificationOnly · ${factor.mappingStatus} · ${mappingContext(factor.openXClassIri)}`, related: []});
+      operationalWorkspace.factors.filter(factor => matchesClass(factor.classIri)).forEach(factor => {
+        records.push({id: `${factor.id}@${factor.revision}`, label: factor.label, kind: "OperationalClassReference", relation: "classReference", status: operationalReviewLabel(factor.reviewStatus), description: `${factor.code} · OWL Class · ${factor.mappingStatus} · ${mappingContext(factor.classIri)}`, related: []});
       });
       approvedMappings.filter(mapping => matchesClass(mapping.typeIri)).forEach(mapping => {
         records.push({id: mapping.id, label: mapping.label, kind: mapping.candidateKind === "SituationCandidate" ? "ApprovedOperationalSituation" : "ApprovedOntologyInstance", relation: "approvedAs", status: "승인", description: `${mapping.ontologyLevel} · 근거 ${mapping.supportingSources.length}건 · ${mappingContext(mapping.typeIri)}`, related: []});
@@ -1848,7 +1852,7 @@
     }
 
     function operationalReviewTargetFingerprint(targetKind, item) {
-      if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) return JSON.stringify([item.id, item.revision, item.instanceIri, item.rdfTypeIri, item.denotesClassIri, item.code, item.label, item.dimension, item.semanticRole, item.definition, item.details, item.mappingStatus, item.mappingReason, item.catalogSourceId, item.catalogSourceRevision, item.sourceRef]);
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) return JSON.stringify([item.id, item.revision, item.classIri, item.code, item.label, item.dimension, item.semanticRole, item.definition, item.details, item.mappingStatus, item.mappingReason, item.catalogSourceId, item.catalogSourceRevision, item.sourceRef]);
       if (targetKind === OPERATIONAL_REVIEW_KINDS.situation) return JSON.stringify([item.id, item.revision, item.kind, item.materializationStatus, item.label, item.description, situationPatternFingerprint(item)]);
       if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) return JSON.stringify([item.id, item.revision, item.label, scenarioPatternFingerprint(item), uniqueSorted(textArray(item.assumptions))]);
       if (targetKind === "Assessment") return JSON.stringify([item.id, item.scenarioId, item.scenarioRevision, item.status, item.gateResults, item.rationale, uniqueSorted(textArray(item.assumptions))]);
@@ -2176,7 +2180,7 @@
       const catalogSourceInputs = Array.isArray(value.catalogSources) && value.catalogSources.length ? value.catalogSources : [baselineCatalogSource];
       const catalogSources = [...new Map(catalogSourceInputs.map(normalizeCatalogSource).map(item => [`${item.id}@${item.revision}`, item])).values()]
         .sort((left, right) => `${left.id}@${left.revision}`.localeCompare(`${right.id}@${right.revision}`));
-      const classificationOntology = value.classificationOntology && typeof value.classificationOntology === "object" ? value.classificationOntology : {};
+      const classReferenceModel = value.classReferenceModel && typeof value.classReferenceModel === "object" ? value.classReferenceModel : {};
       const inferenceProfile = value.inferenceProfile && typeof value.inferenceProfile === "object" ? value.inferenceProfile : {};
       const factors = Array.isArray(value.factors) ? value.factors : [];
       const relationAssertions = (Array.isArray(value.relationAssertions) ? value.relationAssertions : []).map(normalizeRelationAssertion);
@@ -2211,10 +2215,11 @@
           description: textValue(source.description)
         },
         catalogSources,
-        classificationOntology: {
-          classIri: textValue(classificationOntology.classIri),
-          denotesClassPropertyIri: textValue(classificationOntology.denotesClassPropertyIri),
-          interpretation: textValue(classificationOntology.interpretation)
+        classReferenceModel: {
+          kind: textValue(classReferenceModel.kind),
+          baseOntologyIri: textValue(classReferenceModel.baseOntologyIri),
+          applicationOntologyIri: textValue(classReferenceModel.applicationOntologyIri),
+          interpretation: textValue(classReferenceModel.interpretation)
         },
         inferenceProfile: {
           engineId: textValue(inferenceProfile.engineId),
@@ -2233,11 +2238,7 @@
         factors: factors.map(factor => ({
           id: textValue(factor?.id),
           revision: textValue(factor?.revision),
-          kind: "OperationalClassificationConcept",
-          instanceIri: textValue(factor?.instanceIri) || `urn:openxontology:classification-concept:${encodeURIComponent(textValue(factor?.id))}`,
-          rdfTypeIri: textValue(classificationOntology.classIri),
-          denotesClassIri: textValue(factor?.denotesClassIri) || textValue(factor?.openXClassIri),
-          occurrenceStatus: "ClassificationOnly",
+          kind: "OperationalClassReference",
           code: textValue(factor?.code),
           label: textValue(factor?.label),
           dimension: textValue(factor?.dimension),
@@ -2245,7 +2246,7 @@
           definition: textValue(factor?.definition),
           details: normalizeConceptDetails(factor?.details && Object.keys(factor.details).length ? factor.details : seedFactorByKey.get(`${textValue(factor?.id)}@${textValue(factor?.revision)}`)?.details),
           mappingStatus: textValue(factor?.mappingStatus),
-          openXClassIri: textValue(factor?.openXClassIri),
+          classIri: textValue(factor?.classIri),
           mappingReason: textValue(factor?.mappingReason),
           catalogSourceId: textValue(factor?.catalogSourceId) || baselineCatalogSource.id,
           catalogSourceRevision: textValue(factor?.catalogSourceRevision) || baselineCatalogSource.revision,
@@ -2374,7 +2375,7 @@
         reviewDecisions: safeJsonClone(Array.isArray(legacy.reviewDecisions) ? legacy.reviewDecisions : [], []),
         extensionCases: safeJsonClone(Array.isArray(legacy.extensionCases) ? legacy.extensionCases : [], [])
       };
-      return normalizeOperationalWorkspace(migrated);
+      return migrateOperationalWorkspaceV22({...migrated, schemaVersion: "2.2.0"});
     }
 
     function migrateOperationalWorkspaceV2(raw) {
@@ -2401,14 +2402,14 @@
         approvalTransfer: "ActiveNonExtensionOnly",
         note: "기존 PlantModelExtensionCase와 해당 검토 결정은 읽기 전용 retiredArtifacts로 이동했습니다."
       };
-      return normalizeOperationalWorkspace(migrated);
+      return migrateOperationalWorkspaceV22({...migrated, schemaVersion: "2.2.0"});
     }
 
     function migrateOperationalWorkspaceV21(raw) {
       const legacy = raw && typeof raw === "object" ? safeJsonClone(raw, {}) : {};
-      return normalizeOperationalWorkspace({
+      return migrateOperationalWorkspaceV22({
         ...legacy,
-        schemaVersion: OPERATIONAL_SCHEMA_VERSION,
+        schemaVersion: "2.2.0",
         operationalCandidateTransfers: [],
         migration: {
           status: "OperationalCandidateTransferReceiptsEnabled",
@@ -2417,6 +2418,45 @@
           note: "외부 후보 승인과 기존 관계 추론 상황 연결을 append-only receipt로 기록하도록 갱신했습니다."
         }
       });
+    }
+
+    function migrateOperationalWorkspaceV22(raw) {
+      const legacy = raw && typeof raw === "object" ? safeJsonClone(raw, {}) : {};
+      const currentSeedFactors = new Map((operationalSeed.factors || []).map(factor => [factor.id, factor]));
+      const migratedFactors = (Array.isArray(legacy.factors) ? legacy.factors : []).map(factor => {
+        const current = currentSeedFactors.get(factor.id);
+        const classIri = textValue(factor.classIri || factor.openXClassIri || factor.denotesClassIri || current?.classIri);
+        return {
+          ...factor,
+          kind: "OperationalClassReference",
+          classIri,
+          mappingStatus: factor.mappingStatus === "ExtensionNeeded" ? textValue(current?.mappingStatus) || "ApplicationSubclass" : factor.mappingStatus,
+          mappingReason: textValue(current?.mappingReason) || textValue(factor.mappingReason)
+        };
+      });
+      const migratedDecisions = (Array.isArray(legacy.reviewDecisions) ? legacy.reviewDecisions : []).map(decision => ({
+        ...decision,
+        targetKind: decision.targetKind === "ClassificationConcept" ? OPERATIONAL_REVIEW_KINDS.factor : decision.targetKind
+      }));
+      const normalized = normalizeOperationalWorkspace({
+        ...legacy,
+        schemaVersion: OPERATIONAL_SCHEMA_VERSION,
+        classReferenceModel: operationalSeed.classReferenceModel,
+        inferenceProfile: operationalSeed.inferenceProfile,
+        factors: migratedFactors,
+        reviewDecisions: migratedDecisions,
+        migration: {
+          status: textValue(legacy.migration?.status) || "DirectClassReferenceEnabled",
+          sourceSchemaVersion: textValue(legacy.migration?.sourceSchemaVersion) || "2.2.0",
+          approvalTransfer: textValue(legacy.migration?.approvalTransfer) || "ClassReferenceReviewPreserved",
+          note: `${textValue(legacy.migration?.note)} OperationalClassificationConcept 인스턴스 래퍼를 제거하고 OpenXOntology/Application 하위 클래스 직접 참조로 변환했습니다.`.trim()
+        }
+      });
+      normalized.reviewDecisions.forEach(decision => {
+        const target = findOperationalReviewTarget(normalized, decision.targetKind, decision.targetId, decision.targetRevision);
+        if (target) decision.targetFingerprint = operationalReviewTargetFingerprint(decision.targetKind, target);
+      });
+      return normalizeOperationalWorkspace(normalized);
     }
 
     function operationalImportEnvelopeErrors(raw) {
@@ -2431,16 +2471,16 @@
         for (const key of ["factors", "relationAssertions", "relationRoleSchemas", "compatibilityConstraints", "relationInferenceRules", "situationPatterns", "scenarioPatterns", "assessments", "reviewDecisions", "extensionCases"]) if (!Array.isArray(raw[key])) errors.push(`legacy ${key} 배열을 명시해야 합니다.`);
         return errors;
       }
-      if (raw.schemaVersion === "2.1.0") {
+      if (raw.schemaVersion === "2.1.0" || raw.schemaVersion === "2.2.0") {
         for (const key of ["factors", "relationAssertions", "relationRoleSchemas", "compatibilityConstraints", "relationInferenceRules", "situationPatterns", "scenarioPatterns", "assessments", "reviewDecisions"]) if (!Array.isArray(raw[key])) errors.push(`legacy ${key} 배열을 명시해야 합니다.`);
         return errors;
       }
-      if (raw.schemaVersion !== OPERATIONAL_SCHEMA_VERSION) errors.push(`schemaVersion ${OPERATIONAL_SCHEMA_VERSION} 또는 archive migration 대상 1.0.0/2.0.0/2.1.0이어야 합니다.`);
+      if (raw.schemaVersion !== OPERATIONAL_SCHEMA_VERSION) errors.push(`schemaVersion ${OPERATIONAL_SCHEMA_VERSION} 또는 archive migration 대상 1.0.0/2.0.0/2.1.0/2.2.0이어야 합니다.`);
       if (!raw.designSource || !textValue(raw.designSource.revision) || !textValue(raw.designSource.sha256)) errors.push("designSource revision과 SHA-256을 명시해야 합니다.");
       if (!Array.isArray(raw.catalogSources)) errors.push("catalogSources 배열을 명시해야 합니다.");
       for (const key of ["factors", "relationAssertions", "relationRoleSchemas", "compatibilityConstraints", "relationInferenceRules", "situationPatterns", "scenarioPatterns", "assessments", "operationalCandidateTransfers", "reviewDecisions"]) if (!Array.isArray(raw[key])) errors.push(`${key} 배열을 명시해야 합니다.`);
       if (!raw.retiredArtifacts || !Array.isArray(raw.retiredArtifacts.plantModelExtensionCases) || !Array.isArray(raw.retiredArtifacts.reviewDecisions)) errors.push("retiredArtifacts의 plantModelExtensionCases와 reviewDecisions 배열을 명시해야 합니다.");
-      (Array.isArray(raw.factors) ? raw.factors : []).forEach((factor, index) => { if (!textValue(factor?.revision)) errors.push(`분류 개념 ${index + 1}: revision을 명시해야 합니다.`); });
+      (Array.isArray(raw.factors) ? raw.factors : []).forEach((factor, index) => { if (!textValue(factor?.revision)) errors.push(`운용 분류 클래스 ${index + 1}: revision을 명시해야 합니다.`); });
       (Array.isArray(raw.relationAssertions) ? raw.relationAssertions : []).forEach((assertion, index) => { if (!textValue(assertion?.revision) || !textValue(assertion?.subjectFactorRevision) || !textValue(assertion?.objectFactorRevision)) errors.push(`관계 assertion ${index + 1}: assertion과 양 endpoint revision을 명시해야 합니다.`); });
       (Array.isArray(raw.relationInferenceRules) ? raw.relationInferenceRules : []).forEach((rule, index) => {
         const minimumAssertionCount = Number(rule?.minimumAssertionCount);
@@ -2454,7 +2494,7 @@
       });
       (Array.isArray(raw.scenarioPatterns) ? raw.scenarioPatterns : []).forEach((scenario, index) => {
         if (!textValue(scenario?.revision) || !textValue(scenario?.initialSituationRevision)) errors.push(`시간 시나리오 ${index + 1}: 시나리오와 초기 추론 상황 revision을 명시해야 합니다.`);
-        (Array.isArray(scenario?.steps) ? scenario.steps : []).forEach(step => (Array.isArray(step?.factorRefs) ? step.factorRefs : []).forEach(ref => { if (!textValue(ref?.factorRevision)) errors.push(`시간 시나리오 ${index + 1}: 모든 단계 분류 개념 revision을 명시해야 합니다.`); }));
+        (Array.isArray(scenario?.steps) ? scenario.steps : []).forEach(step => (Array.isArray(step?.factorRefs) ? step.factorRefs : []).forEach(ref => { if (!textValue(ref?.factorRevision)) errors.push(`시간 시나리오 ${index + 1}: 모든 단계 운용 분류 클래스 revision을 명시해야 합니다.`); }));
       });
       (Array.isArray(raw.assessments) ? raw.assessments : []).forEach((assessment, index) => { if (!textValue(assessment?.scenarioRevision)) errors.push(`평가 ${index + 1}: 시간 시나리오 revision을 명시해야 합니다.`); });
       (Array.isArray(raw.reviewDecisions) ? raw.reviewDecisions : []).forEach((decision, index) => { if (!textValue(decision?.targetRevision) || !textValue(decision?.targetFingerprint)) errors.push(`검토 결정 ${index + 1}: 대상 revision과 fingerprint를 명시해야 합니다.`); });
@@ -2464,15 +2504,10 @@
     function normalizeClassificationBundle(raw) {
       const value = raw && typeof raw === "object" ? raw : {};
       const catalogSource = normalizeCatalogSource(value.catalogSource);
-      const classificationOntology = operationalSeed.classificationOntology || {};
       const factors = (Array.isArray(value.factors) ? value.factors : []).map(factor => ({
         id: textValue(factor?.id),
         revision: textValue(factor?.revision),
-        kind: "OperationalClassificationConcept",
-        instanceIri: textValue(factor?.instanceIri) || `urn:openxontology:classification-concept:${encodeURIComponent(textValue(factor?.id))}`,
-        rdfTypeIri: textValue(classificationOntology.classIri),
-        denotesClassIri: textValue(factor?.openXClassIri),
-        occurrenceStatus: "ClassificationOnly",
+        kind: "OperationalClassReference",
         code: textValue(factor?.code),
         label: textValue(factor?.label),
         dimension: textValue(factor?.dimension),
@@ -2480,7 +2515,7 @@
         definition: textValue(factor?.definition),
         details: normalizeConceptDetails(factor?.details),
         mappingStatus: textValue(factor?.mappingStatus),
-        openXClassIri: textValue(factor?.openXClassIri),
+        classIri: textValue(factor?.classIri),
         mappingReason: textValue(factor?.mappingReason),
         catalogSourceId: catalogSource.id,
         catalogSourceRevision: catalogSource.revision,
@@ -2511,11 +2546,11 @@
       if (value.schemaVersion !== CLASSIFICATION_BUNDLE_SCHEMA_VERSION) errors.push(`schemaVersion은 ${CLASSIFICATION_BUNDLE_SCHEMA_VERSION}이어야 합니다.`);
       const source = value.catalogSource;
       if (!source.id || source.kind !== "CatalogDesignSource" || !source.title || !source.locator || !source.revision || !source.description || !/^[a-f0-9]{64}$/.test(source.sha256)) errors.push("catalogSource에는 ID·CatalogDesignSource 종류·제목·locator·revision·SHA-256·설명이 필요합니다.");
-      if (!value.factors.length) errors.push("하나 이상의 분류 개념이 필요합니다.");
+      if (!value.factors.length) errors.push("하나 이상의 운용 분류 클래스가 필요합니다.");
       const factorIds = new Set();
       const factorFingerprints = new Set();
       value.factors.forEach((factor, index) => {
-        const prefix = `분류 개념 ${index + 1}`;
+        const prefix = `운용 분류 클래스 ${index + 1}`;
         const incomingReviewStatus = textValue(rawFactors[index]?.reviewStatus);
         if (!factor.id || !factor.revision || !factor.code || !factor.label || !factor.dimension || !factor.semanticRole || !factor.definition) errors.push(`${prefix}: ID·revision·코드·이름·차원·역할·정의가 필요합니다.`);
         if (incomingReviewStatus && !OPERATIONAL_REVIEW_STATUSES.has(incomingReviewStatus)) errors.push(`${prefix}: 입력 reviewStatus가 유효하지 않습니다. 값은 승인으로 신뢰하지 않고 Candidate로 반입됩니다.`);
@@ -2534,9 +2569,9 @@
           parameterNames.add(slot.name);
         });
         if (!OPERATIONAL_MAPPING_STATUSES.has(factor.mappingStatus)) errors.push(`${prefix}: 매핑 상태가 유효하지 않습니다.`);
-        if (new Set(["Exact", "Close"]).has(factor.mappingStatus) && !factor.openXClassIri) errors.push(`${prefix}: Exact/Close 매핑에는 OpenXOntology 클래스가 필요합니다.`);
-        if (ontologyClassIndex && new Set(["Exact", "Close"]).has(factor.mappingStatus) && !ontologyClassIndex.has(factor.openXClassIri)) errors.push(`${prefix}: 매핑한 OpenXOntology 클래스가 현재 TTL에 존재하지 않습니다.`);
-        if (factor.mappingStatus === "ExtensionNeeded" && factor.openXClassIri) errors.push(`${prefix}: ExtensionNeeded는 기존 클래스 직접 매핑을 가질 수 없습니다.`);
+        if (new Set(["Exact", "Close", "ApplicationSubclass"]).has(factor.mappingStatus) && !factor.classIri) errors.push(`${prefix}: 운용 분류에는 직접 참조할 OWL 클래스가 필요합니다.`);
+        if (ontologyClassIndex && new Set(["Exact", "Close"]).has(factor.mappingStatus) && !ontologyClassIndex.has(factor.classIri)) errors.push(`${prefix}: 참조한 OpenXOntology 클래스가 현재 TTL에 존재하지 않습니다.`);
+        if (factor.mappingStatus === "ApplicationSubclass" && !factor.classIri.startsWith("urn:openxontology:application#")) errors.push(`${prefix}: ApplicationSubclass는 Application Ontology 클래스 IRI가 필요합니다.`);
         if (!factor.mappingReason || !factor.sourceRef) errors.push(`${prefix}: 매핑 이유와 출처 위치가 필요합니다.`);
       });
       const availableFactorKeys = new Set([
@@ -2549,7 +2584,7 @@
         const prefix = `관계 assertion ${index + 1}`;
         if (!assertion.id || !assertion.revision || !assertion.subjectFactorId || !assertion.subjectFactorRevision || !assertion.objectFactorId || !assertion.objectFactorRevision || !assertion.subjectRole || !assertion.objectRole || !assertion.sourceRef) errors.push(`${prefix}: ID·revision·양 endpoint·역할·출처가 필요합니다.`);
         if (!APPLICATION_RELATION_PREDICATES.has(assertion.predicateIri)) errors.push(`${prefix}: 허용된 Application Ontology predicate가 아닙니다.`);
-        if (!availableFactorKeys.has(`${assertion.subjectFactorId}@${assertion.subjectFactorRevision}`) || !availableFactorKeys.has(`${assertion.objectFactorId}@${assertion.objectFactorRevision}`)) errors.push(`${prefix}: 양 endpoint 분류 개념 revision이 bundle 또는 현재 작업공간에 존재해야 합니다.`);
+        if (!availableFactorKeys.has(`${assertion.subjectFactorId}@${assertion.subjectFactorRevision}`) || !availableFactorKeys.has(`${assertion.objectFactorId}@${assertion.objectFactorRevision}`)) errors.push(`${prefix}: 양 endpoint 운용 분류 클래스 revision이 bundle 또는 현재 작업공간에 존재해야 합니다.`);
         if (assertionIds.has(assertion.id)) errors.push(`${prefix}: ID ${assertion.id}가 bundle 안에서 중복됩니다.`);
         assertionIds.add(assertion.id);
         const fingerprint = relationAssertionFingerprint(assertion);
@@ -2573,7 +2608,6 @@
       }
       const factorById = new Map(current.factors.map(factor => [factor.id, factor]));
       const factorFingerprints = new Set(current.factors.map(operationalFactorFingerprint));
-      const instanceIris = new Set(current.factors.map(factor => factor.instanceIri));
       const factorsToAdd = [];
       imported.factors.forEach(factor => {
         const existing = factorById.get(factor.id);
@@ -2582,17 +2616,16 @@
           result.skippedFactors += 1;
           return;
         }
-        if (existing || (instanceIris.has(factor.instanceIri) && !existing) || factorFingerprints.has(fingerprint)) {
+        if (existing || factorFingerprints.has(fingerprint)) {
           if (factorFingerprints.has(fingerprint) && !existing) {
             result.skippedFactors += 1;
             return;
           }
-          result.errors.push(`분류 개념 ${factor.id}가 기존 stable ID 또는 instance IRI와 충돌합니다.`);
+          result.errors.push(`운용 분류 클래스 레코드 ${factor.id}가 기존 stable ID와 충돌합니다.`);
           return;
         }
         factorById.set(factor.id, factor);
         factorFingerprints.add(fingerprint);
-        instanceIris.add(factor.instanceIri);
         factorsToAdd.push(factor);
       });
       const assertionById = new Map(current.relationAssertions.map(assertion => [assertion.id, assertion]));
@@ -2683,7 +2716,7 @@
       const baselineCatalogKey = `${value.designSource.id}@${value.designSource.revision}`;
       const baselineCatalog = value.catalogSources.find(source => `${source.id}@${source.revision}` === baselineCatalogKey);
       if (!baselineCatalog || baselineCatalog.locator !== value.designSource.path || baselineCatalog.sha256 !== value.designSource.sha256 || baselineCatalog.status !== "Baseline") errors.push("catalogSources에는 designSource와 일치하는 Baseline 항목이 필요합니다.");
-      if (value.classificationOntology.classIri !== "urn:openxontology:application#OperationalClassificationConcept" || value.classificationOntology.denotesClassPropertyIri !== "urn:openxontology:application#denotesClass") errors.push("분류 개념은 OperationalClassificationConcept와 denotesClass 의미 경계를 사용해야 합니다.");
+      if (value.classReferenceModel.kind !== "DirectOntologyClassReference" || value.classReferenceModel.baseOntologyIri !== "http://ontology.asam.net/ontologies/OpenXOntology.owl" || value.classReferenceModel.applicationOntologyIri !== "urn:openxontology:application") errors.push("운용 분류는 OpenXOntology/Application Ontology 클래스를 직접 참조해야 합니다.");
       if (!value.inferenceProfile.engineId || !value.inferenceProfile.engineVersion || !value.inferenceProfile.matchPolicyVersion || !value.inferenceProfile.approvalSnapshotPolicyVersion || !value.inferenceProfile.baseOntologyVersion || !/^[a-f0-9]{64}$/.test(value.inferenceProfile.baseOntologySha256) || !value.inferenceProfile.applicationOntologyIri || !value.inferenceProfile.applicationOntologyVersion || !/^[a-f0-9]{64}$/.test(value.inferenceProfile.applicationOntologySha256) || !value.inferenceProfile.applicationOntologyRevision) errors.push("추론 profile에는 engine·match/approval policy·base/application ontology snapshot이 필요합니다.");
       if (JSON.stringify(value.inferenceProfile) !== JSON.stringify(normalizeOperationalWorkspace(operationalSeed).inferenceProfile)) errors.push("추론 profile의 base/application ontology·engine·policy snapshot이 내장 seed와 일치해야 합니다.");
       if (value.legacyArchive && (value.legacyArchive.active !== false || value.legacyArchive.approvalTransfer !== "None")) errors.push("legacy archive는 비활성이며 승인 이전이 없어야 합니다.");
@@ -2692,16 +2725,15 @@
       const factorIds = new Set();
       const factorFingerprints = new Set();
       value.factors.forEach((factor, index) => {
-        const prefix = `분류 개념 ${index + 1}`;
+        const prefix = `운용 분류 클래스 ${index + 1}`;
         if (!factor.id || !factor.revision || !factor.code || !factor.label || !factor.dimension || !factor.semanticRole) errors.push(`${prefix}: ID·revision·코드·이름·차원·역할이 필요합니다.`);
         if (factorIds.has(factor.id)) errors.push(`${prefix}: ID ${factor.id}가 중복됩니다.`);
         factorIds.add(factor.id);
         const fingerprint = operationalFactorFingerprint(factor);
         if (factorFingerprints.has(fingerprint)) errors.push(`${prefix}: 같은 분류 의미 fingerprint가 중복됩니다.`);
         factorFingerprints.add(fingerprint);
-        if (factor.kind !== "OperationalClassificationConcept" || factor.rdfTypeIri !== value.classificationOntology.classIri || factor.occurrenceStatus !== "ClassificationOnly") errors.push(`${prefix}: 실제 occurrence가 아닌 OperationalClassificationConcept 인스턴스로 표현해야 합니다.`);
-        if (!factor.instanceIri) errors.push(`${prefix}: 분류 개념 인스턴스 IRI가 필요합니다.`);
-        if (factor.denotesClassIri !== factor.openXClassIri) errors.push(`${prefix}: denotesClassIri와 openXClassIri 매핑이 일치해야 합니다.`);
+        if (factor.kind !== "OperationalClassReference") errors.push(`${prefix}: OWL 인스턴스가 아닌 OperationalClassReference 레코드여야 합니다.`);
+        if (!factor.classIri) errors.push(`${prefix}: 직접 참조할 OWL 클래스 IRI가 필요합니다.`);
         if (!OPERATIONAL_MAPPING_STATUSES.has(factor.mappingStatus)) errors.push(`${prefix}: 매핑 상태가 유효하지 않습니다.`);
         if (!OPERATIONAL_REVIEW_STATUSES.has(factor.reviewStatus)) errors.push(`${prefix}: 검토 상태가 유효하지 않습니다.`);
         const details = factor.details || {};
@@ -2713,9 +2745,9 @@
           if (parameterNames.has(slot.name)) errors.push(`${prefix}: 파라미터 이름 ${slot.name}이 중복됩니다.`);
           parameterNames.add(slot.name);
         });
-        if (new Set(["Exact", "Close"]).has(factor.mappingStatus) && !factor.openXClassIri) errors.push(`${prefix}: 직접·부분 매핑에는 OpenXOntology 클래스가 필요합니다.`);
-        if (ontologyClassIndex && new Set(["Exact", "Close"]).has(factor.mappingStatus) && !ontologyClassIndex.has(factor.openXClassIri)) errors.push(`${prefix}: 매핑한 OpenXOntology 클래스가 현재 TTL에 존재하지 않습니다.`);
-        if (factor.mappingStatus === "ExtensionNeeded" && factor.openXClassIri) errors.push(`${prefix}: ExtensionNeeded는 기존 OpenXOntology 클래스 직접 매핑을 가질 수 없습니다.`);
+        if (new Set(["Exact", "Close", "ApplicationSubclass"]).has(factor.mappingStatus) && !factor.classIri) errors.push(`${prefix}: 직접 참조할 OWL 클래스가 필요합니다.`);
+        if (ontologyClassIndex && new Set(["Exact", "Close"]).has(factor.mappingStatus) && !ontologyClassIndex.has(factor.classIri)) errors.push(`${prefix}: 매핑한 OpenXOntology 클래스가 현재 TTL에 존재하지 않습니다.`);
+        if (factor.mappingStatus === "ApplicationSubclass" && !factor.classIri.startsWith("urn:openxontology:application#")) errors.push(`${prefix}: ApplicationSubclass는 Application Ontology 클래스 IRI가 필요합니다.`);
         if (!factor.mappingReason || !factor.sourceRef) errors.push(`${prefix}: 매핑 이유와 원문 위치가 필요합니다.`);
         if (!catalogSourceKeys.has(`${factor.catalogSourceId}@${factor.catalogSourceRevision}`)) errors.push(`${prefix}: revision이 고정된 CatalogDesignSource 참조가 필요합니다.`);
       });
@@ -2732,7 +2764,7 @@
         if (assertionFingerprints.has(fingerprint)) errors.push(`${prefix}: 같은 relation assertion fingerprint가 중복됩니다.`);
         assertionFingerprints.add(fingerprint);
         if (!APPLICATION_RELATION_PREDICATES.has(assertion.predicateIri)) errors.push(`${prefix}: Application Ontology 허용 predicate vocabulary 밖의 관계입니다.`);
-        if (!factorKeys.has(`${assertion.subjectFactorId}@${assertion.subjectFactorRevision}`) || !factorKeys.has(`${assertion.objectFactorId}@${assertion.objectFactorRevision}`)) errors.push(`${prefix}: 양 endpoint 분류 개념 revision이 존재해야 합니다.`);
+        if (!factorKeys.has(`${assertion.subjectFactorId}@${assertion.subjectFactorRevision}`) || !factorKeys.has(`${assertion.objectFactorId}@${assertion.objectFactorRevision}`)) errors.push(`${prefix}: 양 endpoint 운용 분류 클래스 revision이 존재해야 합니다.`);
         if (!catalogSourceKeys.has(`${assertion.catalogSourceId}@${assertion.catalogSourceRevision}`) || assertion.catalogSourceRevision !== assertion.sourceRevision) errors.push(`${prefix}: relation 출처 revision과 일치하는 CatalogDesignSource 참조가 필요합니다.`);
       });
       const roleSchemaIds = new Set();
@@ -2765,7 +2797,7 @@
       const situationFingerprints = new Set();
       value.situationPatterns.forEach((pattern, index) => {
         const prefix = `관계 추론 상황 ${index + 1}`;
-        if (!pattern.id || !pattern.label || !pattern.revision || !pattern.factorRoles.length) errors.push(`${prefix}: ID·revision·이름·분류 개념 역할이 필요합니다.`);
+        if (!pattern.id || !pattern.label || !pattern.revision || !pattern.factorRoles.length) errors.push(`${prefix}: ID·revision·이름·운용 분류 클래스 역할이 필요합니다.`);
         if (situationIds.has(pattern.id)) errors.push(`${prefix}: ID ${pattern.id}가 중복됩니다.`);
         situationIds.add(pattern.id);
         const fingerprint = situationPatternFingerprint(pattern);
@@ -2773,13 +2805,13 @@
         situationFingerprints.add(fingerprint);
         pattern.factorRoles.forEach(item => {
           const factor = value.factors.find(candidate => candidate.id === item.factorId && candidate.revision === item.factorRevision);
-          if (!factor || !item.role) errors.push(`${prefix}: revision이 고정된 분류 개념과 역할이 필요합니다.`);
+          if (!factor || !item.role) errors.push(`${prefix}: revision이 고정된 운용 분류 클래스와 역할이 필요합니다.`);
         });
         if (pattern.kind !== "InferredOperationalSituation" || pattern.generationMethod !== "OntologyRelationInference" || pattern.materializationStatus !== "NotMaterialized") errors.push(`${prefix}: rule match 후보이며 실제 occurrence를 materialize하지 않아야 합니다.`);
         if (pattern.provenance?.kind !== "OntologyRelationRuleMatch" || !pattern.provenance?.ruleId || !pattern.provenance?.ruleRevision || !pattern.provenance?.relationAssertionRefs?.length || !pattern.provenance?.compatibilityConstraintRefs?.length || !pattern.provenance?.relationRoleSchemaRefs?.length || !pattern.provenance?.sourceRevisions?.length || !pattern.provenance?.inferenceProfileSnapshot?.engineVersion) errors.push(`${prefix}: rule·assertion·role schema·constraint·source·engine/ontology provenance가 필요합니다.`);
-        if (pattern.inputReviewSnapshot.length !== pattern.factorRoles.length || pattern.inputReviewSnapshot.some(ref => !OPERATIONAL_REVIEW_STATUSES.has(ref.reviewStatus))) errors.push(`${prefix}: 입력 분류 개념 review snapshot이 필요합니다.`);
+        if (pattern.inputReviewSnapshot.length !== pattern.factorRoles.length || pattern.inputReviewSnapshot.some(ref => !OPERATIONAL_REVIEW_STATUSES.has(ref.reviewStatus))) errors.push(`${prefix}: 입력 운용 분류 클래스 review snapshot이 필요합니다.`);
         if (!OPERATIONAL_REVIEW_STATUSES.has(pattern.reviewStatus)) errors.push(`${prefix}: 검토 상태가 유효하지 않습니다.`);
-        if (pattern.reviewStatus === "Approved" && pattern.factorRoles.some(ref => !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"))) errors.push(`${prefix}: 승인된 관계 추론 상황은 참조하는 모든 분류 개념 revision이 승인되어야 합니다.`);
+        if (pattern.reviewStatus === "Approved" && pattern.factorRoles.some(ref => !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"))) errors.push(`${prefix}: 승인된 관계 추론 상황은 참조하는 모든 운용 분류 클래스 revision이 승인되어야 합니다.`);
       });
 
       const scenarioIds = new Set();
@@ -2798,10 +2830,10 @@
           if (!step.id || step.order < 0 || !step.kind || !step.label || !step.actor) errors.push(`${prefix}: 각 단계에 ID·순서·종류·설명·행위자가 필요합니다.`);
           if (orders.has(step.order)) errors.push(`${prefix}: 단계 순서 ${step.order}가 중복됩니다.`);
           orders.add(step.order);
-          step.factorRefs.forEach(ref => { if (!factorIds.has(ref.factorId) || !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision)) errors.push(`${prefix}: 분류 개념 참조 ${ref.factorId}@${ref.factorRevision}가 존재하지 않습니다.`); });
+          step.factorRefs.forEach(ref => { if (!factorIds.has(ref.factorId) || !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision)) errors.push(`${prefix}: 운용 분류 클래스 참조 ${ref.factorId}@${ref.factorRevision}가 존재하지 않습니다.`); });
         });
         if (!OPERATIONAL_REVIEW_STATUSES.has(scenario.reviewStatus)) errors.push(`${prefix}: 검토 상태가 유효하지 않습니다.`);
-        if (scenario.reviewStatus === "Approved" && (initialSituation?.reviewStatus !== "Approved" || scenario.steps.flatMap(step => step.factorRefs).some(ref => !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved")))) errors.push(`${prefix}: 승인된 시간 시나리오는 초기 관계 추론 상황과 모든 단계 분류 개념 revision이 승인되어야 합니다.`);
+        if (scenario.reviewStatus === "Approved" && (initialSituation?.reviewStatus !== "Approved" || scenario.steps.flatMap(step => step.factorRefs).some(ref => !value.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved")))) errors.push(`${prefix}: 승인된 시간 시나리오는 초기 관계 추론 상황과 모든 단계 운용 분류 클래스 revision이 승인되어야 합니다.`);
       });
 
       const assessmentIds = new Set();
@@ -2879,10 +2911,10 @@
       const approvedFactorRefs = refs => refs.every(ref => replayState(OPERATIONAL_REVIEW_KINDS.factor, ref.factorId, ref.factorRevision) === "Approved");
       function approvalDependencyError(targetKind, target) {
         if (!target) return "대상 revision이 존재하지 않습니다.";
-        if (targetKind === OPERATIONAL_REVIEW_KINDS.situation && !approvedFactorRefs(target.factorRoles)) return "관계 추론 상황 승인 시점에 모든 입력 분류 개념이 승인되어야 합니다.";
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.situation && !approvedFactorRefs(target.factorRoles)) return "관계 추론 상황 승인 시점에 모든 입력 운용 분류 클래스가 승인되어야 합니다.";
         if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) {
           if (replayState(OPERATIONAL_REVIEW_KINDS.situation, target.initialSituationId, target.initialSituationRevision) !== "Approved") return "시간 시나리오 승인 시점에 초기 관계 추론 상황이 승인되어야 합니다.";
-          if (!approvedFactorRefs(target.steps.flatMap(step => step.factorRefs))) return "시간 시나리오 승인 시점에 단계별 분류 개념이 승인되어야 합니다.";
+          if (!approvedFactorRefs(target.steps.flatMap(step => step.factorRefs))) return "시간 시나리오 승인 시점에 단계별 운용 분류 클래스가 승인되어야 합니다.";
         }
         if (targetKind === "Assessment") {
           if (replayState(OPERATIONAL_REVIEW_KINDS.scenario, target.scenarioId, target.scenarioRevision) !== "Approved") return "가능성 평가 승인 시점에 대상 시간 시나리오가 승인되어야 합니다.";
@@ -2904,7 +2936,7 @@
             replayState(OPERATIONAL_REVIEW_KINDS.scenario, scenario.id, scenario.revision) === "Approved" &&
             scenario.steps.flatMap(step => step.factorRefs).some(ref => ref.factorId === target.id && ref.factorRevision === target.revision)
           );
-          if (usedByApprovedSituation || usedByApprovedScenario) return "승인된 관계 추론 상황 또는 시간 시나리오가 참조하는 분류 개념을 먼저 재검토할 수 없습니다.";
+          if (usedByApprovedSituation || usedByApprovedScenario) return "승인된 관계 추론 상황 또는 시간 시나리오가 참조하는 운용 분류 클래스를 먼저 재검토할 수 없습니다.";
         }
         if (targetKind === OPERATIONAL_REVIEW_KINDS.situation && value.scenarioPatterns.some(scenario =>
           replayState(OPERATIONAL_REVIEW_KINDS.scenario, scenario.id, scenario.revision) === "Approved" &&
@@ -2968,9 +3000,12 @@
           const parsed = JSON.parse(saved);
           if (parsed?.schemaVersion === "2.0.0") return migrateOperationalWorkspaceV2(parsed);
           if (parsed?.schemaVersion === "2.1.0") return migrateOperationalWorkspaceV21(parsed);
+          if (parsed?.schemaVersion === "2.2.0") return migrateOperationalWorkspaceV22(parsed);
           if (parsed?.schemaVersion === "1.0.0") return migrateLegacyOperationalWorkspace(parsed, operationalSeed);
           return normalizeOperationalWorkspace(parsed);
         }
+        const previousSaved = localStorage.getItem(PREVIOUS_OPERATIONAL_STORAGE_KEY);
+        if (previousSaved) return migrateOperationalWorkspaceV22(JSON.parse(previousSaved));
         const legacySaved = localStorage.getItem(LEGACY_OPERATIONAL_STORAGE_KEY);
         if (legacySaved) return migrateLegacyOperationalWorkspace(JSON.parse(legacySaved), operationalSeed);
         return seedOperationalWorkspace();
@@ -5593,8 +5628,8 @@
       if (missing.length) {
         const names = missing.slice(0, 3).map(entry => entry.label).join(", ");
         const suffix = missing.length > 3 ? ` 외 ${missing.length - 3}건` : "";
-        if (targetKind === OPERATIONAL_REVIEW_KINDS.situation) return `참조 분류 개념을 먼저 승인하세요: ${names}${suffix}`;
-        if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) return `초기 관계 추론 상황과 단계 분류 개념을 먼저 승인하세요: ${names}${suffix}`;
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.situation) return `참조 운용 분류 클래스를 먼저 승인하세요: ${names}${suffix}`;
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) return `초기 관계 추론 상황과 단계 운용 분류 클래스를 먼저 승인하세요: ${names}${suffix}`;
         if (targetKind === "Assessment") return `대상 시간 시나리오를 먼저 승인하세요: ${names}${suffix}`;
       }
       if (targetKind === "Assessment") {
@@ -5621,7 +5656,7 @@
 
     function operationalWorkflowSummary(workspace = operationalWorkspace) {
       const definitions = [
-        {key: "classification", label: "1. 분류 개념", targetKind: OPERATIONAL_REVIEW_KINDS.factor, level: "ClassificationConcept", targetId: "operational-factor-title", items: workspace.factors},
+        {key: "classification", label: "1. 운용 분류 클래스", targetKind: OPERATIONAL_REVIEW_KINDS.factor, level: "OperationalClass", targetId: "operational-factor-title", items: workspace.factors},
         {key: "situation", label: "2. 관계 추론 상황", targetKind: OPERATIONAL_REVIEW_KINDS.situation, level: "InferredSituation", targetId: "situation-pattern-title", items: workspace.situationPatterns},
         {key: "scenario", label: "3. 시간 시나리오", targetKind: OPERATIONAL_REVIEW_KINDS.scenario, level: "TemporalScenario", targetId: "scenario-pattern-title", items: workspace.scenarioPatterns},
         {key: "assessment", label: "4. 가능성 평가", targetKind: "Assessment", level: "all", targetId: "combination-assessment-title", items: workspace.assessments}
@@ -5677,7 +5712,7 @@
       if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) {
         const usedByApprovedL2 = operationalWorkspace.situationPatterns.some(pattern => pattern.reviewStatus === "Approved" && pattern.factorRoles.some(ref => ref.factorId === item.id && ref.factorRevision === item.revision));
         const usedByApprovedL3 = operationalWorkspace.scenarioPatterns.some(scenario => scenario.reviewStatus === "Approved" && scenario.steps.flatMap(step => step.factorRefs).some(ref => ref.factorId === item.id && ref.factorRevision === item.revision));
-        if (usedByApprovedL2 || usedByApprovedL3) return "승인된 관계 추론 상황 또는 시간 시나리오가 이 분류 개념 revision을 참조합니다. 하위 승인을 먼저 재검토하세요.";
+        if (usedByApprovedL2 || usedByApprovedL3) return "승인된 관계 추론 상황 또는 시간 시나리오가 이 운용 분류 클래스 revision을 참조합니다. 하위 승인을 먼저 재검토하세요.";
       }
       if (targetKind === OPERATIONAL_REVIEW_KINDS.situation && operationalWorkspace.scenarioPatterns.some(scenario => scenario.reviewStatus === "Approved" && scenario.initialSituationId === item.id && scenario.initialSituationRevision === item.revision)) return "승인된 시간 시나리오가 이 관계 추론 상황 revision을 초기 상황으로 참조합니다. 하위 승인을 먼저 재검토하세요.";
       if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario && operationalWorkspace.assessments.some(assessment => assessment.reviewStatus === "Approved" && assessment.scenarioId === item.id && assessment.scenarioRevision === item.revision)) return "승인된 가능성 평가가 이 시간 시나리오 revision을 참조합니다. 평가 승인을 먼저 재검토하세요.";
@@ -5842,7 +5877,7 @@
         ["Semantic fingerprint", situationPatternFingerprint(pattern)]
       ]);
       content.append(identity);
-      appendDialogListSection(content, "역할별 분류 개념", pattern.factorRoles.map(role => `${role.role}: ${factorById.get(role.factorId)?.label || role.factorId}@${role.factorRevision}`));
+      appendDialogListSection(content, "역할별 운용 분류 클래스", pattern.factorRoles.map(role => `${role.role}: ${factorById.get(role.factorId)?.label || role.factorId}@${role.factorRevision}`));
       appendDialogListSection(content, "관계 assertion", pattern.relationAssertions.map(assertion => `${assertion.id}@${assertion.revision}: ${factorById.get(assertion.subjectFactorId)?.label || assertion.subjectFactorId} [${assertion.subjectRole}] — ${localName(assertion.predicateIri)} → ${factorById.get(assertion.objectFactorId)?.label || assertion.objectFactorId} [${assertion.objectRole}]`));
       appendDialogListSection(content, "Materialization 제약", pattern.constraints || []);
       appendDialogListSection(content, "가정", pattern.assumptions || []);
@@ -5915,7 +5950,7 @@
       nextButton.textContent = nextAction?.labelText || "검토 대기 없음";
     }
 
-    function resetOperationalReviewFeedback(message = "분류 개념을 승인하면 관련 관계 추론 상황의 입력 승인 충족 여부가 갱신됩니다.") {
+    function resetOperationalReviewFeedback(message = "운용 분류 클래스 참조를 승인하면 관련 관계 추론 상황의 입력 승인 충족 여부가 갱신됩니다.") {
       const feedback = document.getElementById("operational-review-feedback");
       feedback.dataset.tone = "info";
       delete feedback.dataset.decisionId;
@@ -5954,9 +5989,9 @@
       document.getElementById("operational-factor-count").textContent = operationalCountText(stage);
       const visibleFactors = operationalWorkspace.factors.filter(factor => operationalReviewFilterMatches(OPERATIONAL_REVIEW_KINDS.factor, factor));
       visibleFactors.forEach(factor => {
-        const semantic = factor.openXClassIri ? byId.get(factor.openXClassIri)?.label || localName(factor.openXClassIri) : "Application Ontology 확장";
+        const semantic = factor.classIri ? byId.get(factor.classIri)?.label || localName(factor.classIri) : "Application Ontology 확장";
         const details = factor.details || {};
-        const card = operationalCard(`${factor.code} · ${factor.label}`, `${details.category || factor.dimension} · ${details.conceptKind || "개념"} · ${details.temporalNature || "시간 성격 미정"}`, factor.definition, factor.reviewStatus, "OperationalClassificationConcept");
+        const card = operationalCard(`${factor.code} · ${factor.label}`, `${details.category || factor.dimension} · ${details.conceptKind || "개념"} · ${details.temporalNature || "시간 성격 미정"}`, factor.definition, factor.reviewStatus, "OperationalClassReference");
         card.append(makeTextElement("p", details.scopeNote, "muted"));
         const attributes = document.createElement("div");
         attributes.className = "concept-attributes";
@@ -6075,7 +6110,7 @@
       const status = document.getElementById("operational-workspace-status");
       status.className = errors.length ? "error-text" : "muted";
       const migrationNote = operationalWorkspace.migration ? ` · legacy archive ${operationalWorkspace.legacyArchive?.manualSituationPatterns?.length || 0}건(승인 이전 없음)` : "";
-      status.textContent = errors.length ? `무결성 확인 필요: ${errors.join(" · ")}` : `무결성 검증 통과 · catalog ${operationalWorkspace.catalogSources.length} · 분류 개념 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 평가 ${operationalWorkspace.assessments.length} · 검토 결정 ${operationalWorkspace.reviewDecisions.length}${migrationNote}`;
+      status.textContent = errors.length ? `무결성 확인 필요: ${errors.join(" · ")}` : `무결성 검증 통과 · catalog ${operationalWorkspace.catalogSources.length} · 운용 분류 클래스 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 평가 ${operationalWorkspace.assessments.length} · 검토 결정 ${operationalWorkspace.reviewDecisions.length}${migrationNote}`;
       const level = document.getElementById("operational-level-filter").value;
       document.querySelectorAll("[data-operational-level]").forEach(panel => { panel.hidden = level !== "all" && panel.dataset.operationalLevel !== level; });
       updateSummary();
@@ -6233,7 +6268,7 @@
             const raw = JSON.parse(String(reader.result));
             const merged = mergeClassificationBundle(operationalWorkspace, raw, byId);
             if (!merged.ok) throw new Error(merged.errors.join(" · "));
-            const summary = `추가 분류 개념 ${merged.addedFactors}건, 중복 제외 ${merged.skippedFactors}건, 추가 관계 assertion ${merged.addedAssertions}건, 중복 관계 제외 ${merged.skippedAssertions}건`;
+            const summary = `추가 운용 분류 클래스 ${merged.addedFactors}건, 중복 제외 ${merged.skippedFactors}건, 추가 관계 assertion ${merged.addedAssertions}건, 중복 관계 제외 ${merged.skippedAssertions}건`;
             if (!merged.addedFactors && !merged.addedAssertions) {
               status.className = "muted";
               status.textContent = `${summary}. 작업공간은 변경하지 않았습니다.`;
@@ -6242,19 +6277,19 @@
             }
             if (!window.confirm(`${summary}을(를) Candidate로 병합할까요? 가져온 승인 상태는 적용하지 않습니다.`)) {
               status.className = "muted";
-              status.textContent = "분류 개념 병합을 취소했습니다.";
+              status.textContent = "운용 분류 클래스 병합을 취소했습니다.";
               event.target.value = "";
               return;
             }
             const committed = commitOperationalWorkspace(merged.workspace, draft, byId);
             if (!committed.ok) throw new Error(committed.errors.join(" · "));
-            resetOperationalReviewFeedback("분류 개념 묶음을 병합했습니다. 새 Candidate와 하류 승인 가능 여부를 검토하세요.");
+            resetOperationalReviewFeedback("운용 분류 클래스 묶음을 병합했습니다. 새 Candidate와 하류 승인 가능 여부를 검토하세요.");
             renderOperationalWorkspace();
             status.className = "muted";
             status.textContent = `${summary}. 새 항목은 Candidate이며, 명시 관계와 현재 추론 profile이 일치할 때만 관계 추론 상황이 갱신됩니다.`;
           } catch (error) {
             status.className = "error-text";
-            status.textContent = `분류 개념 묶음을 병합하지 못했습니다: ${error?.message || "파일 형식을 확인하세요."}`;
+            status.textContent = `운용 분류 클래스 묶음을 병합하지 못했습니다: ${error?.message || "파일 형식을 확인하세요."}`;
           }
           event.target.value = "";
         });
@@ -6289,14 +6324,14 @@
             const raw = JSON.parse(String(reader.result));
             const envelopeErrors = operationalImportEnvelopeErrors(raw);
             if (envelopeErrors.length) throw new Error(envelopeErrors.join(" · "));
-            const imported = raw.schemaVersion === "1.0.0" ? migrateLegacyOperationalWorkspace(raw, operationalSeed) : raw.schemaVersion === "2.0.0" ? migrateOperationalWorkspaceV2(raw) : raw.schemaVersion === "2.1.0" ? migrateOperationalWorkspaceV21(raw) : normalizeOperationalWorkspace(raw);
+            const imported = raw.schemaVersion === "1.0.0" ? migrateLegacyOperationalWorkspace(raw, operationalSeed) : raw.schemaVersion === "2.0.0" ? migrateOperationalWorkspaceV2(raw) : raw.schemaVersion === "2.1.0" ? migrateOperationalWorkspaceV21(raw) : raw.schemaVersion === "2.2.0" ? migrateOperationalWorkspaceV22(raw) : normalizeOperationalWorkspace(raw);
             const errors = validateOperationalWorkspace(imported, draft, byId);
             if (errors.length) throw new Error(errors.join(" · "));
             const committed = commitOperationalWorkspace(imported, draft, byId);
             if (!committed.ok) throw new Error(committed.errors.join(" · "));
             resetOperationalReviewFeedback("가져온 작업공간을 기준으로 승인 진행과 다음 단계를 다시 계산했습니다.");
             renderOperationalWorkspace();
-            status.textContent = raw.schemaVersion === "1.0.0" ? "legacy 작업공간을 비활성 archive로 가져왔습니다. 수동 상황·기존 승인은 active 산출물로 이전하지 않았습니다." : raw.schemaVersion === "2.0.0" ? "2.0 작업공간을 가져왔습니다. 기존 확장 사례와 해당 검토 결정은 읽기 전용 archive로 이전했습니다." : raw.schemaVersion === "2.1.0" ? "2.1 작업공간을 2.2 전달 receipt 구조로 마이그레이션했습니다." : "운용상황 작업공간을 가져왔습니다.";
+            status.textContent = raw.schemaVersion === "1.0.0" ? "legacy 작업공간을 비활성 archive로 가져왔습니다. 수동 상황·기존 승인은 active 산출물로 이전하지 않았습니다." : raw.schemaVersion === "2.0.0" ? "2.0 작업공간을 가져왔습니다. 기존 확장 사례와 해당 검토 결정은 읽기 전용 archive로 이전했습니다." : raw.schemaVersion === "2.1.0" ? "2.1 작업공간을 전달 receipt 구조로 마이그레이션했습니다." : raw.schemaVersion === "2.2.0" ? "2.2 운용 분류 클래스 인스턴스를 3.0 직접 클래스 참조로 마이그레이션했습니다." : "운용상황 작업공간을 가져왔습니다.";
           } catch (error) {
             status.className = "error-text";
             status.textContent = `운용상황 작업공간을 가져오지 못했습니다: ${error?.message || "파일 형식을 확인하세요."}`;
@@ -6315,7 +6350,7 @@
           status.textContent = `초기 seed로 복원하지 못했습니다: ${committed.errors.join(" · ")}`;
           return;
         }
-        resetOperationalReviewFeedback("초기 seed로 복원했습니다. 분류 개념 승인부터 다시 시작하세요.");
+        resetOperationalReviewFeedback("초기 seed로 복원했습니다. 운용 분류 클래스 승인부터 다시 시작하세요.");
         renderOperationalWorkspace();
       });
     }
@@ -7212,7 +7247,6 @@
       if (!stereotype && node?.kind === "evidence") stereotype = textValue(node.sourceType) || "SourceRecord";
       if (!stereotype && node?.kind === "candidate") stereotype = textValue(node.candidateKind) || "SituationCandidate";
       if (!stereotype && node?.kind === "approved") stereotype = textValue(node.candidateKind) === "SituationCandidate" ? "ApprovedOperationalSituation" : "ApprovedOntologyInstance";
-      if (!stereotype && node?.kind === "operational" && node.operationalLevel === "ClassificationConcept") stereotype = "OperationalClassificationConcept";
       if (!stereotype && node?.kind === "operational" && node.operationalLevel === "InferredSituation") stereotype = "InferredOperationalSituation";
       if (!stereotype && node?.kind === "operational" && node.operationalLevel === "TemporalScenario") stereotype = "TemporalScenario";
       if (!stereotype && node?.kind === "assessment") stereotype = "CombinationAssessment";
@@ -7252,7 +7286,12 @@
       const edges = [];
       const edgeKeys = new Set();
       const applicationClasses = new Map([
-        ["urn:openxontology:application#OperationalClassificationConcept", {label: "OperationalClassificationConcept", description: "운용상황 분류 어휘를 나타내는 Application Ontology 클래스"}],
+        ["urn:openxontology:application#BrakeDemand", {label: "BrakeDemand", description: "TrafficActivity를 세분한 제동 요구 클래스"}],
+        ["urn:openxontology:application#StopAndGoTrafficFlow", {label: "StopAndGoTrafficFlow", description: "TrafficActivity를 세분한 정지·재출발 반복 흐름 클래스"}],
+        ["urn:openxontology:application#VehicleLoadCondition", {label: "VehicleLoadCondition", description: "차량 운용 하중 조건 클래스"}],
+        ["urn:openxontology:application#TireCondition", {label: "TireCondition", description: "타이어 운용 상태 클래스"}],
+        ["urn:openxontology:application#PowerLimitCondition", {label: "PowerLimitCondition", description: "구동 출력 제한 상태 클래스"}],
+        ["urn:openxontology:application#AdaptiveCruiseControlActiveState", {label: "AdaptiveCruiseControlActiveState", description: "ACC 활성 기능 상태 클래스"}],
         ["urn:openxontology:application#InferredOperationalSituation", {label: "InferredOperationalSituation", description: "관계 기반으로 도출된 운용상황을 나타내는 Application Ontology 클래스"}],
         ["urn:openxontology:application#TemporalScenario", {label: "TemporalScenario", description: "운용상황의 시간 전개를 나타내는 Application Ontology 클래스"}]
       ]);
@@ -7426,25 +7465,19 @@
       };
 
       const addOperationalFactor = factor => {
-        const key = `operational-factor:${factor.id}@${factor.revision}`;
-        if (!nodes.has(key)) nodes.set(key, {
-          id: key, kind: "operational", reviewStatus: factor.reviewStatus,
-          label: factor.label, subtitle: "OperationalClassificationConcept",
-          sourceId: factor.id, revision: factor.revision, description: factor.definition,
-          operationalLevel: "ClassificationConcept", mappingStatus: factor.mappingStatus,
-          rdfTypeIris: ["urn:openxontology:application#OperationalClassificationConcept"],
-          semanticClassIri: factor.openXClassIri, mappingReason: factor.mappingReason,
-          classLinkRelation: factor.openXClassIri ? "denotesClass" : "",
-          sourceRef: factor.sourceRef, catalogSourceId: factor.catalogSourceId,
-          catalogSourceRevision: factor.catalogSourceRevision, conceptDetails: factor.details
+        if (!factor.classIri) return "";
+        const key = addClassReference(factor.classIri);
+        const node = nodes.get(key);
+        Object.assign(node, {
+          reviewStatus: factor.reviewStatus,
+          sourceId: factor.id, revision: factor.revision,
+          operationalLevel: "OperationalClass", mappingStatus: factor.mappingStatus,
+          mappingReason: factor.mappingReason, sourceRef: factor.sourceRef,
+          catalogSourceId: factor.catalogSourceId, catalogSourceRevision: factor.catalogSourceRevision,
+          conceptDetails: factor.details, catalogLabel: factor.label, catalogDefinition: factor.definition
         });
-        addRdfType(key, "urn:openxontology:application#OperationalClassificationConcept");
-        if (factor.openXClassIri) {
-          const classKey = addClassReference(factor.openXClassIri);
-          addEdge({source: key, target: classKey, label: "denotesClass", kind: "mapping"});
-        }
         const sourceKey = addOperationalCatalogSource(factor.catalogSourceId, factor.catalogSourceRevision);
-        if (sourceKey) addEdge({source: sourceKey, target: key, label: "definesFactor", kind: "evidence"});
+        if (sourceKey) addEdge({source: sourceKey, target: key, label: "selectsClass", kind: "evidence"});
         return key;
       };
       const addSituationPattern = pattern => {
@@ -7467,7 +7500,7 @@
           const factor = operationalWorkspace.factors.find(item => item.id === role.factorId && item.revision === role.factorRevision);
           if (!factor) return;
           const factorKey = addOperationalFactor(factor);
-          addEdge({source: key, target: factorKey, label: `usesFactor:${role.role}`, kind: "mapping"});
+          addEdge({source: key, target: factorKey, label: `usesClass:${role.role}`, kind: "mapping"});
         });
         (pattern.relationAssertions || []).forEach(assertion => {
           const subject = operationalWorkspace.factors.find(item => item.id === assertion.subjectFactorId && item.revision === assertion.subjectFactorRevision);
@@ -7628,9 +7661,11 @@
       description.textContent = node.description || "설명이 없습니다.";
       const values = [
         ["Stereotype", operationalNodeStereotype(node)],
-        ["OWL 타입", (node.rdfTypeIris || []).map(localName).join(", ") || "없음 (온톨로지 인스턴스가 아니거나 아직 확정되지 않음)"]
+        ["OWL 타입", node.kind === "class" ? "해당 없음 (이 노드 자체가 owl:Class)" : (node.rdfTypeIris || []).map(localName).join(", ") || "없음 (온톨로지 인스턴스가 아니거나 아직 확정되지 않음)"]
       ];
       if (node.kind === "class") values.push(["종류", "클래스 참조"], ["IRI", node.iri]);
+      if (node.kind === "class" && node.operationalLevel === "OperationalClass") values.push(["Catalog 이름", node.catalogLabel || node.label], ["검토 상태", node.reviewStatus], ["Catalog 레코드 ID", node.sourceId], ["Revision", node.revision], ["선택 방식", node.mappingStatus], ["선택 근거", node.mappingReason || "미지정"], ["Catalog 출처", `${node.catalogSourceId}@${node.catalogSourceRevision}`], ["원문 위치", node.sourceRef || "미지정"]);
+      if (node.kind === "class" && node.conceptDetails) values.push(["개념 종류", node.conceptDetails.conceptKind], ["상세 분류", node.conceptDetails.category], ["시간 성격", node.conceptDetails.temporalNature], ["적용 대상", (node.conceptDetails.appliesTo || []).join(", ")], ["관찰값", (node.conceptDetails.observables || []).join(", ")], ["포함 기준", (node.conceptDetails.inclusionCriteria || []).join(" · ")], ["제외 기준", (node.conceptDetails.exclusionCriteria || []).join(" · ")], ["파라미터 슬롯", (node.conceptDetails.parameterSlots || []).map(slot => `${slot.name} [${slot.unit}] ${slot.valueStatus}`).join(" · ")]);
       if (node.kind === "base") values.push(["출처", "원본 TTL"], ["IRI", node.iri]);
       if (node.kind === "evidence") values.push(["종류", "SourceRecord"], ["수집 플랫폼", node.provider || "미지정"], ["원 매체", node.publisher || "미지정"], ["언어", node.language || "미지정"], ["매체 국가", node.sourceCountry || node.jurisdiction || "미지정"], ["귀속", node.attribution || "미지정"], ["증거 수준", node.evidenceLevel || "미지정"], ["증거 역할", node.evidenceRole || "미지정"], ["자료 레코드 ID", node.sourceId || "미지정"], ["레코드 일자", node.recordDate || "미지정"], ["수집 시각", node.retrievedAt || "미지정"], ["탐색 실행", node.discoveryRunId || "미지정"], ["Planner", node.discoveryPlannerKind || "미지정"], ["탐색 정책", node.discoveryPolicy || "미지정"], ["자료원 계획 이유", node.discoveryReason || "미지정"], ["레코드 일치 용어", (node.matchedTerms || []).join(", ") || "미지정"], ["후보 포함 이유", node.candidateInclusionReason || "이전 형식에서 미보존"]);
       if (node.kind === "candidate") {
@@ -7645,7 +7680,6 @@
       }
       if (node.kind === "operational") {
         values.push(["수준", node.operationalLevel], ["검토 상태", node.reviewStatus], ["안정적 ID", node.sourceId], ["Revision", node.revision], ["Semantic fingerprint", node.semanticFingerprint || "해당 없음"], ["OpenX 매핑", node.mappingStatus || "조합 인스턴스"], ["매핑 근거", node.mappingReason || "해당 없음"], ["Catalog 출처", node.catalogSourceId ? `${node.catalogSourceId}@${node.catalogSourceRevision}` : "추론 계보 참조"], ["원문 위치", node.sourceRef || "designSource 계보 참조"], ["제약", (node.constraints || []).join(" · ") || "미지정"], ["가정", (node.assumptions || []).join(" · ") || "없음"]);
-        if (node.classLinkRelation && node.semanticClassIri) values.push(["분류 어휘 연결 (denotesClass)", byId.get(node.semanticClassIri)?.label || localName(node.semanticClassIri)]);
         if (node.conceptDetails) values.push(
           ["개념 종류", node.conceptDetails.conceptKind], ["상세 분류", node.conceptDetails.category],
           ["시간 성격", node.conceptDetails.temporalNature], ["적용 대상", (node.conceptDetails.appliesTo || []).join(", ")],
@@ -7816,7 +7850,7 @@
       if (!graphData.nodes.length) {
         const empty = svgElement("text", {x: String(width / 2), y: String(height / 2), "text-anchor": "middle", fill: "var(--muted)"});
         if (instanceFilter.value === "base") empty.textContent = "원본 온톨로지에는 명명된 인스턴스가 없습니다.";
-        else if (instanceFilter.value === "candidate") empty.textContent = "분류 개념·관계 추론 상황·시간 시나리오 또는 외부자료 후보가 없습니다.";
+        else if (instanceFilter.value === "candidate") empty.textContent = "운용 분류 클래스·관계 추론 상황·시간 시나리오 또는 외부자료 후보가 없습니다.";
         else if (instanceFilter.value === "approved") empty.textContent = "사람이 승인한 운용상황·온톨로지 인스턴스가 없습니다.";
         else if (instanceFilter.value === "draft") empty.textContent = "플랜트 모델 초안 요소가 없습니다.";
         else empty.textContent = "표시할 원본·후보·승인 인스턴스 또는 플랜트 모델 초안이 없습니다.";
@@ -7834,7 +7868,7 @@
       instancePositions = positions;
       document.getElementById("instance-graph-back").disabled = instanceGraphFocusHistory.length === 0;
       document.getElementById("instance-related-only").disabled = !selectedInstanceId || selectedInstanceId === instanceGraphFocusId;
-      document.getElementById("instance-summary").textContent = `원본 ${data.stats.namedInstances.toLocaleString()} · 분류 개념 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 가능성 평가 ${operationalWorkspace.assessments.length} · 외부 후보 ${instanceLibrary.instances.length} · 기존 승인 ${approvedMappings.length} · 모델 요소 ${draft.elements.length}`;
+      document.getElementById("instance-summary").textContent = `원본 ${data.stats.namedInstances.toLocaleString()} · 운용 분류 클래스 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 가능성 평가 ${operationalWorkspace.assessments.length} · 외부 후보 ${instanceLibrary.instances.length} · 기존 승인 ${approvedMappings.length} · 모델 요소 ${draft.elements.length}`;
       instanceCamera.setBase({x: 0, y: 0, width, height});
     }
 
@@ -7880,7 +7914,7 @@
     document.getElementById("instance-graph-back").addEventListener("click", leaveInstanceGraphFocus);
 
     function updateSummary() {
-      document.getElementById("summary").textContent = `${data.stats.classes.toLocaleString()}개 클래스 · 분류 개념 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 평가 ${operationalWorkspace.assessments.length} · 외부 탐색 ${DISCOVERY_MODE} · 모델 요소 ${draft.elements.length}`;
+      document.getElementById("summary").textContent = `${data.stats.classes.toLocaleString()}개 클래스 · 운용 분류 클래스 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 평가 ${operationalWorkspace.assessments.length} · 외부 탐색 ${DISCOVERY_MODE} · 모델 요소 ${draft.elements.length}`;
     }
 
     setupOperationalWorkspace();

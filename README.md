@@ -9,8 +9,9 @@ ASAM이 공개한 **OpenXOntology Concept v1.0.0** 배포본과, Turtle/OWL 온�
 ## 포함 내용
 
 - `ontology/OpenXOntology.ttl`: 공식 Turtle/OWL 온톨로지
-- `ontology/OpenXApplicationOntology.ttl`: 분류 개념 상세 속성·reified 관계·추론
-  상황·시간 시나리오를 정의하는 로컬 Application Ontology v0.2
+- `ontology/OpenXApplicationOntology.ttl`: OpenXOntology에 없는 세부 분류 클래스,
+  관계 추론 상황·시간 시나리오·추론 계보·검토 메타데이터를 정의하는 로컬
+  Application Ontology v0.3
 - `OPERATIONAL.md`: 차량 중심 운용상황 분류·관계 설계 기준
 - `data/operational_instance_seed.json`: checksum과 revision이 고정된 최초 분류 개념·관계 규칙·추론 상황·시간 시나리오 작업공간
 - `data/operational_classification_bundle.example.json`: 추가 분류 source 병합 예제
@@ -74,7 +75,7 @@ make visualize
 
 - `온톨로지 구조`: 클래스 이름·IRI·정의, Core/Domain/Other 계층과 상위·하위
   다중 상속 관계 탐색
-- `인스턴스 관계`: 원본 명명 인스턴스, 분류 개념 인스턴스, ontology relation,
+- `인스턴스 관계`: 운용 분류 클래스, 실제 명명 인스턴스, ontology relation,
   관계 추론 상황, 시간 시나리오, 가능성 평가와 플랜트 모델 관계 가시화
 - `운용상황 인스턴스`: `OPERATIONAL.md` baseline과 추가 `CatalogDesignSource`
   분류 bundle의 개념·관계·규칙을 검토하고 추론 상황, 시간 시나리오와 가능성
@@ -100,21 +101,23 @@ make visualize
 
 초기 운용상황 작업공간은 `OPERATIONAL.md`와 SHA-256으로 고정한
 `data/operational_instance_seed.json`의 현재 schema에서 생성됩니다. 이미 알고
-있는 항목은
-Application Ontology v0.2의 종류·시간 성격·적용 대상·관찰값·포함/제외 기준과
-파라미터 슬롯을 가진 `OperationalClassificationConcept` 분류 인스턴스로 관리하고,
+있는 항목은 OpenXOntology 클래스 자체를 운용상황 분류체계로 사용합니다. 원본보다
+세분된 분류가 필요한 경우에만 Application Ontology v0.3에 명시적인 하위 클래스로
+정의하며, 실제 상황이 관찰·승인된 뒤에만 해당 클래스의 인스턴스를 생성합니다.
+현재 분류 카탈로그의 상세 조건은 온톨로지 인스턴스가 아니라 검토·교환용 JSON
+레코드로 관리하고,
 추가 설계 기준은 별도 revision·SHA-256이 있는
-`operational-classification-bundle` 1.0.0 JSON으로 병합합니다. 가져온 분류 개념은
+`operational-classification-bundle` 1.0.0 JSON으로 병합합니다. 가져온 클래스 참조는
 항상 `Candidate`입니다. 같은 ID·revision·내용 또는 같은 의미 fingerprint의
 항목과 같은 relation fingerprint가 기존 작업공간에 있으면 중복으로 건너뜁니다.
 반면 한 입력 bundle 안의 stable ID·의미 fingerprint·relation ID/fingerprint
 중복은 입력 오류로 전체 거부합니다. 같은 stable ID의 다른 내용, 다른
 revision·내용의 동일 CatalogDesignSource ID 또는 instance IRI 충돌이 하나라도
 있어도 작업공간을 바꾸지 않고 bundle 전체를 거부합니다. relation assertion이
-없는 새 개념은 검토 목록에는 추가되지만 관계 추론 상황을 자동으로 만들지
+없는 새 클래스 참조는 검토 목록에는 추가되지만 관계 추론 상황을 자동으로 만들지
 않습니다.
 상황은 사용자가 직접 만들거나
-무작위 조합하지 않습니다. 분류 개념 관계는 base predicate triple이 아닌 reified
+무작위 조합하지 않습니다. 분류 클래스 관계는 base predicate triple이 아닌 reified
 assertion으로 보존하고, revision 고정·검증을 통과한 eligible baseline과 versioned
 closed-world rule을 만족하는 연결 subgraph만 관계 추론 상황 후보로 생성합니다.
 관계 추론 상황 카드는 relation assertion을 자연어로 요약하고 ID·관계·규칙·
@@ -132,14 +135,14 @@ constraint·checksum·fingerprint는 `자세히 보기` dialog에서 분리해 �
 위험도·ASIL·책임은 자동으로
 평가하지 않으며 실제 OWL graph, 모델 파일, 파라미터와 release도 변경하지 않습니다.
 
-### `OPERATIONAL.md` 외 분류 개념 추가
+### `OPERATIONAL.md` 외 운용 분류 클래스 추가
 
-1. `운용상황 인스턴스` 탭에서 `분류 개념 템플릿`을 내려받습니다.
+1. `운용상황 인스턴스` 탭에서 `분류 클래스 템플릿`을 내려받습니다.
 2. 새 `CatalogDesignSource`의 stable ID, locator, revision, SHA-256과 설명을 기록하고
-   각 분류 개념의 상세 속성·OpenX 매핑·원문 위치를 채웁니다.
+   각 분류 클래스의 상세 속성·직접 클래스 IRI·원문 위치를 채웁니다.
 3. 온톨로지 관계 근거가 있으면 선택적으로 `relationAssertions`를 추가합니다. 관계가
-   없으면 개념만 반입되며 추론 상황은 생성되지 않습니다.
-4. `분류 개념 JSON 병합`으로 파일을 선택하고 추가·중복 제외 건수를 확인한 뒤
+   없으면 클래스 참조만 반입되며 추론 상황은 생성되지 않습니다.
+4. `분류 클래스 JSON 병합`으로 파일을 선택하고 추가·중복 제외 건수를 확인한 뒤
    병합을 승인합니다. 반입된 항목은 원자료 상태와 관계없이 `Candidate`입니다.
 
 전체 backup을 복원할 때만 별도의 `작업공간 JSON 교체`를 사용합니다.

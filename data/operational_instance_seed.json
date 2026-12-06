@@ -1,6 +1,6 @@
 {
   "kind": "operational-instance-workspace",
-  "schemaVersion": "2.2.0",
+  "schemaVersion": "3.0.0",
   "designSource": {
     "id": "urn:openxontology:design-source:operational-md",
     "kind": "CatalogDesignSource",
@@ -23,10 +23,11 @@
       "description": "OPERATIONAL.md에서 선별한 구동·제동 중심 1차 분류와 상황·시나리오 후보. 실제 사건 발생의 증거가 아니라 검토 대상 설계 기준이다."
     }
   ],
-  "classificationOntology": {
-    "classIri": "urn:openxontology:application#OperationalClassificationConcept",
-    "denotesClassPropertyIri": "urn:openxontology:application#denotesClass",
-    "interpretation": "각 factor는 실제 도로·차량·활동 occurrence가 아니라 분류 어휘를 나타내는 OperationalClassificationConcept 인스턴스이다. openXClassIri/denotesClassIri는 그 인스턴스가 지시하는 클래스이며 rdf:type으로 오인하지 않는다."
+  "classReferenceModel": {
+    "kind": "DirectOntologyClassReference",
+    "baseOntologyIri": "http://ontology.asam.net/ontologies/OpenXOntology.owl",
+    "applicationOntologyIri": "urn:openxontology:application",
+    "interpretation": "각 factor는 OWL 인스턴스가 아니라 OpenXOntology 클래스 또는 Application Ontology 하위 클래스를 직접 참조하는 검토 가능한 catalog record이다. 실제 운용상황이 관찰되거나 구체화될 때 참조 클래스의 인스턴스를 별도로 생성한다."
   },
   "inferenceProfile": {
     "engineId": "OpenXOntologyRelationMatcher",
@@ -38,9 +39,9 @@
     "baseOntologySha256": "962a64623e785ad3050ab1c7106e8589127aa9de5cc456b27ab59bd4e1a019b6",
     "applicationOntologyIri": "urn:openxontology:application",
     "applicationOntologyPath": "ontology/OpenXApplicationOntology.ttl",
-    "applicationOntologyVersion": "0.2.0",
-    "applicationOntologySha256": "ca95af97482fbe1f06bb7e126fa46cd1b180196dc04ab1627cbc23881cb6ab5f",
-    "applicationOntologyRevision": "openx-application-ontology-v0.2.0"
+    "applicationOntologyVersion": "0.3.0",
+    "applicationOntologySha256": "5e33baa95348fff1e56e91317ad9dcd838c8d54a5b300f8544e159465ae605c7",
+    "applicationOntologyRevision": "openx-application-ontology-v0.3.0"
   },
   "factors": [
     {
@@ -58,7 +59,7 @@
         "parameterSlots": [{"name":"startSpeedThreshold","quantityKind":"Speed","unit":"m/s","valueStatus":"RequiredAtMaterialization","description":"정지에서 주행으로 전이했다고 판단할 속도 임계값","sourceRef":"OPERATIONAL.md:83"}]
       },
       "mappingStatus": "Close",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#Start",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#Start",
       "mappingReason": "OpenXOntology Start는 속도 0에서 비0으로의 운동학적 전이이며 시동 ON을 뜻하지 않는다.",
       "sourceRef": "OPERATIONAL.md:83",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -80,7 +81,7 @@
         "parameterSlots": [{"name":"speedTolerance","quantityKind":"Speed","unit":"m/s","valueStatus":"RequiredAtMaterialization","description":"정속 여부를 판정할 목표 속도 편차","sourceRef":"OPERATIONAL.md:84"}]
       },
       "mappingStatus": "Close",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#FollowTargetSpeed",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#FollowTargetSpeed",
       "mappingReason": "FollowTargetSpeed는 구성된 고정 목표 속도라는 더 좁은 정의이므로 일반 정속 주행과 부분 매핑한다.",
       "sourceRef": "OPERATIONAL.md:84",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -102,7 +103,7 @@
         "parameterSlots": [{"name":"accelerationThreshold","quantityKind":"Acceleration","unit":"m/s²","valueStatus":"RequiredAtMaterialization","description":"가속 활동으로 판정할 최소 종방향 가속도","sourceRef":"OPERATIONAL.md:84"}]
       },
       "mappingStatus": "Exact",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#Accelerate",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#Accelerate",
       "mappingReason": "실제 속도 증가를 나타내는 도메인 활동과 일치한다.",
       "sourceRef": "OPERATIONAL.md:84",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -124,7 +125,7 @@
         "parameterSlots": [{"name":"decelerationThreshold","quantityKind":"Acceleration","unit":"m/s²","valueStatus":"RequiredAtMaterialization","description":"감속 활동으로 판정할 종방향 감속도 임계값","sourceRef":"OPERATIONAL.md:84"}]
       },
       "mappingStatus": "Exact",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#Decelerate",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#Decelerate",
       "mappingReason": "브레이크 요구가 아닌 실제 속도 감소를 나타내는 활동으로 직접 매핑한다.",
       "sourceRef": "OPERATIONAL.md:84",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -145,9 +146,9 @@
         "inclusionCriteria": ["운전자 또는 제어 기능이 명시적인 제동 요구를 생성함"], "exclusionCriteria": ["제동 요구 없이 저항 또는 경사로 속도만 감소함"],
         "parameterSlots": [{"name":"requestedDeceleration","quantityKind":"Acceleration","unit":"m/s²","valueStatus":"RequiredAtMaterialization","description":"요구된 종방향 감속도","sourceRef":"OPERATIONAL.md:85"}]
       },
-      "mappingStatus": "ExtensionNeeded",
-      "openXClassIri": "",
-      "mappingReason": "Decelerate는 실제 반응이므로 제동 요구는 Application Ontology의 BrakeDemand로 분리해야 한다.",
+      "mappingStatus": "ApplicationSubclass",
+      "classIri": "urn:openxontology:application#BrakeDemand",
+      "mappingReason": "Decelerate는 실제 반응이므로 제동 요구는 TrafficActivity의 Application Ontology 하위 클래스 BrakeDemand로 분리한다.",
       "sourceRef": "OPERATIONAL.md:85",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
       "catalogSourceRevision": "operational-md-v1",
@@ -168,7 +169,7 @@
         "parameterSlots": [{"name":"stopSpeedThreshold","quantityKind":"Speed","unit":"m/s","valueStatus":"RequiredAtMaterialization","description":"완전 정지로 판정할 속도 임계값","sourceRef":"OPERATIONAL.md:85"}]
       },
       "mappingStatus": "Exact",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#Stop",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#Stop",
       "mappingReason": "운동학적 정지 활동에 직접 대응한다.",
       "sourceRef": "OPERATIONAL.md:85",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -190,7 +191,7 @@
         "parameterSlots": [{"name":"followingGap","quantityKind":"Distance","unit":"m","valueStatus":"RequiredAtMaterialization","description":"Ego와 선행차 사이의 종방향 거리","sourceRef":"OPERATIONAL.md:88"}]
       },
       "mappingStatus": "Close",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#FollowRoadUser",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#FollowRoadUser",
       "mappingReason": "OpenXOntology 정의는 뒤에서 같은 속도로 주행할 때만 성립하므로 일반 추종보다 좁다.",
       "sourceRef": "OPERATIONAL.md:88",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -212,7 +213,7 @@
         "parameterSlots": [{"name":"roadFacilityClassification","quantityKind":"Categorical","unit":"1","valueStatus":"RequiredAtMaterialization","description":"관할 도로 분류 체계의 시설 유형","sourceRef":"OPERATIONAL.md:103"}]
       },
       "mappingStatus": "Exact",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#Motorway",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#Motorway",
       "mappingReason": "도로 유형 클래스와 직접 대응한다.",
       "sourceRef": "OPERATIONAL.md:103",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -234,7 +235,7 @@
         "parameterSlots": [{"name":"roadGrade","quantityKind":"Slope","unit":"%","valueStatus":"RequiredAtMaterialization","description":"Ego 진행 방향 기준 종단 경사","sourceRef":"OPERATIONAL.md:104"}]
       },
       "mappingStatus": "Exact",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#downSlope",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#downSlope",
       "mappingReason": "OpenXOntology downSlope 분류를 직접 재사용하고 정량 기울기 범위는 별도 제약으로 관리한다.",
       "sourceRef": "OPERATIONAL.md:104",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -256,7 +257,7 @@
         "parameterSlots": [{"name":"roadCurvature","quantityKind":"Curvature","unit":"1/m","valueStatus":"RequiredAtMaterialization","description":"진행 경로의 평면 곡률","sourceRef":"OPERATIONAL.md:104"}]
       },
       "mappingStatus": "Exact",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#curve",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#curve",
       "mappingReason": "OpenXOntology curve 분류를 직접 재사용하고 급곡선 등 정량 임계값은 별도 제약으로 관리한다.",
       "sourceRef": "OPERATIONAL.md:104",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -278,7 +279,7 @@
         "parameterSlots": [{"name":"roadGrade","quantityKind":"Slope","unit":"%","valueStatus":"RequiredAtMaterialization","description":"Ego 진행 방향 기준 종단 경사","sourceRef":"OPERATIONAL.md:104"}]
       },
       "mappingStatus": "Exact",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#upSlope",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#upSlope",
       "mappingReason": "OpenXOntology upSlope 분류를 직접 재사용하고 정량 기울기 범위는 별도 제약으로 관리한다.",
       "sourceRef": "OPERATIONAL.md:104",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -300,7 +301,7 @@
         "parameterSlots": [{"name":"waterFilmDepth","quantityKind":"Length","unit":"mm","valueStatus":"RequiredAtMaterialization","description":"노면 수막 깊이","sourceRef":"OPERATIONAL.md:108"}]
       },
       "mappingStatus": "Exact",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#wetRoadCondition",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#wetRoadCondition",
       "mappingReason": "OpenXOntology wetRoadCondition 분류를 직접 재사용한다.",
       "sourceRef": "OPERATIONAL.md:108",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -322,7 +323,7 @@
         "parameterSlots": [{"name":"roadFrictionCoefficient","quantityKind":"Ratio","unit":"1","valueStatus":"RequiredAtMaterialization","description":"타이어-노면 가용 마찰계수","sourceRef":"OPERATIONAL.md:108"}]
       },
       "mappingStatus": "Close",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#roadFrictionScaleFactor",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#roadFrictionScaleFactor",
       "mappingReason": "OpenXOntology roadFrictionScaleFactor 분류에 연결하되 정량 값과 유효 범위가 필요하다.",
       "sourceRef": "OPERATIONAL.md:108",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -344,7 +345,7 @@
         "parameterSlots": [{"name":"ambientIlluminance","quantityKind":"Illuminance","unit":"lx","valueStatus":"RequiredAtMaterialization","description":"주행 환경의 주변 조도","sourceRef":"OPERATIONAL.md:123"}]
       },
       "mappingStatus": "Exact",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#NightLightingCondition",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#NightLightingCondition",
       "mappingReason": "야간 조명 조건 클래스와 직접 대응한다.",
       "sourceRef": "OPERATIONAL.md:123",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -366,7 +367,7 @@
         "parameterSlots": [{"name":"longitudinalDistance","quantityKind":"Distance","unit":"m","valueStatus":"RequiredAtMaterialization","description":"Ego 기준 상대 종방향 거리","sourceRef":"OPERATIONAL.md:140"}]
       },
       "mappingStatus": "Close",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#Vehicle",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#Vehicle",
       "mappingReason": "Vehicle 인스턴스와 inFrontOf 관계를 함께 사용해야 선행차 역할이 성립한다.",
       "sourceRef": "OPERATIONAL.md:140",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -388,7 +389,7 @@
         "parameterSlots": [{"name":"longitudinalDistance","quantityKind":"Distance","unit":"m","valueStatus":"RequiredAtMaterialization","description":"Ego 기준 상대 종방향 거리","sourceRef":"OPERATIONAL.md:141"}]
       },
       "mappingStatus": "Close",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Domain#Vehicle",
+      "classIri": "http://ontology.asam.net/ontologies/Domain#Vehicle",
       "mappingReason": "Vehicle 인스턴스와 behind 관계를 함께 사용해야 후행차 역할이 성립한다.",
       "sourceRef": "OPERATIONAL.md:141",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -409,9 +410,9 @@
         "inclusionCriteria": ["정지와 저속 재출발 주기가 반복됨"], "exclusionCriteria": ["단 한 번의 정지 또는 재출발"],
         "parameterSlots": [{"name":"cycleDuration","quantityKind":"Time","unit":"s","valueStatus":"RequiredAtMaterialization","description":"감속·정지·재출발 반복 주기의 시간","sourceRef":"OPERATIONAL.md:150"}]
       },
-      "mappingStatus": "ExtensionNeeded",
-      "openXClassIri": "",
-      "mappingReason": "반복 흐름 패턴을 묶는 Application Ontology 개념이 필요하다.",
+      "mappingStatus": "ApplicationSubclass",
+      "classIri": "urn:openxontology:application#StopAndGoTrafficFlow",
+      "mappingReason": "반복 흐름 패턴은 TrafficActivity의 Application Ontology 하위 클래스 StopAndGoTrafficFlow로 정의한다.",
       "sourceRef": "OPERATIONAL.md:150",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
       "catalogSourceRevision": "operational-md-v1",
@@ -432,7 +433,7 @@
         "parameterSlots": [{"name":"hardBrakeThreshold","quantityKind":"Acceleration","unit":"m/s²","valueStatus":"RequiredAtMaterialization","description":"급제동으로 판정할 선행차 종방향 감속도","sourceRef":"OPERATIONAL.md:159"}]
       },
       "mappingStatus": "Close",
-      "openXClassIri": "http://ontology.asam.net/ontologies/Core#Event",
+      "classIri": "http://ontology.asam.net/ontologies/Core#Event",
       "mappingReason": "Event와 선행차 Decelerate 활동을 결합하되 급제동 임계값은 별도 정의해야 한다.",
       "sourceRef": "OPERATIONAL.md:159",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
@@ -453,9 +454,9 @@
         "inclusionCriteria": ["운용 시점의 차량 질량 또는 축 하중 분포가 정의됨"], "exclusionCriteria": ["차량 고유 공차중량만을 추가 하중으로 중복 계산함"],
         "parameterSlots": [{"name":"operatingMass","quantityKind":"Mass","unit":"kg","valueStatus":"RequiredAtMaterialization","description":"승객·화물·견인을 포함한 운용 질량","sourceRef":"OPERATIONAL.md:176"}]
       },
-      "mappingStatus": "ExtensionNeeded",
-      "openXClassIri": "",
-      "mappingReason": "차량별 하중 값·범위·분포를 표현하는 Application/Plant Model 개념이 필요하다.",
+      "mappingStatus": "ApplicationSubclass",
+      "classIri": "urn:openxontology:application#VehicleLoadCondition",
+      "mappingReason": "차량 하중은 trafficParticipantsAndBehavioursProperty의 Application Ontology 하위 클래스로 정의한다.",
       "sourceRef": "OPERATIONAL.md:176",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
       "catalogSourceRevision": "operational-md-v1",
@@ -475,9 +476,9 @@
         "inclusionCriteria": ["타이어 공기압·마모·온도 중 하나 이상의 상태가 정의됨"], "exclusionCriteria": ["노면 마찰 상태를 타이어 상태로 대체함"],
         "parameterSlots": [{"name":"tirePressure","quantityKind":"Pressure","unit":"kPa","valueStatus":"RequiredAtMaterialization","description":"타이어 운용 공기압","sourceRef":"OPERATIONAL.md:177"},{"name":"treadDepth","quantityKind":"Length","unit":"mm","valueStatus":"RequiredAtMaterialization","description":"타이어 잔여 트레드 깊이","sourceRef":"OPERATIONAL.md:177"}]
       },
-      "mappingStatus": "ExtensionNeeded",
-      "openXClassIri": "",
-      "mappingReason": "타이어 상태와 정량 파라미터를 위한 Application/Plant Model 확장이 필요하다.",
+      "mappingStatus": "ApplicationSubclass",
+      "classIri": "urn:openxontology:application#TireCondition",
+      "mappingReason": "타이어 상태는 OrdinaryFunctionalObjectState의 Application Ontology 하위 클래스로 정의한다.",
       "sourceRef": "OPERATIONAL.md:177",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
       "catalogSourceRevision": "operational-md-v1",
@@ -497,9 +498,9 @@
         "inclusionCriteria": ["가용 구동 출력 또는 토크가 정상 가용 범위보다 낮음"], "exclusionCriteria": ["운전자 요구가 낮을 뿐 가용 출력은 제한되지 않음"],
         "parameterSlots": [{"name":"availableDrivePower","quantityKind":"Power","unit":"kW","valueStatus":"RequiredAtMaterialization","description":"현재 조건에서 사용할 수 있는 구동 출력","sourceRef":"OPERATIONAL.md:178"}]
       },
-      "mappingStatus": "ExtensionNeeded",
-      "openXClassIri": "",
-      "mappingReason": "에너지 상태와 구동계 가용 출력 관계를 위한 Plant Model 표현이 필요하다.",
+      "mappingStatus": "ApplicationSubclass",
+      "classIri": "urn:openxontology:application#PowerLimitCondition",
+      "mappingReason": "구동 출력 제한은 FunctionalSystemState의 Application Ontology 하위 클래스로 정의한다.",
       "sourceRef": "OPERATIONAL.md:178",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
       "catalogSourceRevision": "operational-md-v1",
@@ -519,9 +520,9 @@
         "inclusionCriteria": ["ACC 운용 모드가 활성이고 종방향 제어 권한이 있음"], "exclusionCriteria": ["ACC가 설치만 되었거나 대기·해제 상태임"],
         "parameterSlots": [{"name":"setSpeed","quantityKind":"Speed","unit":"m/s","valueStatus":"RequiredAtMaterialization","description":"ACC 설정 속도","sourceRef":"OPERATIONAL.md:183,215"},{"name":"targetTimeGap","quantityKind":"Time","unit":"s","valueStatus":"RequiredAtMaterialization","description":"ACC 목표 시간 간격","sourceRef":"OPERATIONAL.md:183,215"}]
       },
-      "mappingStatus": "ExtensionNeeded",
-      "openXClassIri": "",
-      "mappingReason": "기능 운영 상태는 현재 OpenXOntology에 직접 대응하는 클래스가 없어 Application Ontology가 필요하다.",
+      "mappingStatus": "ApplicationSubclass",
+      "classIri": "urn:openxontology:application#AdaptiveCruiseControlActiveState",
+      "mappingReason": "ACC 활성 상태는 FunctionalSystemState의 Application Ontology 하위 클래스로 정의한다.",
       "sourceRef": "OPERATIONAL.md:183,215",
       "catalogSourceId": "urn:openxontology:design-source:operational-md",
       "catalogSourceRevision": "operational-md-v1",

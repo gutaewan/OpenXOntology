@@ -15,9 +15,10 @@
   매일 08:00(Asia/Seoul)에 별도 worker가 만드는 외부자료 탐색 artifact를 사람의
   승인 아래 운용상황 작업공간으로 전달하는 기준선. 정적 UI는 외부 endpoint를
   직접 호출하지 않고 내려받은 JSON artifact만 가져온다.
-- 현재 구현 경계: 알려진 분류 개념과 원자적으로 병합한 추가 분류 개념을
-  Application Ontology v0.2의 상세 profile과 파라미터 슬롯이 연결된
-  `OperationalClassificationConcept`로 관리하고,
+- 현재 구현 경계: 알려진 분류는 OpenXOntology 클래스를 직접 참조하고 원본보다
+  세분된 분류만 Application Ontology v0.3의 명시적 하위 클래스로 정의한다.
+  실제 상황이 구체화될 때만 해당 클래스의 인스턴스를 만들며, 카탈로그 상세
+  profile은 검토·교환용 JSON 레코드로 관리한다. 이 클래스 참조와
   revision 고정·검증을 통과한 reified relation assertion과 versioned closed-world
   rule에서 관계 추론 상황 후보를 결정적으로 생성한다. relation assertion이 없는
   새 개념을 무작위 상황으로 조합하지 않으며 승인 graph·평가는 참조 분류 개념·
@@ -35,7 +36,7 @@
   활성 `PlantModelExtensionCase` 워크플로우는 종료했고 구버전 사례·결정은 읽기
   전용 archive로 보존한다. 플랜트 모델 구성과 승인 인스턴스 바인딩은 유지한다.
   실제 사건 occurrence graph와 정식 OWL/SWRL rule 배포는 후속 범위다.
-- 현재 교환 계약: 운용상황 작업공간 `2.1.0`, 분류 bundle `1.0.0`,
+- 현재 교환 계약: 운용상황 작업공간 `3.0.0`, 분류 bundle `1.0.0`,
   `ontology-discovery-proposal-batch` `1.0.0`
 - MVP 초점: 구동·제동, 한국·미국·유럽
 - 최종 목적: 승인 운용상황을 플랜트 모델의 요구사항, Gap, 변경 요청 및

@@ -3,7 +3,7 @@
 ## 1. 목적과 현재 경계
 
 이 문서는 `OPERATIONAL.md`와 추가 설계 source의 알려진 운용 분류 개념을 ASAM
-OpenXOntology의 인스턴스로 정리하고, 온톨로지에 정의된 관계와 규칙으로 상황을
+OpenXOntology/Application Ontology의 클래스 체계로 정리하고, 온톨로지에 정의된 관계와 규칙으로 상황을
 추론하여 사람이 승인·평가하는 기준 전략입니다.
 
 분류체계의 최초 입력은 revision과 SHA-256이 고정된 `OPERATIONAL.md`
@@ -23,7 +23,7 @@ worker가 매일 외부자료 메타데이터를 탐색해 `OntologyCandidatePro
 
 ```text
 CatalogDesignSource
-→ OperationalClassificationConcept
+→ OperationalClassReference(OpenXOntology class | Application subclass)
 → OntologyRelationAssertion
 → RelationInferenceRule
 → InferredOperationalSituation(reviewStatus=Candidate)
@@ -31,143 +31,69 @@ CatalogDesignSource
 → TemporalScenario
 → CombinationAssessment
 
-DailyAgentRun
-→ SourceRecord
-→ OntologyCandidateProposal
-→ OntologyConsistencyCheck
-→ ApprovedForTransfer
-→ OperationalCandidateTransfer
-→ LinkedExistingSituation | NoEligibleRelationSubgraph
+실제 상황이 구체화된 경우
+→ ActualSituationInstance rdf:type selected class
 ```
 
 핵심 원칙은 다음과 같습니다.
 
-1. ASAM OpenXOntology 원본은 읽기 전용 분류·관계 기준입니다.
-2. 이미 알고 있는 가속·감속·젖은 노면·선행차 등의 항목을 분류 개념
-   인스턴스로 관리합니다.
-3. 상황은 사용자가 직접 조립하지 않고, revision이 고정되고 schema/참조 검증을
-   통과한 분류 인스턴스·온톨로지 관계와 versioned rule에서 후보로 추론합니다.
-4. 가능한 값의 Cartesian product나 무작위 조합은 수행하지 않습니다.
-5. 관계 근거가 부족하면 상황을 만들지 않으며 누락 관계를 표시합니다.
-6. 시간 전개는 별도 `시간 시나리오`로 유지하고 `OS-L3`라는 명칭은 사용하지
-   않습니다.
-7. 승인 기록, `OperationalClassificationConcept` 분류 인스턴스, 실제 사건
-   occurrence와 플랜트 모델 객체는 서로 다른 인스턴스입니다.
-8. 자동화는 추론 후보와 검증 결과를 제시하지만 승인·모델 변경에는 사람의
-   명시적 결정이 필요합니다.
-9. 자동 위험도·ASIL·책임·근본원인 판정과 모델 파일 자동 변경은 제외합니다.
-10. 활성 `PlantModelExtensionCase` 워크플로우는 제공하지 않으며 구버전 사례와
-    관련 결정은 읽기 전용 archive로 보존합니다.
-11. 외부 후보는 현재 relation profile을 만족하는 기존 subgraph에만 연결합니다.
-    관계가 불완전하면 `NoEligibleRelationSubgraph`로 남기고 factor·assertion·상황을
-    임의 생성하지 않습니다.
+1. ASAM OpenXOntology 원본은 읽기 전용 분류·관계 기준이며 분류 class를 직접 사용합니다.
+2. OpenXOntology보다 세분된 의미만 Application Ontology의 명시적 하위 class로 정의합니다.
+3. 알려진 분류 값을 표현하기 위한 별도 `OperationalClassificationConcept` instance는 만들지 않습니다.
+4. 실제 상황이 관찰·승인될 때만 선택한 class의 instance와 `rdf:type`을 만듭니다.
+5. 상황은 revision이 고정된 class reference·관계·rule에서 추론하며 Cartesian product나 무작위 조합은 금지합니다.
+6. 관계가 부족하면 상황을 만들지 않고 누락 관계를 표시합니다.
+7. 추론 상황, 시간 시나리오, 규칙·계보, 출처·검토·revision만 Application Ontology에서 관리합니다.
+8. 자동화는 후보와 검증 결과만 제시하며 승인·위험도·모델 변경은 수행하지 않습니다.
 
-관계 vocabulary의 source of truth는
+formal vocabulary의 source of truth는
 [`ontology/OpenXApplicationOntology.ttl`](../../ontology/OpenXApplicationOntology.ttl)
-Application Ontology v0.2입니다. seed JSON은 이 vocabulary의 IRI·version을 참조하고
-closed-world rule profile을 실행하기 위한 snapshot일 뿐, 문자열만으로 class나
-property를 새로 정의하지 않습니다. 모든 `intendedPredicateIri`는 Base 또는
-Application Ontology에 선언되어야 합니다. 실제 occurrence graph용 SHACL과
-materialization은 후속 범위입니다.
+Application Ontology v0.3입니다. 모든 class와 `intendedPredicateIri`는 Base 또는
+Application Ontology에 선언되어야 하며 문자열만으로 임시 class/property를 만들지
+않습니다. 실제 occurrence graph용 SHACL과 materialization은 후속 범위입니다.
 
 ## 3. 수준 체계
 
-기존 `OS-L1/OS-L2/OS-L3` 3단계 명칭은 다음 모델로 대체합니다.
-
 | 현재 명칭 | 의미 | legacy 호환 |
 |---|---|---|
-| 분류 개념 인스턴스 | `OperationalClassificationConcept`로 표현한 알려진 분류 값 | 기존 `OS-L1-*` ID를 alias로 읽을 수 있음 |
-| 관계 추론 상황 | 관계·규칙을 만족하는 연결된 상황 graph | 기존 `OS-L2-*` ID를 alias로 읽을 수 있음 |
+| 운용 분류 클래스 | OpenXOntology class 또는 정식 Application subclass | 기존 `OS-L1-*` ID를 opaque catalog key로 읽을 수 있음 |
+| 관계 추론 상황 | 관계·규칙을 만족하는 연결된 class subgraph | 기존 `OS-L2-*` ID를 alias로 읽을 수 있음 |
 | 시간 시나리오 | 초기 상황에서 사건·요구·반응·결과로 이어지는 시간 graph | 신규 `TS-*`; 기존 `OS-L3-*`는 import alias만 허용 |
 
-신규 ID 권장 prefix는 분류 개념 `CI-*`, relation assertion `RA-*`, inference rule
-`RULE-*`, 관계 추론 상황 `RIS-*`, 시간 시나리오 `TS-*`입니다. 이미 기준선에
-포함된 `OS-L1-*` stable ID는 참조 무결성을 위해 opaque legacy key로 보존할 수
-있지만 UI label이나 구성 수준 의미로 해석하지 않습니다.
+신규 ID 권장 prefix는 class reference `CI-*`, relation assertion `RA-*`, inference
+rule `RULE-*`, 관계 추론 상황 `RIS-*`, 시간 시나리오 `TS-*`입니다. 구성 단계는
+E/O/P-Level과 독립이며 E-Level은 자료 용도, O-Level은 의미 표현 깊이, P-Level은
+플랜트 모델 물리 표현 깊이를 뜻합니다.
 
-이 구성 단계는 E/O/P-Level과 독립적입니다.
+## 4. 운용 분류 클래스
 
-| 체계 | 질문 |
-|---|---|
-| E-Level | 자료를 어떤 목적으로 사용할 수 있는가? |
-| O-Level | 인스턴스·관계·시간·제약이 어느 수준까지 표현됐는가? |
-| P-Level | 플랜트 모델이 필요한 물리현상을 어느 깊이까지 표현하는가? |
+### 4.1 직접 클래스 참조
 
-구성 단계의 이름이나 숫자를 O/P-Level로 자동 변환하지 않습니다.
+각 카탈로그 레코드는 안정적인 ID·code·label·revision, `classIri`, 분류 차원과
+역할, 정의·상세 profile, design-source 위치·checksum, 검토 상태를 가집니다.
+`Exact/Close`는 기존 OpenXOntology class를 참조하고, `ApplicationSubclass`는
+Application Ontology에 실제 `owl:Class`와 `rdfs:subClassOf`가 선언된 경우에만
+사용합니다. `Rejected`는 추론 입력에서 제외합니다.
 
-## 4. 분류 개념 인스턴스
+상세 profile의 `conceptKind`, `category`, `temporalNature`, `scopeNote`,
+`appliesTo`, `observables`, 포함/제외 기준과 `parameterSlots`는 분류용 OWL instance가
+아니라 사람이 검토하는 JSON metadata입니다. 필요한 값이 없으면
+`RequiredAtMaterialization`로 표시하고 임의 숫자를 만들지 않습니다.
 
-### 4.1 의미
+### 4.2 class와 실제 instance의 구분
 
-분류 개념 인스턴스는 실제 도로에서 발생한 사건 occurrence가 아니라, 현재 알고
-있는 분류 값을 재사용하기 위한 Application Ontology 개체입니다. 예를 들어
-`knownDeceleration`, `knownWetRoad`, `knownLeadVehicleRole`을 만들 수 있습니다.
-
-각 인스턴스는 최소한 다음을 가집니다.
-
-- 안정적인 ID, code, label과 revision
-- `kind = OperationalClassificationConcept`
-- `rdfTypeIri = app:OperationalClassificationConcept`
-- `occurrenceStatus = ClassificationOnly`
-- 분류 차원과 의미 역할
-- 정의와 `OperationalConceptDetail-v1` 상세 profile
-- mapping status와 선택적 `denotesClassIri` OpenXOntology/Application Ontology class mapping
-- design-source section·revision·checksum
-- 검토 상태와 reviewer
-
-OpenXOntology class에 직접 대응할 때는 `Exact`, 일부 조건이 다르면 `Close`, 별도
-Application Ontology class/property가 필요하면 `ExtensionNeeded`, 의미가 다르면
-`Rejected`로 기록합니다. `Exact/Close`는 `denotesClassIri` 한 개가 필수입니다.
-`ExtensionNeeded`는 해당 Application class가 아직 선언되지 않았다면 빈 target과
-mapping 사유를 허용하고, class가 선언된 뒤 새 revision에서 mapping합니다.
-`Rejected`는 `denotesClassIri`를 만들지 않습니다.
-
-### 4.2 상세 속성 계약
-
-분류 개념의 정의만으로는 플랜트 모델 입력·상태·파라미터와 실제 occurrence의
-판정 조건을 연결하기 어렵습니다. 따라서 각 분류 개념은 Application Ontology
-v0.2의 `ConceptDetailProfile`과 `ConceptParameterSlot`에 대응하는 다음 구조를
-가집니다.
-
-| 속성 | 의미 |
-|---|---|
-| `conceptKind` | `Activity`, `Condition`, `Role`, `Event`, `Demand`, `Pattern`, `FunctionState` 중 개념의 의미 유형 |
-| `category` | 사람이 읽는 분류 영역 |
-| `temporalNature` | `Instantaneous`, `Transitional`, `Persistent`, `Repeating` 중 시간 성격 |
-| `scopeNote` | 포함 범위와 다른 개념과의 경계 |
-| `appliesTo` | 개념이 적용되는 Ego·참여자·도로·환경·기능 등의 대상 |
-| `observables` | occurrence 판정이나 모델 검증에서 관찰할 상태·신호 |
-| `inclusionCriteria` / `exclusionCriteria` | 이 개념으로 분류하거나 제외하는 조건 |
-| `parameterSlots` | 이름·quantity kind·단위·값 상태·설명·출처가 있는 구체화 슬롯 |
-
-초기 seed의 파라미터 슬롯 값 상태는 `RequiredAtMaterialization`입니다. 이는 속도
-임계값·마찰계수·경사·거리 등의 **값이 필요하다는 뜻**이지 현재 설계 문서가 그
-값을 제공한다는 뜻이 아닙니다. 자료나 모델 revision에 근거한 값이 생기기 전에는
-임의 숫자를 채우지 않습니다. 상세 profile은 JSON 가져오기·내보내기와 무결성
-검증 대상이며, 승인 fingerprint에도 포함되어 승인 뒤의 변경을 탐지합니다.
-
-### 4.3 prototype과 occurrence의 구분
-
-`knownDeceleration`은 재사용할 분류 prototype이고, 특정 시뮬레이션 시점의
-`egoDecelerationAtT4`는 실제 활동 occurrence입니다. 둘을 같은 ID로 만들지
-않습니다.
+`OpenXOntology:Decelerate`는 분류 class이고, 특정 상황의
+`egoDecelerationAtT4`가 실제 instance입니다.
 
 ```text
-knownDeceleration
-  rdf:type app:OperationalClassificationConcept
-  occurrenceStatus ClassificationOnly
-  app:denotesClass OpenXOntology:Decelerate
-
-egoDecelerationAtT4
-  rdf:type app:DomainOccurrence
-  rdf:type OpenXOntology:Decelerate
-  instantiatesPrototype knownDeceleration
+OpenXOntology:Decelerate rdf:type owl:Class
+egoDecelerationAtT4 rdf:type OpenXOntology:Decelerate
 ```
 
-`ReviewDecision`은 어느 쪽도 아니며 승인 대상 revision을 기술하는 감사
-인스턴스입니다.
+실제 instance가 아직 없으면 첫 줄의 class reference만 존재합니다.
+`ReviewDecision`은 실제 상황이 아니라 대상 revision을 기술하는 감사 instance입니다.
 
-### 4.4 금지하는 의미 혼합
+### 4.3 금지하는 의미 혼합
 
 - `Decelerate` 실제 속도 감소와 브레이크 요구를 동일시하지 않습니다.
 - `Start`·`Stop` 운동 변화와 시동·전원 상태를 동일시하지 않습니다.
@@ -176,7 +102,7 @@ egoDecelerationAtT4
   않습니다.
 - `causes`를 단순 동시 발생에 사용하지 않습니다.
 
-### 4.5 추가 CatalogDesignSource와 classification bundle
+### 4.4 추가 CatalogDesignSource와 classification bundle
 
 `OPERATIONAL.md`는 최초 baseline이지만 유일한 분류 source는 아닙니다. 추가
 분류는 전체 작업공간을 교체하는 backup JSON과 구분된
@@ -192,12 +118,12 @@ egoDecelerationAtT4
 kind / schemaVersion
 CatalogDesignSource stable ID / title / locator
 source revision / SHA-256 / description
-OperationalClassificationConcept[]
+OperationalClassReference[]
 optional OntologyRelationAssertion[]
 ```
 
-각 개념과 파라미터 슬롯은 source ID·revision·원문 위치를 역참조할 수 있어야
-합니다. import 파일의 승인 상태와 `ReviewDecision`은 신뢰하지 않고, 새 개념은
+각 클래스 레코드와 상세 슬롯은 source ID·revision·원문 위치를 역참조할 수 있어야
+합니다. import 파일의 승인 상태와 `ReviewDecision`은 신뢰하지 않고, 새 레코드는
 항상 `Candidate`로 정규화합니다. 기존 작업공간과 같은 stable ID·revision·내용,
 같은 의미 fingerprint의 다른 ID 또는 같은 relation fingerprint는 이미 있는 중복
 항목으로 보고 건너뜁니다. 한 입력 bundle 안의 stable ID·의미 fingerprint·relation
@@ -207,7 +133,7 @@ ID/fingerprint 중복은 입력 오류로 전체 거부합니다. 같은 stable 
 거부합니다. 현재 local v1은 stable ID마다 활성 revision 한 건만 유지하므로 새
 revision으로 기존 ID를 덮어쓰지 않습니다.
 
-추가 개념에 relation assertion이 없으면 분류 목록·사람 검토에는 나타나지만 관계
+추가 클래스에 relation assertion이 없으면 분류 목록·사람 검토에는 나타나지만 관계
 추론 graph의 edge가 아닙니다. 이름·차원·OpenX 매핑이 비슷하다는 이유만으로 기존
 개념과 임의 연결하거나 관계 추론 상황을 생성하지 않습니다. bundle에 assertion이
 있다면 양 endpoint revision, 허용 predicate IRI, 역할과 source revision을 기존
@@ -215,25 +141,22 @@ workspace와 합친 snapshot에서 검증한 뒤에만 추론 입력으로 사�
 
 ## 5. 온톨로지 관계 graph
 
-분류 인스턴스의 단순 목록만으로는 상황을 만들지 않습니다. 상황 추론의 입력은
-명시된 `OntologyRelationAssertion`입니다. 이는 prototype 사이에 OpenXOntology
-base property triple을 직접 assertion하는 것이 아니라 관계 template을 기술하는
-reified Application Ontology record입니다.
+분류 class의 단순 목록만으로는 상황을 만들지 않습니다. 상황 추론의 입력은
+명시된 `OntologyRelationAssertion`입니다. 이는 class 사이의 추론 설계 관계를
+기술하는 reified Application Ontology record입니다.
 
 ```text
-subjectPrototype instance revision
+subjectClass IRI + catalog revision
 intendedPredicate IRI
-objectPrototype instance revision
+objectClass IRI + catalog revision
 relation status: Asserted | Inferred
 source revision / rule ID
 constraints and review status
 ```
 
-예를 들어 `hasParticipant`를 prototype 사이의 실제 RDF predicate로 만들면 해당
-property의 domain/range 추론에 따라 분류 인스턴스가 `ActivityState` 또는
-`Participant` occurrence로 잘못 타입화될 수 있습니다. 따라서 UI의 관계 화살표는
-reified record의 표현이며, intended predicate triple은 실제 `DomainOccurrence`
-graph를 별도로 materialize할 때만 생성합니다.
+UI의 class-to-class 관계 화살표는 reified 설계 기록의 표현입니다. intended
+predicate triple은 subject/object 실제 instance가 생기고 domain/range를 만족하는
+occurrence graph를 materialize할 때만 생성합니다.
 
 우선 재사용하는 OpenXOntology 관계는 `hasSubject`, `hasObject`,
 `hasParticipant`, `inFrontOf`, `behind`, `occursBefore`, `occursAfter` 등입니다.
@@ -417,7 +340,7 @@ ID에서 `OS-L3` 명칭을 사용하지 않습니다. 신규 ID는 `TS-*`이고 
 기능으로 유지하지만, 가능성 평가에서 `PlantModelExtensionCase`를 새로 만들거나
 승인·그래프 투영하지 않습니다.
 
-운용상황 작업공간 2.1.0은 활성 `extensionCases` collection을 갖지 않습니다.
+운용상황 작업공간 3.0.0은 활성 `extensionCases` collection을 갖지 않습니다.
 구버전 작업공간의 extension case와 해당 `ReviewDecision`은 삭제하지 않고 각각
 읽기 전용 `retiredArtifacts.plantModelExtensionCases`와
 `retiredArtifacts.reviewDecisions`로 이전합니다. archive 항목은 현재 모델
@@ -429,7 +352,7 @@ ID에서 `OS-L3` 명칭을 사용하지 않습니다. 신규 ID는 `TS-*`이고 
 기존 5개 상황은 더 이상 수동 seed 패턴이 아닙니다. 같은 결과가 다음 입력에서
 재현되는지 검증하는 골든셋입니다.
 
-- 분류 개념 인스턴스와 revision
+- 운용 분류 class reference와 revision
 - 명시된 relation assertion
 - 적용 rule ID와 version
 - 기대 relation trace와 fingerprint
@@ -444,7 +367,7 @@ ID에서 `OS-L3` 명칭을 사용하지 않습니다. 신규 ID는 `TS-*`이고 
 승인 순서는 다음과 같습니다.
 
 ```text
-OperationalClassificationConcept
+OperationalClassReference
 → OntologyRelationAssertion / RelationInferenceRule
 → InferredOperationalSituation
 → TemporalScenario
@@ -461,7 +384,7 @@ rule revision이 바뀌면 파생 상황을 새로 추론하고 기존 결과·�
 `NeedsRevalidation` 대상이 됩니다. local v1은 stable ID별 현재
 revision 한 건만 편집하므로 다중 revision 전환·diff UI는 후속 범위입니다.
 
-승인과 대칭되는 작업 흐름으로 분류 개념, 관계 추론 상황, 시간 시나리오,
+승인과 대칭되는 작업 흐름으로 분류 클래스, 관계 추론 상황, 시간 시나리오,
 가능성 평가에 다음 결정을 사용합니다.
 
 ```text
@@ -480,7 +403,7 @@ reviewer, 사유와 시각을 append-only `ReviewDecision`에 보존하고 활�
 `Discarded → Reopened → Approved` 순서를 지킵니다. 브라우저 저장소 기록에
 실패하면 메모리 상태도 변경하지 않아 화면의 상태와 영구 감사 이력이 어긋나지
 않게 합니다. 가져온 결정 배열도 결정 시각 순으로 재생하며, 관계 추론 상황은
-분류 개념 뒤에, 시간 시나리오는 초기 상황 뒤에, 가능성 평가는 승인된 시간
+분류 클래스 뒤에, 시간 시나리오는 초기 상황 뒤에, 가능성 평가는 승인된 시간
 시나리오 뒤에 승인되어야 합니다. 최종 상태만 맞춘 순서 역전 이력은 허용하지
 않습니다. 과거 extension-case 결정은 이 활성 상태 재생과 분리된 archive로만
 읽습니다.
@@ -489,9 +412,9 @@ reviewer, 사유와 시각을 append-only `ReviewDecision`에 보존하고 활�
 
 워크벤치는 다음을 제공해야 합니다.
 
-- `분류 개념 인스턴스`: 타입/mapping, 역할, 상세 profile·파라미터 슬롯, source
+- `운용 분류 클래스`: 직접 class IRI, Base/Application stereotype, 역할, 상세 profile·파라미터 슬롯, source
   revision과 승인·폐기·재검토
-- `분류 bundle 병합`: 추가 CatalogDesignSource와 개념·선택적 relation assertion,
+- `분류 bundle 병합`: 추가 CatalogDesignSource와 클래스 참조·선택적 relation assertion,
   Candidate 반입, 중복 skip·충돌 원자적 거부
 - `온톨로지 관계`: predicate IRI, 양 끝점, domain/range, 근거와 승인
 - `관계 추론 상황`: 자연어 요약, 별도 상세 dialog의 실행 rule·trace·누락/제외
@@ -512,10 +435,11 @@ reviewer, 사유와 시각을 append-only `ReviewDecision`에 보존하고 활�
 
 schema migration은 다음 원칙을 따릅니다.
 
-- 기존 `factors`/`OS-L1-*`는 분류 개념 인스턴스로 변환합니다. 참조 중인 stable
-  ID는 참조 무결성을 위해 opaque key로 유지하거나 `legacyId`로 보존할 수 있으며,
-  신규 발급은 `CI-*`를 사용합니다. 어느 경우에도 UI의 구성 수준 명칭으로
-  해석하지 않습니다.
+- 기존 `factors`/`OS-L1-*`는 schema 3.0의 `OperationalClassReference`로 변환합니다.
+  `openXClassIri`/`denotesClassIri`는 검증된 `classIri`로 이동하고
+  `ExtensionNeeded`는 정식 Application subclass가 존재하는 경우에만
+  `ApplicationSubclass`로 변환합니다. stable ID는 참조 무결성을 위해 opaque key로
+  유지하거나 `legacyId`로 보존하며 신규 발급은 `CI-*`를 사용합니다.
 - 기존 `situationPatterns`는 relation assertion과 rule trace가 재구성된 경우에만
   `RIS-*` 관계 추론 상황으로 승격합니다. 근거가 없으면
   `LegacyNeedsInference`입니다.
@@ -531,7 +455,7 @@ schema migration은 다음 원칙을 따릅니다.
 
 ## 13. 후속 범위
 
-- v0.2 이후 영구 Application Ontology namespace·release 정책과 SWRL/SHACL rule 배포
+- v0.3 이후 영구 Application Ontology namespace·release 정책과 SWRL/SHACL rule 배포
 - evidence/review/model-bridge 전체 logical schema의 formal TTL 확장
 - 실제 활동·참여자·조건 occurrence graph materialization
 - reasoner별 추론 결과 일치성 검증

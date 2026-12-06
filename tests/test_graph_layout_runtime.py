@@ -324,7 +324,6 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
               if (!condition) throw new Error(message);
             }}
             const levels = [
-              ["ClassificationConcept", "«OperationalClassificationConcept»"],
               ["InferredSituation", "«InferredOperationalSituation»"],
               ["TemporalScenario", "«TemporalScenario»"]
             ];
@@ -338,12 +337,15 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
               assert(instanceNodeFill(approved) === "var(--approved)", "Approved is encoded by approved color");
               assert(instanceNodeFill(discarded) === "var(--discarded)", "Discarded is encoded by discarded color");
             }});
+            const classReference = {{kind: "class", layer: "Domain", reviewStatus: "Candidate"}};
+            assert(operationalNodeStereotype(classReference) === "«Domain»", "operational taxonomy input remains an OWL class");
+            assert(instanceNodeFill(classReference) === "var(--candidate)", "class-reference review status remains color encoded");
             [["Candidate", "var(--candidate)"], ["Approved", "var(--approved)"], ["Discarded", "var(--discarded)"]].forEach(([reviewStatus, expected]) => {{
               assert(instanceNodeFill({{kind: "assessment", reviewStatus}}) === expected, "assessment review state is also encoded only by its status color");
             }});
             JSON.stringify({{
               stereotypes: levels.map(([operationalLevel]) => operationalNodeStereotype({{kind: "operational", operationalLevel, reviewStatus: "Approved"}})),
-              fills: ["Candidate", "Approved", "Discarded"].map(reviewStatus => instanceNodeFill({{kind: "operational", operationalLevel: "ClassificationConcept", reviewStatus}}))
+              fills: ["Candidate", "Approved", "Discarded"].map(reviewStatus => instanceNodeFill({{kind: "class", layer: "Domain", reviewStatus}}))
             }});
             """
         )
@@ -351,7 +353,6 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
         self.assertEqual(
             result["stereotypes"],
             [
-                "«OperationalClassificationConcept»",
                 "«InferredOperationalSituation»",
                 "«TemporalScenario»",
             ],
@@ -379,7 +380,7 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
             const child = {{id: "Child", label: "Child", parents: ["Parent"], children: [], properties: [], restrictions: [{{propertyIri: "hasPart", propertyLabel: "hasPart", kind: "someValuesFrom", value: "Child", targetIri: "Child", targetLabel: "Child"}}]}};
             const byId = new Map([[parent.id, parent], [child.id, child]]);
             const data = {{instances: [{{id: "base-1", label: "Base child", comment: "base", types: ["Child"]}}], instanceEdges: []}};
-            const operationalWorkspace = {{factors: [{{id: "factor-1", revision: "1", instanceIri: "factor-instance", label: "Factor", code: "F01", openXClassIri: "Child", reviewStatus: "Approved", mappingStatus: "Exact"}}]}};
+            const operationalWorkspace = {{factors: [{{id: "factor-1", revision: "1", instanceIri: "factor-instance", label: "Factor", code: "F01", classIri: "Child", reviewStatus: "Approved", mappingStatus: "Exact"}}]}};
             const approvedMappings = [{{id: "approved-1", label: "Approved", candidateKind: "SituationCandidate", typeIri: "Parent", ontologyLevel: "O2", supportingSources: [{{}}]}}];
             const publicCandidates = [{{id: "candidate-1", label: "Candidate", candidateKind: "SituationCandidate", proposedTypeIri: "Child", ontologyLevel: "O2", supportingSources: [{{}}]}}];
             const draft = {{elements: [{{id: "element-1", name: "Model element", semanticClassIri: "Child", elementKind: "Subsystem", pLevel: "P2"}}]}};
@@ -392,7 +393,7 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
             const linked = classLinkedInstances("Parent");
             assert(linked.length === 5, "parent class aggregates base, classification, approved, candidate, and model links through subclass closure");
             assert(linked.some(item => item.id === "base-1" && item.relation === "rdf:type + subClassOf*"), "base child instance is inferred for the parent class");
-            assert(linked.some(item => item.id === "factor-instance" && item.relation === "denotesClass"), "classification concept mapping remains distinct from rdf:type");
+            assert(linked.some(item => item.id === "factor-1@1" && item.relation === "classReference"), "operational catalog points directly to the OWL class without a wrapper instance");
             JSON.stringify({{propertyCount: propertyEntries.length, linkedCount: linked.length}});
             """
         )

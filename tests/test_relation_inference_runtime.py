@@ -47,7 +47,7 @@ class RelationInferenceRuntimeTests(unittest.TestCase):
         cls.seed = json.loads(SEED.read_text(encoding="utf-8"))
 
     def test_seed_uses_generic_relation_matcher_not_manual_patterns(self):
-        self.assertEqual(self.seed["schemaVersion"], "2.2.0")
+        self.assertEqual(self.seed["schemaVersion"], "3.0.0")
         self.assertEqual(self.seed["operationalCandidateTransfers"], [])
         self.assertEqual(len(self.seed["catalogSources"]), 1)
         self.assertIn("plantModelExtensionCases", self.seed["retiredArtifacts"])
@@ -77,12 +77,13 @@ class RelationInferenceRuntimeTests(unittest.TestCase):
         seed_json = json.dumps(self.seed, ensure_ascii=False)
         script = textwrap.dedent(
             f"""
-            const OPERATIONAL_SCHEMA_VERSION = "2.2.0";
+            const OPERATIONAL_SCHEMA_VERSION = "3.0.0";
             const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";
-            const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
+            const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v3";
+            const PREVIOUS_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
             const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
-            const OPERATIONAL_REVIEW_KINDS = Object.freeze({{factor: "ClassificationConcept", situation: "InferredSituation", scenario: "TemporalScenario"}});
-            const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ExtensionNeeded", "Rejected"]);
+            const OPERATIONAL_REVIEW_KINDS = Object.freeze({{factor: "OperationalClass", situation: "InferredSituation", scenario: "TemporalScenario"}});
+            const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ApplicationSubclass", "Rejected"]);
             const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Discarded"]);
             const CONCEPT_KINDS = new Set(["Activity", "Condition", "Role", "Event", "Demand", "Pattern", "FunctionState"]);
             const TEMPORAL_NATURES = new Set(["Instantaneous", "Transitional", "Persistent", "Repeating"]);
@@ -105,9 +106,8 @@ class RelationInferenceRuntimeTests(unittest.TestCase):
             assert(validateOperationalWorkspace(workspace).length === 0, "seed workspace validates: " + validateOperationalWorkspace(workspace).join(" | "));
             assert(workspace.situationPatterns.length === 5, "five outgoing relation stars inferred");
             assert(workspace.situationPatterns.every(item => item.kind === "InferredOperationalSituation" && item.materializationStatus === "NotMaterialized"), "inference remains distinct from occurrence materialization");
-            assert(workspace.factors.every(item => item.kind === "OperationalClassificationConcept" && item.occurrenceStatus === "ClassificationOnly" && item.rdfTypeIri.indexOf("OperationalClassificationConcept") >= 0), "classification concepts are prototypes");
-            assert(workspace.factors.every(item => item.details.profile === "OperationalConceptDetail-v1" && item.details.parameterSlots.length), "classification concepts retain structured detail profiles");
-            assert(workspace.factors.every(item => item.denotesClassIri === item.openXClassIri), "denotesClass mapping is explicit");
+            assert(workspace.factors.every(item => item.kind === "OperationalClassReference" && item.classIri && item.instanceIri === undefined && item.rdfTypeIri === undefined), "operational taxonomy uses classes directly, not wrapper instances");
+            assert(workspace.factors.every(item => item.details.profile === "OperationalConceptDetail-v1" && item.details.parameterSlots.length), "class catalog records retain structured details");
             assert(workspace.situationPatterns.every(item => item.provenance.ruleId === "RULE-OUTGOING-RELATION-STAR" && item.provenance.relationAssertionRefs.length && item.provenance.relationRoleSchemaRefs.length && item.provenance.compatibilityConstraintRefs.length), "rule match provenance is complete");
             assert(workspace.situationPatterns.every(item => item.provenance.inferenceProfileSnapshot.baseOntologySha256.length === 64 && item.provenance.inferenceProfileSnapshot.applicationOntologySha256.length === 64), "ontology snapshots are fixed");
             assert(workspace.situationPatterns.every(item => item.inputReviewSnapshot.every(ref => ref.reviewStatus === "Candidate")), "candidate baseline inputs are recorded without implying approval");

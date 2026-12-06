@@ -6,74 +6,56 @@
 
 <urn:openxontology:application> a owl:Ontology ;
     owl:imports <http://ontology.asam.net/ontologies/OpenXOntology.owl> ;
-    owl:versionIRI <urn:openxontology:application:0.2.0> ;
-    owl:versionInfo "Version 0.2.0" ;
+    owl:versionIRI <urn:openxontology:application:0.3.0> ;
+    owl:versionInfo "Version 0.3.0" ;
     rdfs:label "OpenX Operational Application Ontology"@en ;
-    rdfs:comment "OpenXOntology를 수정하지 않고 운용 분류 prototype의 상세 속성, reified 관계 assertion, 관계 추론 상황과 시간 시나리오를 연결하는 Application Ontology vocabulary."@ko .
+    rdfs:comment "OpenXOntology 클래스를 운용 분류체계로 직접 사용하고, 원본에 없는 세부 하위 클래스·관계 추론 상황·시간 시나리오·추론 및 검토 계보만 보완하는 최소 Application Ontology."@ko .
 
 
 #################################################################
 # Classes
 #################################################################
 
-app:DomainOccurrence a owl:Class ;
-    rdfs:label "Domain occurrence"@en ;
-    rdfs:comment "향후 실제 장면에서 물리 객체·조건·활동·사건을 materialize할 때 사용하는 occurrence 경계. 분류 prototype과는 서로소이다."@ko .
+app:BrakeDemand a owl:Class ;
+    rdfs:subClassOf <http://ontology.asam.net/ontologies/Domain#TrafficActivity> ;
+    rdfs:label "Brake demand"@en ;
+    rdfs:comment "제동 응답을 요구하는 프로젝트 세부 활동 분류. 실제 요구가 발생하면 이 클래스의 인스턴스를 생성한다."@ko .
 
-app:OperationalClassificationConcept a owl:Class ;
-    owl:disjointWith app:DomainOccurrence ;
-    rdfs:label "Operational classification concept"@en ;
-    rdfs:comment "운용상황 분류 어휘를 나타내는 prototype 개체. OpenXOntology domain class의 실제 occurrence가 아니며, 매핑이 확정된 경우 denotesClass로 최대 하나의 class를 지시한다."@ko ;
+app:StopAndGoTrafficFlow a owl:Class ;
+    rdfs:subClassOf <http://ontology.asam.net/ontologies/Domain#TrafficActivity> ;
+    rdfs:label "Stop-and-go traffic flow"@en .
+
+app:VehicleLoadCondition a owl:Class ;
+    rdfs:subClassOf <http://ontology.asam.net/ontologies/Domain#trafficParticipantsAndBehavioursProperty> ;
+    rdfs:label "Vehicle load condition"@en .
+
+app:TireCondition a owl:Class ;
+    rdfs:subClassOf <http://ontology.asam.net/ontologies/Core#OrdinaryFunctionalObjectState> ;
+    rdfs:label "Tire condition"@en .
+
+app:PowerLimitCondition a owl:Class ;
+    rdfs:subClassOf <http://ontology.asam.net/ontologies/Core#FunctionalSystemState> ;
+    rdfs:label "Power limit condition"@en .
+
+app:AdaptiveCruiseControlActiveState a owl:Class ;
+    rdfs:subClassOf <http://ontology.asam.net/ontologies/Core#FunctionalSystemState> ;
+    rdfs:label "Adaptive cruise control active state"@en .
+
+app:OntologyRelationAssertion a owl:Class ;
+    rdfs:label "Ontology relation assertion"@en ;
+    rdfs:comment "두 운용 분류 클래스 사이에 의도된 관계를 기록하는 reified 추론 입력. 실제 occurrence가 생기기 전에는 intended relation property를 직접 assert하지 않는다."@ko ;
     rdfs:subClassOf
         [
             a owl:Restriction ;
-            owl:onProperty app:denotesClass ;
-            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onProperty app:subjectClass ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
             owl:onClass owl:Class
         ] ,
         [
             a owl:Restriction ;
-            owl:onProperty app:hasDetailProfile ;
+            owl:onProperty app:objectClass ;
             owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass app:ConceptDetailProfile
-        ] .
-
-app:ConceptDetailProfile a owl:Class ;
-    rdfs:label "Concept detail profile"@en ;
-    rdfs:comment "분류 개념의 종류·적용 대상·시간 성격·관찰값·포함/제외 기준과 플랜트 모델 파라미터 슬롯을 구조화한 설명 프로필."@ko .
-
-app:ConceptParameterSlot a owl:Class ;
-    rdfs:label "Concept parameter slot"@en ;
-    rdfs:comment "실제 occurrence 또는 플랜트 모델에 연결할 때 값을 채워야 하는 정량·상태 파라미터 자리. 알려지지 않은 값을 임의로 추정하지 않는다."@ko ;
-    rdfs:subClassOf
-        [
-            a owl:Restriction ;
-            owl:onProperty app:parameterName ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onDataRange xsd:string
-        ] ,
-        [
-            a owl:Restriction ;
-            owl:onProperty app:valueStatus ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onDataRange xsd:string
-        ] .
-
-app:OntologyRelationAssertion a owl:Class ;
-    rdfs:label "Ontology relation assertion"@en ;
-    rdfs:comment "두 분류 prototype 사이에 의도된 관계를 기록하는 reified template. intended relation property를 prototype 사이의 직접 triple로 assert하지 않는다."@ko ;
-    rdfs:subClassOf
-        [
-            a owl:Restriction ;
-            owl:onProperty app:subjectPrototype ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass app:OperationalClassificationConcept
-        ] ,
-        [
-            a owl:Restriction ;
-            owl:onProperty app:objectPrototype ;
-            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-            owl:onClass app:OperationalClassificationConcept
+            owl:onClass owl:Class
         ] ,
         [
             a owl:Restriction ;
@@ -100,7 +82,7 @@ app:RelationInferenceRule a owl:Class ;
 
 app:OutgoingRelationProfile a owl:Class ;
     rdfs:label "Outgoing relation profile"@en ;
-    rdfs:comment "anchor prototype의 허용 관계, 역할과 cardinality를 closed-world snapshot에서 검사하는 호환성 profile."@ko .
+    rdfs:comment "anchor 분류 클래스의 허용 관계, 역할과 cardinality를 closed-world snapshot에서 검사하는 호환성 profile."@ko .
 
 app:PredicateProfile a owl:Class ;
     rdfs:label "Predicate profile"@en ;
@@ -127,7 +109,7 @@ app:PredicateProfile a owl:Class ;
 
 app:InferredOperationalSituation a owl:Class ;
     rdfs:label "Inferred operational situation"@en ;
-    rdfs:comment "분류 prototype의 연결 관계 subgraph가 versioned rule과 compatibility profile을 충족해 결정적으로 도출된 상황. 실제 domain occurrence materialization과 구분한다."@ko .
+    rdfs:comment "분류 클래스의 연결 관계 subgraph가 versioned rule과 compatibility profile을 충족해 결정적으로 도출된 상황. 실제 상황 인스턴스 materialization과 구분한다."@ko .
 
 app:TemporalScenario a owl:Class ;
     rdfs:label "Temporal scenario"@en ;
@@ -137,46 +119,42 @@ app:InferenceProvenance a owl:Class ;
     rdfs:label "Inference provenance"@en ;
     rdfs:comment "온톨로지, 규칙, profile, engine version과 사용 assertion revision을 고정하는 추론 계보."@ko .
 
+app:SourceRecord a owl:Class ;
+    rdfs:label "Source record"@en ;
+    rdfs:comment "분류 클래스 선택, 추론 또는 실제 occurrence 생성의 근거가 된 출처 기록."@ko .
+
+app:ReviewDecision a owl:Class ;
+    rdfs:label "Review decision"@en ;
+    rdfs:comment "후보·추론 결과·시나리오에 대한 append-only 사람 검토 결정."@ko .
+
+app:RevisionRecord a owl:Class ;
+    rdfs:label "Revision record"@en ;
+    rdfs:comment "대상과 출처의 변경 불가능한 revision 식별 및 fingerprint 기록."@ko .
+
 
 #################################################################
 # Reified metamodel object properties
 #################################################################
 
-app:denotesClass a owl:ObjectProperty , owl:FunctionalProperty ;
-    rdfs:domain app:OperationalClassificationConcept ;
+app:subjectClass a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain app:OntologyRelationAssertion ;
     rdfs:range owl:Class ;
-    rdfs:label "denotes class"@en ;
-    rdfs:comment "분류 prototype이 지시하는 OpenXOntology 또는 Application Ontology class. 해당 class를 prototype의 rdf:type으로 사용하지 않는다."@ko .
+    rdfs:label "subject class"@en .
 
-app:hasDetailProfile a owl:ObjectProperty , owl:FunctionalProperty ;
-    rdfs:domain app:OperationalClassificationConcept ;
-    rdfs:range app:ConceptDetailProfile ;
-    rdfs:label "has detail profile"@en .
-
-app:hasParameterSlot a owl:ObjectProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range app:ConceptParameterSlot ;
-    rdfs:label "has parameter slot"@en .
-
-app:subjectPrototype a owl:ObjectProperty , owl:FunctionalProperty ;
+app:objectClass a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:domain app:OntologyRelationAssertion ;
-    rdfs:range app:OperationalClassificationConcept ;
-    rdfs:label "subject prototype"@en .
-
-app:objectPrototype a owl:ObjectProperty , owl:FunctionalProperty ;
-    rdfs:domain app:OntologyRelationAssertion ;
-    rdfs:range app:OperationalClassificationConcept ;
-    rdfs:label "object prototype"@en .
+    rdfs:range owl:Class ;
+    rdfs:label "object class"@en .
 
 app:hasPredicateProfile a owl:ObjectProperty ;
     rdfs:domain app:OutgoingRelationProfile ;
     rdfs:range app:PredicateProfile ;
     rdfs:label "has predicate profile"@en .
 
-app:inferredFromPrototype a owl:ObjectProperty ;
+app:inferredFromClass a owl:ObjectProperty ;
     rdfs:domain app:InferredOperationalSituation ;
-    rdfs:range app:OperationalClassificationConcept ;
-    rdfs:label "inferred from prototype"@en .
+    rdfs:range owl:Class ;
+    rdfs:label "inferred from class"@en .
 
 app:usesAssertion a owl:ObjectProperty ;
     rdfs:domain app:InferredOperationalSituation ;
@@ -203,6 +181,18 @@ app:initialSituation a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:range app:InferredOperationalSituation ;
     rdfs:label "initial situation"@en .
 
+app:hasSourceRecord a owl:ObjectProperty ;
+    rdfs:range app:SourceRecord ;
+    rdfs:label "has source record"@en .
+
+app:hasRevisionRecord a owl:ObjectProperty ;
+    rdfs:range app:RevisionRecord ;
+    rdfs:label "has revision record"@en .
+
+app:reviewsTarget a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ReviewDecision ;
+    rdfs:label "reviews target"@en .
+
 
 #################################################################
 # Reified metamodel datatype properties
@@ -215,7 +205,7 @@ app:predicateIri a owl:DatatypeProperty ;
     ] ;
     rdfs:range xsd:anyURI ;
     rdfs:label "predicate IRI"@en ;
-    rdfs:comment "intended relation property의 IRI를 기록한다. prototype endpoint 사이에 그 property triple을 직접 만들지 않는다."@ko .
+    rdfs:comment "intended relation property의 IRI를 기록한다. 분류 클래스 endpoint 사이의 reified 관계를 실제 인스턴스 property assertion과 구분한다."@ko .
 
 app:subjectRole a owl:DatatypeProperty ;
     rdfs:domain app:OntologyRelationAssertion ;
@@ -279,6 +269,11 @@ app:sourceRevision a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:label "source revision"@en .
 
+app:decisionStatus a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ReviewDecision ;
+    rdfs:range xsd:string ;
+    rdfs:label "decision status"@en .
+
 app:fingerprint a owl:DatatypeProperty , owl:FunctionalProperty ;
     rdfs:domain app:InferenceProvenance ;
     rdfs:range xsd:string ;
@@ -299,86 +294,13 @@ app:ontologyChecksum a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:label "ontology checksum"@en .
 
-app:detailProfileVersion a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range xsd:string ;
-    rdfs:label "detail profile version"@en .
-
-app:conceptKind a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range xsd:string ;
-    rdfs:label "concept kind"@en .
-
-app:categoryLabel a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range xsd:string ;
-    rdfs:label "category label"@en .
-
-app:scopeNote a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range xsd:string ;
-    rdfs:label "scope note"@en .
-
-app:temporalNature a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range xsd:string ;
-    rdfs:label "temporal nature"@en .
-
-app:appliesTo a owl:DatatypeProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range xsd:string ;
-    rdfs:label "applies to"@en .
-
-app:observableProperty a owl:DatatypeProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range xsd:string ;
-    rdfs:label "observable property"@en .
-
-app:inclusionCriterion a owl:DatatypeProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range xsd:string ;
-    rdfs:label "inclusion criterion"@en .
-
-app:exclusionCriterion a owl:DatatypeProperty ;
-    rdfs:domain app:ConceptDetailProfile ;
-    rdfs:range xsd:string ;
-    rdfs:label "exclusion criterion"@en .
-
-app:parameterName a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptParameterSlot ;
-    rdfs:range xsd:string ;
-    rdfs:label "parameter name"@en .
-
-app:quantityKind a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptParameterSlot ;
-    rdfs:range xsd:string ;
-    rdfs:label "quantity kind"@en .
-
-app:unitSymbol a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptParameterSlot ;
-    rdfs:range xsd:string ;
-    rdfs:label "unit symbol"@en .
-
-app:valueStatus a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptParameterSlot ;
-    rdfs:range xsd:string ;
-    rdfs:label "value status"@en .
-
-app:parameterDescription a owl:DatatypeProperty , owl:FunctionalProperty ;
-    rdfs:domain app:ConceptParameterSlot ;
-    rdfs:range xsd:string ;
-    rdfs:label "parameter description"@en .
-
-
 #################################################################
 # Intended domain-occurrence relation vocabulary
 #################################################################
 
 app:relatesDomainOccurrence a owl:ObjectProperty ;
-    rdfs:domain app:DomainOccurrence ;
-    rdfs:range app:DomainOccurrence ;
     rdfs:label "relates domain occurrence"@en ;
-    rdfs:comment "실제 domain occurrence가 materialize된 뒤에만 직접 assert하는 상위 관계. 분류 prototype 조합은 OntologyRelationAssertion으로 reify한다."@ko .
+    rdfs:comment "OpenXOntology 또는 Application 하위 클래스의 실제 occurrence가 materialize된 뒤에만 직접 assert하는 상위 관계. 클래스 조합 추론 입력은 OntologyRelationAssertion으로 reify한다."@ko .
 
 app:hasConcurrentActivity a owl:ObjectProperty ;
     rdfs:subPropertyOf app:relatesDomainOccurrence ;

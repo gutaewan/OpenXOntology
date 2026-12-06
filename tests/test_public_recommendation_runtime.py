@@ -1184,7 +1184,7 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             const operationalWorkspace = {{
               designSource: {{id: "urn:design:operational", title: "Operational baseline", kind: "CatalogDesignSource", status: "Baseline", sha256: "a".repeat(64), description: "Curated design source", path: "OPERATIONAL.md", revision: "v1"}},
               catalogSources: [{{id: "urn:design:operational", title: "Operational baseline", kind: "CatalogDesignSource", status: "Baseline", sha256: "a".repeat(64), description: "Curated design source", locator: "OPERATIONAL.md", revision: "v1"}}],
-              factors: [{{id: "OS-L1-DECEL", revision: "1", label: "감속", definition: "실제 감속", reviewStatus: "Candidate", mappingStatus: "Exact", openXClassIri: classIri, mappingReason: "Direct mapping", catalogSourceId: "urn:design:operational", catalogSourceRevision: "v1", sourceRef: "OPERATIONAL.md:84"}}],
+              factors: [{{id: "OS-L1-DECEL", revision: "1", label: "감속", definition: "실제 감속", reviewStatus: "Candidate", mappingStatus: "Exact", classIri: classIri, mappingReason: "Direct mapping", catalogSourceId: "urn:design:operational", catalogSourceRevision: "v1", sourceRef: "OPERATIONAL.md:84"}}],
               situationPatterns: [{{id: "OS-L2-1", revision: "1", label: "감속 상황", description: "정적 상황", reviewStatus: "Candidate", factorRoles: [{{factorId: "OS-L1-DECEL", factorRevision: "1", role: "egoResponse"}}], constraints: [], assumptions: []}}],
               scenarioPatterns: [{{id: "OS-L3-1", revision: "1", label: "감속 시나리오", reviewStatus: "Candidate", initialSituationId: "OS-L2-1", initialSituationRevision: "1", steps: [{{order: 0, kind: "InitialScene", label: "초기", factorRefs: [{{factorId: "OS-L1-DECEL", factorRevision: "1"}}]}}], assumptions: []}}],
               assessments: [{{id: "ASSESS-1", scenarioId: "OS-L3-1", scenarioRevision: "1", status: "Undetermined", reviewStatus: "Candidate", rationale: "정량값 부족", gateResults: {{physical: "Unknown"}}, assumptions: []}}]
@@ -1205,16 +1205,16 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             ["base", "evidence", "candidate", "approved", "asset", "draft", "class"].forEach(kind => assert(kinds.has(kind), "missing node kind " + kind));
             ["supportsCandidate", "proposedType", "approvedAs", "supportsApproved", "rdf:type", "coversSituation"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing lineage edge " + label));
             ["operational", "assessment"].forEach(kind => assert(kinds.has(kind), "missing operational node kind " + kind));
-            const classificationNode = allGraph.nodes.find(node => node.id.indexOf("operational-factor:") === 0);
+            const classificationNode = allGraph.nodes.find(node => node.id === "class:" + classIri);
             const situationNode = allGraph.nodes.find(node => node.id.indexOf("operational-situation:") === 0);
             const scenarioNode = allGraph.nodes.find(node => node.id.indexOf("operational-scenario:") === 0);
-            assert(classificationNode.rdfTypeIris.includes("urn:openxontology:application#OperationalClassificationConcept"), "classification concept exposes its Application Ontology rdf:type");
+            assert(classificationNode.kind === "class" && classificationNode.operationalLevel === "OperationalClass", "operational taxonomy input is the referenced OWL class itself");
             assert(situationNode.rdfTypeIris.includes("urn:openxontology:application#InferredOperationalSituation"), "inferred situation exposes its Application Ontology rdf:type");
             assert(scenarioNode.rdfTypeIris.includes("urn:openxontology:application#TemporalScenario"), "temporal scenario exposes its Application Ontology rdf:type");
-            assert(allGraph.edges.some(edge => edge.source === classificationNode.id && edge.label === "denotesClass"), "classification vocabulary mapping is shown as denotesClass");
-            assert(allGraph.edges.filter(edge => [classificationNode.id, situationNode.id, scenarioNode.id].includes(edge.source) && edge.label === "rdf:type").length === 3, "every operational ontology instance has an explicit rdf:type edge");
+            assert(!allGraph.edges.some(edge => edge.source === classificationNode.id && edge.label === "rdf:type"), "an OWL class reference is never rendered as a wrapper instance");
+            assert(allGraph.edges.filter(edge => [situationNode.id, scenarioNode.id].includes(edge.source) && edge.label === "rdf:type").length === 2, "Application situation and scenario instances retain explicit rdf:type edges");
             assert(!kinds.has("extension"), "retired plant extension cases are absent from the active graph");
-            ["definesFactor", "usesFactor:egoResponse", "hasInitialSituation", "assessedBy"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing operational lineage edge " + label));
+            ["selectsClass", "usesClass:egoResponse", "hasInitialSituation", "assessedBy"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing operational lineage edge " + label));
             ["producesExtensionCase", "targetsRevision", "affectsElement"].forEach(label => assert(!allGraph.edges.some(edge => edge.label === label), "retired extension lineage edge must be absent: " + label));
             assert(allGraph.nodes.some(node => node.id.indexOf("design-source:") === 0), "all view retains classification catalog provenance");
 

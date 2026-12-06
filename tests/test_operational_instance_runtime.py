@@ -66,12 +66,13 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
         seed_json = json.dumps(self.seed, ensure_ascii=False)
         script = textwrap.dedent(
             f"""
-            const OPERATIONAL_SCHEMA_VERSION = "2.2.0";
+            const OPERATIONAL_SCHEMA_VERSION = "3.0.0";
             const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";
-            const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
+            const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v3";
+            const PREVIOUS_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
             const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
-            const OPERATIONAL_REVIEW_KINDS = Object.freeze({{factor: "ClassificationConcept", situation: "InferredSituation", scenario: "TemporalScenario"}});
-            const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ExtensionNeeded", "Rejected"]);
+            const OPERATIONAL_REVIEW_KINDS = Object.freeze({{factor: "OperationalClass", situation: "InferredSituation", scenario: "TemporalScenario"}});
+            const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ApplicationSubclass", "Rejected"]);
             const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Discarded"]);
             const CONCEPT_KINDS = new Set(["Activity", "Condition", "Role", "Event", "Demand", "Pattern", "FunctionState"]);
             const TEMPORAL_NATURES = new Set(["Instantaneous", "Transitional", "Persistent", "Repeating"]);
@@ -117,7 +118,7 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
 
             assert(operationalImportEnvelopeErrors(operationalSeed).length === 0, "schema 2.2 seed import envelope is valid: " + operationalImportEnvelopeErrors(operationalSeed).join(" | "));
             const base = normalizeOperationalWorkspace(operationalSeed);
-            assert(base.schemaVersion === "2.2.0", "normalized workspace remains schema 2.2");
+            assert(base.schemaVersion === "3.0.0", "normalized workspace remains schema 3.0");
             assert(Array.isArray(base.operationalCandidateTransfers) && base.operationalCandidateTransfers.length === 0, "schema 2.2 initializes candidate transfer receipts");
             assert(base.catalogSources.length >= 1, "workspace has a catalog source registry");
             const baselineCatalogSource = base.catalogSources[0];
@@ -267,7 +268,7 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
             delete legacy21.operationalCandidateTransfers;
             assert(operationalImportEnvelopeErrors(legacy21).length === 0, "schema 2.1 workspace is accepted as a migration input");
             const migrated21 = migrateOperationalWorkspaceV21(legacy21);
-            assert(migrated21.schemaVersion === "2.2.0" && migrated21.operationalCandidateTransfers.length === 0, "schema 2.1 migrates to empty 2.2 transfer receipts");
+            assert(migrated21.schemaVersion === "3.0.0" && migrated21.operationalCandidateTransfers.length === 0, "schema 2.1 migrates to empty 2.2 transfer receipts");
             assert(validateOperationalWorkspace(migrated21).length === 0, "migrated schema 2.1 workspace validates as schema 2.2");
 
             const legacy20 = JSON.parse(JSON.stringify(operationalSeed));
@@ -297,7 +298,7 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
             }});
             assert(operationalImportEnvelopeErrors(legacy20).length === 0, "schema 2.0 workspace is accepted only as a migration input: " + operationalImportEnvelopeErrors(legacy20).join(" | "));
             const migrated20 = migrateOperationalWorkspaceV2(legacy20);
-            assert(migrated20.schemaVersion === "2.2.0", "schema 2.0 workspace migrates to schema 2.2");
+            assert(migrated20.schemaVersion === "3.0.0", "schema 2.0 workspace migrates to schema 2.2");
             assert(!Object.prototype.hasOwnProperty.call(migrated20, "extensionCases"), "migration does not revive the removed active extension-case collection");
             assert(migrated20.retiredArtifacts.plantModelExtensionCases.some(item => item.id === "PMX-LEGACY-001"), "legacy extension case is archived without loss");
             assert(migrated20.retiredArtifacts.reviewDecisions.some(item => item.id === "OP-REVIEW-LEGACY-EXTENSION"), "legacy extension review history is archived with its target");
@@ -338,12 +339,13 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
         seed_json = json.dumps(self.seed, ensure_ascii=False)
         script = textwrap.dedent(
             f"""
-            const OPERATIONAL_SCHEMA_VERSION = "2.2.0";
+            const OPERATIONAL_SCHEMA_VERSION = "3.0.0";
             const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";
-            const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
+            const OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v3";
+            const PREVIOUS_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v2";
             const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
-            const OPERATIONAL_REVIEW_KINDS = Object.freeze({{factor: "ClassificationConcept", situation: "InferredSituation", scenario: "TemporalScenario"}});
-            const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ExtensionNeeded", "Rejected"]);
+            const OPERATIONAL_REVIEW_KINDS = Object.freeze({{factor: "OperationalClass", situation: "InferredSituation", scenario: "TemporalScenario"}});
+            const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ApplicationSubclass", "Rejected"]);
             const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Discarded"]);
             const CONCEPT_KINDS = new Set(["Activity", "Condition", "Role", "Event", "Demand", "Pattern", "FunctionState"]);
             const TEMPORAL_NATURES = new Set(["Instantaneous", "Transitional", "Persistent", "Repeating"]);
@@ -401,8 +403,8 @@ class OperationalInstanceRuntimeTests(unittest.TestCase):
                   sourceRef: "bundle-test.json#factor-1"
                 }}]
               }},
-              mappingStatus: "ExtensionNeeded",
-              openXClassIri: "",
+              mappingStatus: "ApplicationSubclass",
+              classIri: "urn:openxontology:application#BrakeFadeCondition",
               mappingReason: "Application Ontology 분류 개념 확장 검토가 필요합니다.",
               sourceRef: "bundle-test.json#factor-1",
               reviewStatus: "Approved"

@@ -2,6 +2,17 @@
 
 ## 1.0.0 — 2026-12-06
 
+- `REQ-ONT-002`로 운용 분류체계를 OpenXOntology/Application 하위 클래스 직접 참조로
+  전환. `OperationalClassificationConcept`, `denotesClass`, detail/parameter wrapper
+  vocabulary를 Application Ontology v0.3에서 제거하고 실제 상황이 구체화될 때만
+  선택 클래스의 인스턴스를 생성하도록 경계를 단순화
+- OpenXOntology에 없는 제동 요구, Stop-and-Go 흐름, 차량 하중, 타이어 상태,
+  구동 출력 제한, ACC 활성 상태를 Application Ontology의 정식 하위 클래스로 선언.
+  관계 assertion endpoint도 prototype 인스턴스가 아니라 `owl:Class`를 참조하도록 변경
+- 운용 작업공간 schema 3.0과 `OperationalClassReference`를 도입하고 2.2 브라우저
+  저장 데이터를 직접 클래스 참조로 마이그레이션. 온톨로지 구조 탭에 Application
+  계층을 함께 표시해 Base–Application `rdfs:subClassOf` 관계를 탐색 가능하게 함
+
 - `REQ-VIS-012`로 인스턴스 관계의 compact 노드와 우측 속성 패널에 실제 OWL
   타입을 표시하고, 운용 분류 개념·관계 추론 상황·시간 시나리오를 각각
   Application Ontology의 `OperationalClassificationConcept`,

@@ -321,7 +321,7 @@
       "properties": {
         "id": {"type": "string", "minLength": 1},
         "revision": {"type": "string", "minLength": 1},
-        "kind": {"enum": ["CandidateInstance", "OperationalClassificationConcept"]},
+        "kind": {"enum": ["CandidateInstance", "OperationalClassReference"]},
         "similarity": {"type": "number", "minimum": 0, "maximum": 1},
         "reasons": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
       }

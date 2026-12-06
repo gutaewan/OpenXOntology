@@ -9,20 +9,21 @@
 | 현재 화면 | 책임 |
 |---|---|
 | 온톨로지 구조 | 좌측 클래스 계층, 중앙 관계 그래프, 우측 선택 클래스의 정의·속성·제약·연결 인스턴스 탐색 |
-| 인스턴스 관계 | 원본 인스턴스, 보존된 SourceRecord·후보, `OperationalClassificationConcept`·reified ontology relation·추론 상황·시간 시나리오·검토 revision과 플랜트 모델 초안·바인딩을 구분해 가시화하고 선택 노드 속성을 오른쪽 패널에 표시 |
-| 운용상황 워크스페이스 | `OPERATIONAL.md` seed와 추가 `CatalogDesignSource` bundle의 분류 개념·관계·rule, 추론 상황, 시간 시나리오와 가능성 평가 검토 |
+| 인스턴스 관계 | 운용 분류 클래스, 원본·실제 인스턴스, 보존된 SourceRecord·후보, reified ontology relation·추론 상황·시간 시나리오·검토 revision과 플랜트 모델 초안·바인딩을 구분해 가시화하고 선택 노드 속성을 오른쪽 패널에 표시 |
+| 운용상황 워크스페이스 | `OPERATIONAL.md` seed와 추가 `CatalogDesignSource` bundle의 직접 클래스 참조·관계·rule, 추론 상황, 시간 시나리오와 가능성 평가 검토 |
 | 독립 Daily Agent 검토함 | 독립 일일 탐색 agent의 proposal batch JSON 가져오기, 신규·정확 중복·유사·온톨로지 정합성 검토와 사람 승인 전달 |
 | 플랜트 모델 구성 | Draft 자산·독립 `PlantModelTargetProfile`·요소·클래스·P-Level·요소 관계·승인 인스턴스 바인딩 작성 및 JSON 교환 |
 
-현재 기준본에는 URI 클래스 346개(Core 71, Domain 274, 기타 1), 이름이 있는
-`rdfs:subClassOf` 관계 465개와 blank-node restriction 24개가 있습니다. 명명된
+현재 워크벤치에는 URI 클래스 362개(Base Core 71, Base Domain 274, Base 기타 1,
+Application 16), 이름이 있는 `rdfs:subClassOf` 관계 471개와 blank-node restriction
+24개가 있습니다. 명명된
 인스턴스와 인스턴스 간 object-property 관계는 각각 0개입니다. 시작점은
 `CoreConcepts`와 `DomainConcepts`입니다. 이름이 있는 부모를 둘 이상 갖는
 클래스가 86개이므로 계층을 엄격한 단일 트리로 표시하지 않습니다.
 
 - 클래스 이름·IRI·정의 검색
 - `rdfs:subClassOf` 상·하위 계층과 다중상속 탐색
-- Core/Domain namespace 구분
+- Core/Domain/Application namespace 구분
 - 선택 클래스의 부모·자식 직접 상속 관계와 설명 표시
 - 클래스·object property·datatype property 개수 표시
 - 포인터 위치 기준 마우스 휠 확대·축소와 빈 공간 드래그 이동
@@ -35,12 +36,12 @@
 - 클래스 계층은 다중 상속 클래스를 대표 경로에 한 번 표시하고 추가 상위 수를
   표시하며, 우측에는 전체 직접 상·하위 관계를 보존
 - 선택 클래스의 직접·상속 object/datatype property domain·range, OWL 익명 restriction과
-  원본 `rdf:type`·분류 개념 `denotesClass`·승인 `approvedAs`·후보 `proposedType`·
+  원본·실제 `rdf:type`·승인 `approvedAs`·후보 `proposedType`·
   플랜트 모델 의미 바인딩을 관계 종류별로 구분해 표시
 - 인스턴스 노드 종류를 UML stereotype으로 표시하고 compact 노드의 승인 상태는
   색으로 축약하되 상태 텍스트는 속성 패널과 노드 `aria-label`에 보존
 - compact 노드의 세 번째 줄과 우측 속성 패널에 실제 OWL `rdf:type`을 표시하고,
-  `denotesClass`·`proposedType`·`semanticClass` 같은 비타입 클래스 연결과 구분
+  직접 class reference·`proposedType`·`semanticClass` 같은 비타입 연결과 구분
 - 전체 보기, 선택 중심, 확대·축소 버튼과 현재 배율 표시
 - `owl:NamedIndividual` 또는 알려진 클래스의 URI 인스턴스와 인스턴스 간
   object-property 관계 추출
@@ -49,7 +50,7 @@
   요소 관계와 승인 인스턴스–요소 바인딩 구성
 - 원본, SourceRecord, 후보, 승인 인스턴스와 플랜트 모델 초안을 별도 표기로 표시
 - `OPERATIONAL.md` seed와 병합된 추가 source의 상세 속성이 있는
-  `OperationalClassificationConcept`·reified ontology relation·rule 및 source
+  Base/Application 운용 분류 class reference·reified ontology relation·rule 및 source
   ID·locator/sourceRef·revision 표시
 - 추가 classification bundle을 Candidate로 원자적 병합하고 동일 항목 skip,
   의미·relation fingerprint 중복 skip, stable ID·source·instance IRI 충돌 전체 거부
@@ -58,12 +59,12 @@
 - 시간 시나리오 step·시간 관계 구성과 승인
 - 후보·승인 항목을 append-only `ReviewDecision`으로 폐기·재검토하고 폐기 상태를
   삭제와 구분해 표시
-- 분류 개념→관계 추론 상황→시간 시나리오→가능성 평가의 승인 진행판과 단계별
+- 분류 클래스→관계 추론 상황→시간 시나리오→가능성 평가의 승인 진행판과 단계별
   후보·승인·폐기·현재 승인 가능 수, 상태 필터와 다음 작업 바로가기를 표시
 - 승인 직후 ReviewDecision ID, 영향받은 하류 항목 수와 현재 승인 가능한 항목을
   별도 live 영역에 표시하고 카드에 입력 승인 수·차단 사유를 표시
 - Gate별 가능성 평가와 구버전 extension case의 읽기 전용 archive 보존
-- 승인 revision과 분류 개념·추론 상황·시간 시나리오 노드를 표시. 실제
+- 승인 revision과 분류 클래스·추론 상황·시간 시나리오 노드를 표시. 실제
   활동·참여자·조건 도메인 인스턴스와 OpenXOntology `rdf:type` 생성은 아직
   구현하지 않음
 - 화면 진입·scope 변경으로 네트워크 요청하지 않고 독립 worker artifact만 가져오기
@@ -185,7 +186,7 @@ dialog에서 제공하며 닫기 버튼과 Escape를 지원하고 닫은 뒤 호
 이 동작은 원본 TTL이나 실제 플랜트 모델 파일을 수정하지 않습니다.
 
 운용상황 워크스페이스도 브라우저 로컬 초안입니다. seed와 추가 classification
-bundle의 분류 개념, relation assertion·rule, 추론 상황·시간 시나리오, 검토 결정과
+bundle의 분류 class reference, relation assertion·rule, 추론 상황·시간 시나리오, 검토 결정과
 가능성 평가를 JSON으로 보존할 수 있지만 원본 OpenXOntology TTL, formal
 Application Ontology vocabulary TTL, 실제 플랜트 모델 파일·파라미터·release를
 직접 수정하지 않습니다. 구버전 extension case는 읽기 전용 archive에만 보존합니다.
@@ -196,8 +197,8 @@ Application Ontology vocabulary TTL, 실제 플랜트 모델 파일·파라미�
 |---|---|---|
 | 전체 맵 | OpenX Core/Domain, Application, Evidence, Situation, Plant Model 범위 | Planned |
 | 클래스 계층 | 상속·다중상속·정의·property·OWL restriction·연결 인스턴스 확인 | Implemented(3-panel) |
-| 인스턴스 관계 | 원본·보존 SourceRecord/후보·`OperationalClassificationConcept`·relation trace·추론 상황·시간 시나리오·모델 초안 관계 확인 | Partial(실제 occurrence graph Planned) |
-| 운용상황 워크스페이스 | 다중 설계 source 분류 개념·relation/rule·추론 상황·시간 시나리오와 평가 | Implemented(local draft) |
+| 인스턴스 관계 | 운용 분류 클래스·원본/실제 instance·보존 SourceRecord/후보·relation trace·추론 상황·시간 시나리오·모델 초안 관계 확인 | Partial(실제 occurrence graph Planned) |
+| 운용상황 워크스페이스 | 다중 설계 source의 직접 class reference·relation/rule·추론 상황·시간 시나리오와 평가 | Implemented(local draft) |
 | 독립 Daily Agent 검토함 | worker artifact 가져오기, 신규성·정합성 검토와 사람 승인 transfer | Implemented(local review) |
 | 상황 시간선 | InitialScene·TriggerEvent·Demand/Action·ObservedResponse·Outcome 전개 | Implemented(local draft) |
 | 출처 계보 | SourceRecord에서 후보·승인 인스턴스까지 역추적 | Implemented(current candidates) |
@@ -212,19 +213,19 @@ Application Ontology vocabulary TTL, 실제 플랜트 모델 파일·파라미�
 `rdfs:subClassOf` 관계(하위 → 상위)만 뜻합니다. Core/Domain/Other는 색상과
 텍스트 배지를 함께 사용합니다.
 
-인스턴스 관계 화면에서는 원본 TTL 인스턴스, 보존된 SourceRecord와
-`SituationCandidate`/`DefectMechanismCandidate`, `OperationalClassificationConcept`·추론 상황·시간 시나리오, 사용자 검토
+인스턴스 관계 화면에서는 운용 분류 class, 원본 TTL/실제 instance, 보존된 SourceRecord와
+`SituationCandidate`/`DefectMechanismCandidate`, 추론 상황·시간 시나리오, 사용자 검토
 revision과 플랜트 모델 초안을 UML stereotype으로 구분합니다. 선택한 노드의
 전체 속성과 상태는 오른쪽 패널에서 확인합니다. compact 노드 면의 승인 상태는
 색으로만 표시하고 승인·후보·폐기 문자열은 반복하지 않지만, 동일 문자열은
 속성 패널과 노드 `aria-label`에 포함합니다. 짧은
-점선(mapping)은 승인 전 `proposedType`, 분류 개념의 `denotesClass`, 초안 요소의
+점선(mapping)은 승인 전 `proposedType`, 초안 요소의
 `semanticClass`와 후보–승인 revision의 `approvedAs`를 나타냅니다. 타입 점선은 원본·승인
-인스턴스의 OpenXOntology `rdf:type`과 분류 개념·관계 추론 상황·시간 시나리오의
-Application Ontology `rdf:type`을 나타냅니다. 각 compact 노드의 세 번째 줄은 실제
+인스턴스의 OpenXOntology `rdf:type`과 관계 추론 상황·시간 시나리오의 Application
+Ontology `rdf:type`을 나타냅니다. 운용 분류는 class 노드 자체로 표시합니다. 각 compact 노드의 세 번째 줄은 실제
 타입이 있으면 `type: 클래스명`을, 매핑만 있으면 관계명과 대상 클래스명을, 둘 다
 없으면 `OWL 타입 없음`을 표시합니다. 현재 로컬 운용상황 워크스페이스는 실제 활동·참여자·조건
-domain occurrence를 materialize하지 않으며, 분류 개념의 `denotesClass`를 해당 Base class의
+occurrence를 materialize하지 않으며 class reference를 실제 instance의
 `rdf:type`으로 오인하지 않습니다. 긴 파선(evidence)은 SourceRecord에서
 후보·승인 인스턴스로 향하는 `supportsCandidate`와 `supportsApproved`이고, 실선은 원본 object property, 초안
 구성·요소 관계와 승인 인스턴스–모델 요소의 `coversSituation`,
@@ -248,7 +249,7 @@ relation role 검사별 결과를 보여주고 전체 상태를
 또는 `NoEligibleRelationSubgraph`를 표시합니다. 승인 표시는 자료의 사실성·인과·
 결함이나 위험도를 자동 확정했다는 뜻이 아닙니다.
 
-운용상황 워크스페이스는 내장·추가 source의 분류 개념 인스턴스, ontology
+운용상황 워크스페이스는 내장·추가 source의 운용 분류 class reference, ontology
 relation/rule, 관계 추론 상황과 시간 시나리오를 별도 영역으로 표시합니다.
 상단 진행판은 각 단계의 전체·후보·승인·폐기 수와 지금 승인 가능한 수를 보여
 줍니다. 분류 개념을 승인하면 새 상황을 임의로 만들거나 자동 승인하지 않고,
@@ -257,8 +258,8 @@ relation/rule, 관계 추론 상황과 시간 시나리오를 별도 영역으�
 승인 버튼은 차단 사유와 함께 비활성화합니다. 승인·폐기·재검토 직후에는 별도
 알림 영역에 ReviewDecision ID, 영향받은 하류 항목 수와 다음 검토 경로를
 표시하므로 일반 무결성 요약에 결과가 덮이지 않습니다.
-분류 개념 상세에는
-code·semantic role·`ClassificationOnly` 상태·source locator/sourceRef·매핑 상태와 대상
+분류 class 상세에는
+code·semantic role·source locator/sourceRef·판정 상태와 직접 class IRI
 클래스뿐 아니라 개념 종류·분류·시간 성격·범위, 적용 대상, 관찰값, 포함/제외
 기준과 파라미터 슬롯을 표시합니다. 슬롯의 실제 값이 없으면
 `RequiredAtMaterialization`로 표시하며 추정값을 만들지 않습니다. 추론 상황
@@ -342,7 +343,7 @@ CombinationAssessment Gate·가정·판정
 
 ## 운용상황 워크스페이스 목표 완료 조건 (`REQ-OPS-001`, `REQ-OPS-004`~`REQ-OPS-012`, `REQ-REV-004`~`REQ-REV-005`, `REQ-MDL-007`, `REQ-APP-005`)
 
-다음은 승인된 목표 완료 조건입니다. 로컬 작업공간은 분류 개념 인스턴스,
+다음은 승인된 목표 완료 조건입니다. 로컬 작업공간은 운용 분류 클래스 참조,
 명시 관계·추론 규칙, 관계 추론 상황, 시간 시나리오, 검토 revision과 가능성
 평가를 구분합니다. 실제 사건 occurrence를 구성하는 활동·참여자·조건
 도메인 인스턴스의 OWL `rdf:type` materialization과 Application Ontology instance
@@ -354,19 +355,17 @@ revision에 고정되지만 동일 stable ID의 다중 revision 보관·전환 U
 
 - 기준 `OPERATIONAL.md`와 추가 `CatalogDesignSource`의 stable ID·revision·checksum·
   locator/sourceRef를 표시한다.
-- `operational-classification-bundle` 1.0.0을 별도 병합 경로로 가져오고 새 개념은
+- `operational-classification-bundle` 1.0.0을 별도 병합 경로로 가져오고 새 클래스 참조는
   항상 Candidate로 반입한다. 기존 작업공간과 같은 ID·revision·내용, 같은 의미
   fingerprint의 다른 ID와 같은 relation fingerprint는 건너뛴다. 입력 bundle 내부
   stable ID·의미 fingerprint·relation ID/fingerprint 중복, 같은 stable ID의 다른
   내용, 동일 CatalogDesignSource ID의 다른 revision·내용 또는 instance IRI 충돌은
   기존 작업공간을 바꾸지 않고 전체 거부한다.
-- 이미 알고 있는 분류 개념은 안정적 ID·revision·code·role·정의·출처,
-  `rdf:type app:OperationalClassificationConcept`,
-  `occurrenceStatus=ClassificationOnly`와 mapping status를 가진 인스턴스로
-  표시한다. `Exact/Close`에는 `denotesClass` target을 표시하고,
-  `ExtensionNeeded/Rejected`에는 target 부재와 사유를 표시한다. OpenXOntology
-  domain class의 `rdf:type`으로 표시하지 않는다.
-- 각 분류 개념은 `OperationalConceptDetail-v1`의 개념 종류·분류·시간 성격·범위,
+- 이미 알고 있는 분류는 안정적 ID·revision·code·role·정의·출처와 `classIri`를
+  가진 카탈로그 레코드로 표시한다. `Exact/Close`는 OpenXOntology class를 직접
+  참조하고 `ApplicationSubclass`는 정식 `rdfs:subClassOf` 선언이 있는 Application
+  class만 허용한다. `Rejected`는 추론 입력에서 제외한다.
+- 각 분류 class record는 `OperationalConceptDetail-v1`의 개념 종류·분류·시간 성격·범위,
   적용 대상·관찰값·포함/제외 기준과 출처가 있는 파라미터 슬롯을 가진다. 값이
   정해지지 않은 슬롯은 occurrence materialization 전까지 채우거나 추정하지 않는다.
 - 사용자가 상황을 직접 조립하는 입력과 무작위·Cartesian product 조합은 제공하지
@@ -374,7 +373,7 @@ revision에 고정되지만 동일 stable ID의 다중 revision 보관·전환 U
   profile로 predicate 허용 목록, endpoint dimension, 역할·유일성·cardinality와
   rule을 적용해 만족하는 연결 star graph만 관계 추론 상황으로 만든다. hierarchy,
   property path와 `requires/excludes` closure는 후속 profile 범위다.
-- 추가 개념에 relation assertion이 없으면 목록·검토에는 표시하되 이름·차원·
+- 추가 클래스에 relation assertion이 없으면 목록·검토에는 표시하되 이름·차원·
   OpenX 매핑만으로 관계나 상황을 임의 생성하지 않는다.
 - 관계 추론 상황마다 사용한 개체 revision·간선·rule version, 충족 제약과
   제외·누락 이유, Base/Application Ontology checksum과 engine/profile version이
@@ -396,11 +395,11 @@ revision에 고정되지만 동일 stable ID의 다중 revision 보관·전환 U
 - 값이나 관계가 부족하면 `Undetermined`로 두고 속도·TTC·마찰계수 등을 자동
   추정하지 않는다.
 - 활성 `PlantModelExtensionCase` 생성·승인·선택·그래프 투영을 제공하지 않는다.
-  작업공간 2.1.0에는 활성 `extensionCases` collection이 없고, 구버전 extension
+  작업공간 3.0.0에는 활성 `extensionCases` collection이 없고, 구버전 extension
   case와 관련 결정은 읽기 전용 `retiredArtifacts`로 이전한다.
 - 플랜트 모델 자산·대상 profile·요소·관계·P-Level과 승인 인스턴스 바인딩은
   독립 구성 기능으로 유지한다.
-- 동일 설계 source·분류 개념 revision·관계·rule version에서 같은 연결 subgraph가
+- 동일 설계 source·분류 class revision·관계·rule version에서 같은 연결 subgraph가
   다시 도출되면 결정적 fingerprint로 중복을 차단한다. 시간 시나리오 중복은
   참조 상황 revision·step·시간 관계의 graph signature로 차단한다.
 - legacy ID는 import migration에서만 alias로 읽고 신규 데이터에는 발급하지

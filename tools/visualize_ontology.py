@@ -25,6 +25,7 @@ DEFAULT_CLASSIFICATION_BUNDLE_EXAMPLE = ROOT / "data" / "operational_classificat
 
 CORE_NAMESPACE = "http://ontology.asam.net/ontologies/Core#"
 DOMAIN_NAMESPACE = "http://ontology.asam.net/ontologies/Domain#"
+APPLICATION_NAMESPACE = "urn:openxontology:application#"
 
 
 def load_graph(path: Path) -> Graph:
@@ -47,10 +48,10 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
     if (
         not isinstance(value, dict)
         or value.get("kind") != "operational-instance-workspace"
-        or value.get("schemaVersion") != "2.2.0"
+        or value.get("schemaVersion") != "3.0.0"
     ):
         raise ValueError(
-            "Operational seed must be an operational-instance-workspace schema 2.2.0"
+            "Operational seed must be an operational-instance-workspace schema 3.0.0"
         )
     source = value.get("designSource")
     if not isinstance(source, dict) or source.get("path") != "OPERATIONAL.md":
@@ -145,8 +146,8 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
     actual_application_sha256 = hashlib.sha256(DEFAULT_APPLICATION_ONTOLOGY.read_bytes()).hexdigest()
     if application_sha256 != actual_application_sha256:
         raise ValueError("Operational seed application ontology SHA-256 does not match OpenXApplicationOntology.ttl")
-    if profile.get("applicationOntologyVersion") != "0.2.0":
-        raise ValueError("Operational seed application ontology version must be 0.2.0")
+    if profile.get("applicationOntologyVersion") != "0.3.0":
+        raise ValueError("Operational seed application ontology version must be 0.3.0")
     return value
 
 
@@ -168,6 +169,8 @@ def ontology_layer(iri: str) -> str:
         return "Core"
     if iri.startswith(DOMAIN_NAMESPACE):
         return "Domain"
+    if iri.startswith(APPLICATION_NAMESPACE):
+        return "Application"
     return "Other"
 
 
@@ -234,7 +237,7 @@ def extract_dataset(graph: Graph) -> Dict[str, object]:
     edges.sort(key=lambda edge: (edge["source"], edge["target"], edge["type"]))
     layer_counts = {
         layer: sum(1 for node in nodes if node["layer"] == layer)
-        for layer in ("Core", "Domain", "Other")
+        for layer in ("Core", "Domain", "Application", "Other")
     }
     object_property_iris = {
         subject
@@ -675,6 +678,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     operational_seed_path = args.operational_seed.expanduser().resolve()
     try:
         graph = load_graph(input_path)
+        if input_path == DEFAULT_ONTOLOGY.resolve():
+            graph.parse(DEFAULT_APPLICATION_ONTOLOGY, format="turtle")
         dataset = write_visualization(
             graph,
             output_path,

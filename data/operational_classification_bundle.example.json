@@ -50,9 +50,9 @@
           }
         ]
       },
-      "mappingStatus": "ExtensionNeeded",
-      "openXClassIri": "",
-      "mappingReason": "현재 OpenXOntology의 Decelerate는 관찰된 실제 반응이므로 제동 요구 분류 개념은 Application Ontology 확장이 필요하다.",
+      "mappingStatus": "ApplicationSubclass",
+      "classIri": "urn:openxontology:application#BrakeDemand",
+      "mappingReason": "현재 OpenXOntology의 Decelerate는 관찰된 실제 반응이므로 제동 요구는 Application Ontology의 BrakeDemand 하위 클래스를 직접 참조한다.",
       "sourceRef": "External example: https://example.org/openxontology/catalog/brake-demand#factor-brake-demand",
       "reviewStatus": "Candidate"
     }

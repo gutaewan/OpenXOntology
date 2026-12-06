@@ -660,7 +660,7 @@ def factor_refs_for_frame(frame: Mapping[str, Any], seed: Mapping[str, Any]) -> 
     result: List[Dict[str, str]] = []
     for marker, role in wanted:
         for factor in seed.get("factors", []):
-            match = factor.get("openXClassIri") == marker if marker and marker != "power-limit" else False
+            match = factor.get("classIri") == marker if marker and marker != "power-limit" else False
             if role == "reportedDemand" and factor.get("semanticRole") == "control-demand":
                 match = True
             if marker == "power-limit" and factor.get("id") == "OS-L1-I03-POWER-LIMIT":
@@ -781,11 +781,11 @@ def similar_refs(frame: Mapping[str, Any], fingerprint: str, state: Mapping[str,
                 "reasons": reasons,
             })
     for factor in seed.get("factors", []):
-        if factor.get("openXClassIri") and factor.get("openXClassIri") == frame["proposedTypeIri"]:
+        if factor.get("classIri") and factor.get("classIri") == frame["proposedTypeIri"]:
             result.append({
                 "id": str(factor.get("id")),
                 "revision": str(factor.get("revision")),
-                "kind": "OperationalClassificationConcept",
+                "kind": "OperationalClassReference",
                 "similarity": 0.7,
                 "reasons": ["같은 OpenXOntology class에 매핑된 기존 분류 prototype이며 외부 occurrence 후보와 동일 개체로 병합하지 않습니다."],
             })

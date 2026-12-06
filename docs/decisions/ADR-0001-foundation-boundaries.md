@@ -14,7 +14,7 @@
 결정 21의 활성 `PlantModelExtensionCase` 승격은 `REQ-MDL-007`과
 `REQ-APP-004`로 대체되었습니다. 현재 수직 슬라이스는 승인·평가된 운용상황에서
 끝나며, 플랜트 모델 구성과 승인 인스턴스–요소 바인딩은 독립 기능으로 유지합니다.
-구버전 확장 사례와 관련 결정은 삭제하지 않고 작업공간 2.1.0의 읽기 전용
+구버전 확장 사례와 관련 결정은 삭제하지 않고 작업공간 3.0.0의 읽기 전용
 `retiredArtifacts`로 이전합니다. 이 메모는 아래 역사적 결정문을 삭제하지 않고
 현재 적용 범위만 한정합니다.
 
@@ -26,6 +26,15 @@
 사용자가 artifact JSON을 워크벤치로 가져오며 사람의 명시적 승인 전에는 운용상황
 작업공간이 바뀌지 않습니다. `REQ-SRC-005`와 `REQ-APP-004`는 이력 보존 상태의
 `Superseded`입니다. 아래 결정 13과 16은 당시 기준선의 역사 기록입니다.
+
+## 1.1.0 직접 클래스 사용 대체 메모
+
+결정 18의 분류 래퍼 인스턴스 모델은 `REQ-ONT-002`로 대체되었습니다. 운용 분류는
+OpenXOntology class를 직접 사용하고, 원본보다 세분된 의미만 Application Ontology
+v0.3의 명시적 `rdfs:subClassOf` class로 정의합니다. 실제 상황이 구체화될 때만
+선택한 class의 instance와 `rdf:type`을 생성합니다. Application Ontology에는 관계
+추론 상황·시간 시나리오·규칙/계보·출처/검토/revision을 둡니다. 아래 결정 18은
+당시 기준선의 역사 기록이며 신규 데이터에는 적용하지 않습니다.
 
 ## 배경
 
@@ -75,7 +84,7 @@
     `CatalogDesignSource`이다. 이는 실제 사건의 증거가 아니라 분류·관계 설계
     근거이며 기준 commit에 포함해 고정하기 전에는 승인 graph 기준으로 사용하지
     않는다.
-18. 알려진 분류 개념은 `OperationalClassificationConcept` 온톨로지 인스턴스로
+18. (1.1.0에서 대체된 역사적 경계) 알려진 분류 개념은 `OperationalClassificationConcept` 온톨로지 인스턴스로
     관리하고 `occurrenceStatus=ClassificationOnly`, 안정적 ID와 class mapping으로
     실제 사건 `DomainOccurrence`와 구분한다.
 19. 승인 기록은 별도 불변 revision으로 유지한다. `ReviewDecision`을 분류 개념,

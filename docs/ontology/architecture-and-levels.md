@@ -16,9 +16,11 @@
 ### Application Ontology
 
 [`ontology/OpenXApplicationOntology.ttl`](../../ontology/OpenXApplicationOntology.ttl)은
-원본을 읽기 전용으로 import/reuse합니다. v0.2 TTL은 현재 수직 슬라이스의
-`OperationalClassificationConcept`, reified `OntologyRelationAssertion`, 관계
-rule/profile, `InferredOperationalSituation`, `TemporalScenario`를 formalize합니다.
+원본을 읽기 전용으로 import/reuse합니다. v0.3 TTL은 원본에 없는 세부 분류
+하위 클래스, reified `OntologyRelationAssertion`, 관계 rule/profile,
+`InferredOperationalSituation`, `TemporalScenario`, 출처·검토·revision을
+formalize합니다. OpenXOntology에 이미 있는 운용 분류는 Application Ontology
+인스턴스로 감싸지 않고 해당 `owl:Class`를 직접 사용합니다.
 이 operational core class/property vocabulary의 source of truth는 TTL이며 seed
 JSON은 그 IRI·version·checksum과 versioned closed-world constraint profile을
 참조합니다.
@@ -34,8 +36,8 @@ formalize합니다.
 - 사례·상황: `IncidentCase`, `SituationCandidate`, `DefectMechanismCandidate`,
   `OntologyCandidateProposal`, `OntologyConsistencyCheck`, `OperationalCandidateTransfer`,
   `ApprovedOperationalSituation`, `ApprovedOntologyInstance`
-- 운용상황 확장: `CatalogDesignSource`, `OperationalClassificationConcept`,
-  `DomainOccurrence`, `OntologyRelationAssertion`,
+- 운용상황 확장: `CatalogDesignSource`, Base/Application 운용 분류 class,
+  `OntologyRelationAssertion`,
   `RelationInferenceRule`, `InferredOperationalSituation`, `TemporalScenario`,
   `SceneSnapshot`, `ScenarioStep`, `CombinationAssessment`
 - 제어·반응: `BrakeDemand`, `PropulsionDemand`, `BrakingResponse`,
@@ -92,13 +94,12 @@ OperationalCandidateTransfer
   | transferStatus NoEligibleRelationSubgraph
 
 ReviewDecision(Approved)
-→ approves immutable Classification / Relation / Situation / Scenario revision
+→ approves immutable ClassReference / Relation / Situation / Scenario revision
 
-OperationalClassificationConcept
-→ occurrenceStatus ClassificationOnly
-→ denotesClass OpenXOntologyClass
+OperationalClassReference
+→ classIri OpenXOntologyClass | ApplicationSubclass
 OntologyRelationAssertion
-→ subjectPrototype / intendedPredicate IRI / objectPrototype
+→ subjectClass / intendedPredicate IRI / objectClass
 RelationInferenceRule + OntologyRelationAssertion
 → derives InferredOperationalSituation(reviewStatus Candidate)
 ReviewDecision(Approved)
@@ -111,9 +112,8 @@ ApprovedOperationalSituation / ApprovedOntologyInstance
 → mayBindTo PlantModelElement
 InferredOperationalSituation / TemporalScenario
 → mayMaterializeDomainGraph Activity / Participant / Condition
-Domain instance
-→ rdf:type OpenXOntologyClass
-→ instantiatesPrototype OperationalClassificationConcept
+Actual situation instance
+→ rdf:type selected OpenXOntologyClass | ApplicationSubclass
 SourceRecord
 → supportsApproved ApprovedOperationalSituation / ApprovedOntologyInstance
 
@@ -127,15 +127,16 @@ ApprovedOperationalSituation / ApprovedOntologyInstance
 현재 수직 슬라이스는 `CombinationAssessment`까지이며 활성
 `PlantModelExtensionCase`를 생성하지 않습니다. 플랜트 모델 자산·대상 profile·
 요소·관계·P-Level과 승인 인스턴스 바인딩은 별도 구성 기능으로 유지합니다.
-구버전 확장 사례와 해당 결정은 운용상황 작업공간 2.1.0의 읽기 전용
+구버전 확장 사례와 해당 결정은 운용상황 작업공간 3.0.0의 읽기 전용
 `retiredArtifacts`에만 보존합니다.
 
-위 `mayMaterializeDomainGraph`와 domain-instance `rdf:type`은 승인된 목표
-아키텍처입니다. `OperationalClassificationConcept`와 관계 추론 결과는 실제 사건
-occurrence가 아니므로 그 자체를 `Activity`·`Participant`·`Condition`으로
-타입화하지 않습니다. `OntologyRelationAssertion`도 prototype 참조와 intended
-predicate IRI를 담은 reified template이며 OpenXOntology base predicate triple이
-아닙니다. intended predicate는 Base 또는 Application Ontology TTL에 선언되어야
+위 `mayMaterializeDomainGraph`와 실제 상황 instance의 `rdf:type`은 승인된 목표
+아키텍처입니다. 분류 단계에서는 class를 직접 참조할 뿐 분류용 OWL instance를
+만들지 않습니다. 관계 추론 결과도 실제 사건 occurrence가 아니므로 그 자체를
+`Activity`·`Participant`·`Condition`으로 타입화하지 않습니다.
+`OntologyRelationAssertion`은 subject/object class와 intended predicate IRI를 담은
+reified 추론 설계 기록이며 OpenXOntology base predicate triple이 아닙니다.
+intended predicate는 Base 또는 Application Ontology TTL에 선언되어야
 하며, base triple은 실제 occurrence graph를 materialize할 때만 생성합니다.
 별도 occurrence graph materialization과 정식 OWL assertion 내보내기는 후속
 범위이며, 구현·검증되기 전까지 `REQ-OPS-005`는 `Approved` 상태를 유지합니다.
@@ -212,7 +213,7 @@ Claim·IncidentCase를 자동 생성하지 않고 `supportsCandidate`로 후보�
   후보 schema와 관계 추론 상황 schema는 서로 다른 provenance와
   fingerprint version을 사용하며 암묵적으로 병합하지 않는다.
 
-## 분류 인스턴스·관계 추론·시간 시나리오
+## 분류 클래스·관계 추론·시간 시나리오
 
 운용상황 구성 단계는 E/O/P-Level과 독립적입니다. 기존 OS-L1/2/3 명칭은
 호환용 legacy ID에서만 보존하고, 상세 기준과 구현 순서는
@@ -220,21 +221,20 @@ Claim·IncidentCase를 자동 생성하지 않고 `supportsCandidate`로 후보�
 
 | 단계 | 의미 | 권장 엔티티 |
 |---|---|---|
-| 분류 개념 인스턴스 | 행동·도로·환경·참여자·차량 상태·사건의 알려진 분류 값 | `OperationalClassificationConcept` |
+| 운용 분류 클래스 | 행동·도로·환경·참여자·차량 상태·사건의 알려진 분류 값 | OpenXOntology class 또는 Application subclass |
 | 관계 추론 상황 | ontology relation assertion과 rule을 만족하는 연결된 subgraph; 후보/승인은 review status와 결정으로 구분 | `InferredOperationalSituation` |
 | 시간 시나리오 | 초기 Scene→사건→반응→결과의 시간적 전개 | `TemporalScenario` |
 
-분류 개념 인스턴스는 `rdf:type app:OperationalClassificationConcept`,
-`occurrenceStatus=ClassificationOnly`를 가지며 `Exact`, `Close`,
-`ExtensionNeeded`, `Rejected` 중 하나의 상태로 OpenXOntology class에
-`denotesClass` mapping합니다. `Exact/Close`에는 target 한 개가 필수이고,
-`ExtensionNeeded`는 Application class 선언 전 target 없이 사유만 가질 수 있으며
-`Rejected`는 mapping을 만들지 않습니다. OpenXOntology domain class의 `rdf:type`은
-실제 `DomainOccurrence`에만 사용합니다.
+분류 카탈로그 레코드는 `classIri`로 OpenXOntology class를 직접 참조하며 `Exact`,
+`Close`, `ApplicationSubclass`, `Rejected` 중 하나의 상태를 가집니다.
+`ApplicationSubclass`는 Application Ontology에 실제 `owl:Class`와
+`rdfs:subClassOf`가 선언된 뒤에만 사용할 수 있고, target 없는 임시 확장은
+허용하지 않습니다. 선택한 class의 `rdf:type`은 실제 상황 instance가 생길 때만
+사용합니다.
 관계 추론 상황 identity는 rule version, node revision, predicate IRI와 제약을
 정렬하고 Base/Application Ontology checksum, inference engine과 entailment/
 closed-world profile version을 포함한 graph fingerprint입니다. 시간 시나리오 identity는 순서가 있는
-Scene/Event/Transition graph signature입니다. `OperationalClassificationConcept`와 실제 사고
+Scene/Event/Transition graph signature입니다. 분류 class reference와 실제 사고
 occurrence, 시간 시나리오와 시험·시뮬레이션 `ScenarioExecution`은 각각
 분리합니다.
 

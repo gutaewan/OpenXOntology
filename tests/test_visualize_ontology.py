@@ -72,7 +72,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertEqual(self.dataset["stats"]["datatypeProperties"], 0)
         self.assertEqual(self.dataset["stats"]["namedInstances"], 2)
         self.assertEqual(self.dataset["stats"]["instanceRelations"], 1)
-        self.assertEqual(self.dataset["stats"]["layers"], {"Core": 1, "Domain": 4, "Other": 0})
+        self.assertEqual(self.dataset["stats"]["layers"], {"Core": 1, "Domain": 4, "Application": 0, "Other": 0})
 
         nodes = {node["label"]: node for node in self.dataset["nodes"]}
         self.assertEqual(nodes["Vehicle"]["comment"], "A test vehicle.")
@@ -130,7 +130,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         seed = load_operational_seed(DEFAULT_OPERATIONAL_SEED)
 
         self.assertEqual(seed["kind"], "operational-instance-workspace")
-        self.assertEqual(seed["schemaVersion"], "2.2.0")
+        self.assertEqual(seed["schemaVersion"], "3.0.0")
         self.assertEqual(seed["operationalCandidateTransfers"], [])
         self.assertEqual(seed["designSource"]["path"], "OPERATIONAL.md")
         self.assertEqual(seed["designSource"]["kind"], "CatalogDesignSource")
@@ -169,7 +169,9 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertEqual(len(rules), 1)
         self.assertEqual(len(scenarios), 3)
         self.assertGreaterEqual(len(assessments), 2)
-        self.assertEqual(seed["inferenceProfile"]["applicationOntologyVersion"], "0.2.0")
+        self.assertEqual(seed["inferenceProfile"]["applicationOntologyVersion"], "0.3.0")
+        self.assertEqual(seed["classReferenceModel"]["kind"], "DirectOntologyClassReference")
+        self.assertTrue(all(factor["classIri"] for factor in factors))
 
         for items in (factors, assertions, role_schemas, constraints, rules, scenarios, assessments):
             ids = [item["id"] for item in items]
@@ -248,7 +250,7 @@ class VisualizeOntologyTests(unittest.TestCase):
                 json.dumps(
                     {
                         "kind": "operational-instance-workspace",
-                        "schemaVersion": "2.2.0",
+                        "schemaVersion": "3.0.0",
                         "designSource": {"path": "news.json"},
                         "factors": [],
                         "situationPatterns": [],
@@ -456,7 +458,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("const classTreePrimaryParent = new Map()", rendered)
         self.assertIn("function classLinkedInstances(classIri)", rendered)
         self.assertIn('"rdf:type + subClassOf*"', rendered)
-        self.assertIn('relation: "denotesClass"', rendered)
+        self.assertIn('relation: "classReference"', rendered)
         self.assertIn('relation: "approvedAs"', rendered)
         self.assertIn('relation: "proposedType"', rendered)
         self.assertIn("function classPropertyEntries(node)", rendered)
@@ -736,8 +738,9 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn("function scenarioPatternFingerprint", rendered)
         self.assertIn("function assessOperationalCombination", rendered)
         self.assertIn("openxontology-operational-workspace-v1", rendered)
-        self.assertIn('const OPERATIONAL_SCHEMA_VERSION = "2.2.0";', rendered)
+        self.assertIn('const OPERATIONAL_SCHEMA_VERSION = "3.0.0";', rendered)
         self.assertIn("function migrateOperationalWorkspaceV21", rendered)
+        self.assertIn("function migrateOperationalWorkspaceV22", rendered)
         self.assertIn("operationalCandidateTransfers", rendered)
         self.assertIn('const CLASSIFICATION_BUNDLE_SCHEMA_VERSION = "1.0.0";', rendered)
         self.assertIn('"kind":"operational-classification-bundle"', rendered)
@@ -769,9 +772,11 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertIn('label: "supportsApproved"', rendered)
         self.assertIn('label: "proposedType"', rendered)
         self.assertIn('label: "rdf:type"', rendered)
-        self.assertIn('label: "denotesClass"', rendered)
+        self.assertIn('label: "selectsClass"', rendered)
+        self.assertIn('label: `usesClass:${role.role}`', rendered)
         self.assertIn('label: "semanticClass"', rendered)
-        self.assertIn('rdfTypeIris: ["urn:openxontology:application#OperationalClassificationConcept"]', rendered)
+        self.assertIn('kind: "OperationalClassReference"', rendered)
+        self.assertNotIn('rdfTypeIris: ["urn:openxontology:application#OperationalClassificationConcept"]', rendered)
         self.assertIn('rdfTypeIris: ["urn:openxontology:application#InferredOperationalSituation"]', rendered)
         self.assertIn('rdfTypeIris: ["urn:openxontology:application#TemporalScenario"]', rendered)
         self.assertIn("SituationCandidate", rendered)
@@ -825,7 +830,7 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertEqual(dataset["stats"]["instanceRelations"], 0)
         self.assertEqual(
             dataset["stats"]["layers"],
-            {"Core": 71, "Domain": 274, "Other": 1},
+            {"Core": 71, "Domain": 274, "Application": 0, "Other": 1},
         )
         nodes = {node["label"]: node for node in dataset["nodes"]}
         self.assertEqual(len(nodes["ChangeLane"]["parents"]), 4)

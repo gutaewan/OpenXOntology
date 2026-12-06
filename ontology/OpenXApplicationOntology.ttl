@@ -6,10 +6,10 @@
 
 <urn:openxontology:application> a owl:Ontology ;
     owl:imports <http://ontology.asam.net/ontologies/OpenXOntology.owl> ;
-    owl:versionIRI <urn:openxontology:application:0.1.0> ;
-    owl:versionInfo "Version 0.1.0" ;
+    owl:versionIRI <urn:openxontology:application:0.2.0> ;
+    owl:versionInfo "Version 0.2.0" ;
     rdfs:label "OpenX Operational Application Ontology"@en ;
-    rdfs:comment "OpenXOntology를 수정하지 않고 운용 분류 prototype, reified 관계 assertion, 관계 추론 상황과 시간 시나리오를 연결하는 최소 Application Ontology vocabulary."@ko .
+    rdfs:comment "OpenXOntology를 수정하지 않고 운용 분류 prototype의 상세 속성, reified 관계 assertion, 관계 추론 상황과 시간 시나리오를 연결하는 Application Ontology vocabulary."@ko .
 
 
 #################################################################
@@ -24,12 +24,40 @@ app:OperationalClassificationConcept a owl:Class ;
     owl:disjointWith app:DomainOccurrence ;
     rdfs:label "Operational classification concept"@en ;
     rdfs:comment "운용상황 분류 어휘를 나타내는 prototype 개체. OpenXOntology domain class의 실제 occurrence가 아니며, 매핑이 확정된 경우 denotesClass로 최대 하나의 class를 지시한다."@ko ;
-    rdfs:subClassOf [
-        a owl:Restriction ;
-        owl:onProperty app:denotesClass ;
-        owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
-        owl:onClass owl:Class
-    ] .
+    rdfs:subClassOf
+        [
+            a owl:Restriction ;
+            owl:onProperty app:denotesClass ;
+            owl:maxQualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass owl:Class
+        ] ,
+        [
+            a owl:Restriction ;
+            owl:onProperty app:hasDetailProfile ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onClass app:ConceptDetailProfile
+        ] .
+
+app:ConceptDetailProfile a owl:Class ;
+    rdfs:label "Concept detail profile"@en ;
+    rdfs:comment "분류 개념의 종류·적용 대상·시간 성격·관찰값·포함/제외 기준과 플랜트 모델 파라미터 슬롯을 구조화한 설명 프로필."@ko .
+
+app:ConceptParameterSlot a owl:Class ;
+    rdfs:label "Concept parameter slot"@en ;
+    rdfs:comment "실제 occurrence 또는 플랜트 모델에 연결할 때 값을 채워야 하는 정량·상태 파라미터 자리. 알려지지 않은 값을 임의로 추정하지 않는다."@ko ;
+    rdfs:subClassOf
+        [
+            a owl:Restriction ;
+            owl:onProperty app:parameterName ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string
+        ] ,
+        [
+            a owl:Restriction ;
+            owl:onProperty app:valueStatus ;
+            owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger ;
+            owl:onDataRange xsd:string
+        ] .
 
 app:OntologyRelationAssertion a owl:Class ;
     rdfs:label "Ontology relation assertion"@en ;
@@ -119,6 +147,16 @@ app:denotesClass a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:range owl:Class ;
     rdfs:label "denotes class"@en ;
     rdfs:comment "분류 prototype이 지시하는 OpenXOntology 또는 Application Ontology class. 해당 class를 prototype의 rdf:type으로 사용하지 않는다."@ko .
+
+app:hasDetailProfile a owl:ObjectProperty , owl:FunctionalProperty ;
+    rdfs:domain app:OperationalClassificationConcept ;
+    rdfs:range app:ConceptDetailProfile ;
+    rdfs:label "has detail profile"@en .
+
+app:hasParameterSlot a owl:ObjectProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range app:ConceptParameterSlot ;
+    rdfs:label "has parameter slot"@en .
 
 app:subjectPrototype a owl:ObjectProperty , owl:FunctionalProperty ;
     rdfs:domain app:OntologyRelationAssertion ;
@@ -260,6 +298,76 @@ app:ontologyChecksum a owl:DatatypeProperty ;
     rdfs:domain app:InferenceProvenance ;
     rdfs:range xsd:string ;
     rdfs:label "ontology checksum"@en .
+
+app:detailProfileVersion a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "detail profile version"@en .
+
+app:conceptKind a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "concept kind"@en .
+
+app:categoryLabel a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "category label"@en .
+
+app:scopeNote a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "scope note"@en .
+
+app:temporalNature a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "temporal nature"@en .
+
+app:appliesTo a owl:DatatypeProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "applies to"@en .
+
+app:observableProperty a owl:DatatypeProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "observable property"@en .
+
+app:inclusionCriterion a owl:DatatypeProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "inclusion criterion"@en .
+
+app:exclusionCriterion a owl:DatatypeProperty ;
+    rdfs:domain app:ConceptDetailProfile ;
+    rdfs:range xsd:string ;
+    rdfs:label "exclusion criterion"@en .
+
+app:parameterName a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptParameterSlot ;
+    rdfs:range xsd:string ;
+    rdfs:label "parameter name"@en .
+
+app:quantityKind a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptParameterSlot ;
+    rdfs:range xsd:string ;
+    rdfs:label "quantity kind"@en .
+
+app:unitSymbol a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptParameterSlot ;
+    rdfs:range xsd:string ;
+    rdfs:label "unit symbol"@en .
+
+app:valueStatus a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptParameterSlot ;
+    rdfs:range xsd:string ;
+    rdfs:label "value status"@en .
+
+app:parameterDescription a owl:DatatypeProperty , owl:FunctionalProperty ;
+    rdfs:domain app:ConceptParameterSlot ;
+    rdfs:range xsd:string ;
+    rdfs:label "parameter description"@en .
 
 
 #################################################################

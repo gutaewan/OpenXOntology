@@ -30,11 +30,11 @@ OPERATIONAL.md CatalogDesignSource revision 고정
 | Claim & Incident | 본문 이용권과 근거가 있을 때만 원문 위치를 가진 주장과 동일 사건 묶음 관리 |
 | Candidate Instance Generation | SourceRecord에서 `SituationCandidate`/`DefectMechanismCandidate`를 결정적 ID로 자동 생성하고 exact fingerprint 중복을 제거 |
 | Ontology Mapping | 기존 엔티티 재사용·신설·제안 클래스·관계 후보와 배치 이유 제안 |
-| Situation Review | 후보의 승인·수정·보류·병합·분리·기각 |
-| Operational Situation Workspace | 분류 개념 인스턴스와 ontology relation·rule, 관계 추론 상황, 시간 시나리오 revision을 검토 |
+| Situation Review | 후보의 승인·수정·보류·병합·분리와 append-only 폐기·재검토 |
+| Operational Situation Workspace | 상세 profile이 있는 분류 개념 인스턴스와 ontology relation·rule, 자연어 관계 추론 상황, 시간 시나리오 revision을 검토 |
 | Relation Inference | 연결된 상황 graph를 결정적으로 생성. local v1은 명시 assertion의 predicate·끝점 차원·역할·cardinality를 closed-world로 검사하고, hierarchy/property path와 `requires/excludes` closure는 후속 profile로 확장 |
 | Combination Assessment | 구조·의미·시간·물리·모델 적용성 Gate와 가정·판정 근거 관리 |
-| Ontology & Model Workbench | 온톨로지 구조·원본 인스턴스·플랜트 모델 초안과 의미 바인딩 탐색·구성 |
+| Ontology & Model Workbench | 전체 폭 그래프에서 온톨로지 구조·원본 인스턴스·플랜트 모델 초안과 의미 바인딩을 탐색하고, 더블클릭한 노드의 직접 연결 관계에 집중 |
 | Impact Explorer | 논리·증거·규칙·모델·검증·출력 영향 표시 |
 | Plant Model Registry | 모델 asset·revision·독립 `PlantModelTargetProfile`·요소·파라미터·유효영역 관리 |
 | Model Gap & Change | 승인 상황이 요구하는 표현과 모델 부족분·변경 요청 관리 |
@@ -44,9 +44,11 @@ OPERATIONAL.md CatalogDesignSource revision 고정
 ## 그래프 경계
 
 - Base graph: ASAM OpenXOntology, 읽기 전용
-- Application vocabulary graph: `ontology/OpenXApplicationOntology.ttl`의 versioned
-  class/property 정의. seed JSON의 `app:*` 문자열은 이 graph를 참조하며 대체하지 않음
-- Design graph: `CatalogDesignSource`, `OperationalClassificationConcept`와 source revision 계보
+- Application vocabulary graph: `ontology/OpenXApplicationOntology.ttl` v0.2의
+  versioned class/property 정의. seed JSON의 `app:*` 문자열은 이 graph를 참조하며
+  대체하지 않음
+- Design graph: `CatalogDesignSource`, 상세 `ConceptDetailProfile`과 파라미터 슬롯이
+  연결된 `OperationalClassificationConcept`, source revision 계보
 - Relation graph: revision이 고정된 reified ontology relation assertion, inference rule, 검토 상태와 derivation trace
 - Source graph: 자료 메타데이터, snapshot, 이용권
 - Claim graph: 자료가 주장한 내용과 상충 관계
@@ -160,6 +162,18 @@ revision을 동시에 보관·전환하거나 `supersedes` 사슬을 작성하�
 후속 범위이며, 현재 승인된 내용은 fingerprint로 변조를 탐지하고 하류 승인 항목이
 있는 상류 revision의 재검토 재개를 차단합니다.
 
+운용상황 작업 항목의 폐기는 삭제가 아니라 `Discarded` append-only
+`ReviewDecision`입니다. 폐기된 revision과 fingerprint는 감사 graph와 JSON에
+남고 활성 승인·평가·확장 입력에서만 제외됩니다. 다시 사용하려면 새
+`Reopened` 결정을 추가하며, 승인된 하류 항목이 있는 상류 revision은 하류 승인을
+먼저 재검토해야 합니다. 공개자료 승인 취소의 `Revoked`와 운용상황 후보 폐기의
+`Discarded`는 서로 다른 수명주기입니다. 잘못된 최초 `Reopened`, 동일 결정 반복,
+`Discarded → Approved` 직접 전이는 가져오기와 저장 시 거부하며, 브라우저 저장이
+실패하면 메모리 변경도 적용하지 않는 원자적 commit으로 감사 상태를 보존합니다.
+가져온 이력은 결정 시각 순서로 재생해 각 `Approved` 시점에 필요한 상류 분류
+개념·추론 상황·시간 시나리오·평가가 이미 승인되었는지도 검증합니다. 확장 사례의
+`createdAt`도 함께 재생해 실제 생성 시점의 전체 승인 체인을 검사합니다.
+
 클래스 추천은 의미 매핑 보조이며 위험도 평가가 아닙니다. E0 기사 제목만으로
 실제 차량 행동·원인·사건을 확정하지 않고 `VehicleActivity`를 보수적으로
 우선합니다. 자동 용어 일치 수와 기사 seendate는 검토 순서일 뿐 위험도·발생
@@ -174,9 +188,9 @@ revision에서 다음 계층을 검토합니다.
 | 영역 | 책임 |
 |---|---|
 | Design source | 기준 commit·checksum·section과 가져오기 상태 표시 |
-| 분류 개념 인스턴스 | code·역할·정의, `ClassificationOnly` 상태, `Exact/Close/ExtensionNeeded/Rejected` 매핑과 사람 승인 |
+| 분류 개념 인스턴스 | code·역할·정의, 개념 종류·시간 성격·적용 대상·관찰값·포함/제외 기준·파라미터 슬롯, `ClassificationOnly` 상태, `Exact/Close/ExtensionNeeded/Rejected` 매핑과 사람 승인·폐기 |
 | 온톨로지 관계 | reified subject prototype/predicate IRI/object prototype revision, predicate별 허용 차원·역할·cardinality, 근거와 승인 |
-| 관계 추론 상황 | 적용 rule version, 연결된 node·edge trace, 누락·제외 사유와 graph fingerprint |
+| 관계 추론 상황 | relation assertion 기반 자연어 요약과 별도 상세 dialog의 rule version, node·edge trace, 누락·제외 사유와 graph fingerprint |
 | 시간 시나리오 | InitialScene·TriggerEvent·Demand/Action·ObservedResponse·Outcome의 순서 graph |
 | 가능성 평가 | Gate별 상태·가정·근거와 `Feasible/ConditionallyFeasible/Infeasible/Undetermined/OutOfPlantModelScope` 판정 |
 | 모델 확장 | 대상 PlantModelRevision, 현상·요구·커버리지·Gap과 `PlantModelExtensionCase` |
@@ -184,6 +198,11 @@ revision에서 다음 계층을 검토합니다.
 분류 개념은 `rdf:type app:OperationalClassificationConcept`와
 `occurrenceStatus=ClassificationOnly`를 가진, 실제 사건 occurrence가 아닌 분류
 prototype 인스턴스입니다.
+각 prototype은 Application Ontology v0.2의 `ConceptDetailProfile`을 하나 가지며,
+개념 종류·분류·시간 성격·범위, 적용 대상, 관찰값, 포함/제외 기준과 하나 이상의
+`ConceptParameterSlot`을 표현합니다. 슬롯의 실제 값이 없으면
+`RequiredAtMaterialization`로 두고 임의 값을 추정하지 않습니다. 이 상세 구조는
+승인 fingerprint와 import 검증에 포함됩니다.
 승인 revision은 reviewer와 결정 이력을 가진 별도 감사 기록입니다. 특정 실행의
 실제 활동·참여자·조건 노드는 `DomainOccurrence`로 별도 생성하고 prototype과
 `instantiatesPrototype`으로 연결합니다.
@@ -207,6 +226,12 @@ profile은 checksum이 고정된 baseline 구성으로 검증됩니다. assertio
 `ReviewDecision` UI는 후속 범위이며, 최종 승인 graph에서는 `REQ-OPS-007`의 전체
 승인 의존성을 충족해야 합니다.
 
+관계 추론 상황 목록은 anchor의 semantic role과 현재 relation assertion만으로
+결정적으로 만든 한국어 요약을 우선 표시합니다. 이 요약은 인과·위험·가능성 또는
+실제 occurrence를 추가로 주장하지 않습니다. ID/revision, factor role, assertion,
+rule·constraint·engine/profile, ontology checksum, fingerprint와 입력 검토 snapshot은
+`자세히 보기` modal dialog에서 확인합니다.
+
 시간 시나리오 후보는 revision이 고정된 관계 추론 상황 후보를 초기 장면으로
 사용합니다. 활성 승인·평가·확장 승격에는 참조 상황과 상류 입력의 승인 의존성을
 모두 요구합니다. 기존 시간 단계와
@@ -215,6 +240,12 @@ graph signature 동작은 유지하지만 UI와 신규 ID에서 `OS-L3` 명칭�
 legacy 시나리오는 참조 상황의 relation trace가 재구성되어 활성 `RIS-*`로 승격된
 경우에만 활성 `TS-*`로 변환합니다. 실패한 시나리오는
 `LegacyNeedsInference`로 격리하고 승인·평가·확장 사례에 사용하지 않습니다.
+
+온톨로지 구조와 인스턴스 관계 SVG는 탭의 전체 가용 폭을 사용하고 선택 상세는
+그래프 아래에 배치합니다. 노드를 더블클릭하면 해당 노드와 직접 연결된 이웃 및
+선택 노드에 직접 연결된 간선만 남기며, `뒤로가기`는 직전 집중 범위와 선택을
+복원합니다. 이 동작은 노드 drag, Auto Layout, pan과 확대·축소의 계약을 바꾸지
+않습니다.
 
 ## 현재 플랜트 모델 구성 UI
 

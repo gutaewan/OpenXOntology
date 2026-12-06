@@ -104,8 +104,8 @@ def load_operational_seed(path: Path) -> Dict[str, object]:
     actual_application_sha256 = hashlib.sha256(DEFAULT_APPLICATION_ONTOLOGY.read_bytes()).hexdigest()
     if application_sha256 != actual_application_sha256:
         raise ValueError("Operational seed application ontology SHA-256 does not match OpenXApplicationOntology.ttl")
-    if profile.get("applicationOntologyVersion") != "0.1.0":
-        raise ValueError("Operational seed application ontology version must be 0.1.0")
+    if profile.get("applicationOntologyVersion") != "0.2.0":
+        raise ValueError("Operational seed application ontology version must be 0.2.0")
     return value
 
 

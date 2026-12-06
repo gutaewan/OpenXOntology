@@ -130,6 +130,57 @@ class GraphLayoutRuntimeTests(unittest.TestCase):
         self.assertGreater(result["verticalWidth"], 0)
         self.assertGreater(result["horizontalHeight"], 0)
 
+    def test_related_graph_slice_keeps_only_incident_edges(self):
+        helper = section(
+            self.source,
+            "    function relatedGraphSlice(",
+            "    function graphSegmentsIntersect(",
+        )
+        script = textwrap.dedent(
+            f"""
+            {helper}
+
+            function assert(condition, message) {{
+              if (!condition) throw new Error(message);
+            }}
+            const nodes = ["A", "B", "C", "D"].map(id => ({{id}}));
+            const edges = [
+              {{source: "A", target: "B", label: "ab"}},
+              {{source: "A", target: "C", label: "ac"}},
+              {{source: "B", target: "C", label: "bc"}},
+              {{source: "A", target: "A", label: "self"}},
+              {{source: "A", target: "missing", label: "dangling"}}
+            ];
+            const slice = relatedGraphSlice(nodes, edges, "A");
+            assert(JSON.stringify(slice.nodes.map(node => node.id).sort()) === JSON.stringify(["A", "B", "C"]), "focus and direct neighbors must remain");
+            assert(JSON.stringify(slice.edges.map(edge => edge.label).sort()) === JSON.stringify(["ab", "ac", "self"]), "only focus-incident valid edges must remain");
+            const isolated = relatedGraphSlice(nodes, edges, "D");
+            assert(isolated.nodes.length === 1 && isolated.nodes[0].id === "D" && isolated.edges.length === 0, "isolated focus must remain visible");
+            const full = relatedGraphSlice(nodes, edges, "");
+            assert(full.nodes.length === nodes.length && full.edges.length === edges.length, "empty focus must preserve the full graph");
+            JSON.stringify({{nodeCount: slice.nodes.length, edgeCount: slice.edges.length}});
+            """
+        )
+        result = run_javascript(script)
+        self.assertEqual(result, {"nodeCount": 3, "edgeCount": 3})
+
+    def test_focus_navigation_and_full_panel_contract_is_present(self):
+        for token in (
+            'id="class-graph-back"',
+            'id="instance-graph-back"',
+            'id="class-related-only"',
+            'id="instance-related-only"',
+            'group.addEventListener("dblclick"',
+            "function enterClassGraphFocus(",
+            "function leaveClassGraphFocus(",
+            "function enterInstanceGraphFocus(",
+            "function leaveInstanceGraphFocus(",
+            ".ontology-layout .graph-section { grid-column: 1 / -1;",
+            "height: max(600px, calc(100vh - 330px));",
+        ):
+            with self.subTest(token=token):
+                self.assertIn(token, self.source)
+
     def test_layout_is_input_order_independent_and_handles_edge_cases(self):
         helpers = section(
             self.source,

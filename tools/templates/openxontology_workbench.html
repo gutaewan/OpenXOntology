@@ -25,6 +25,7 @@
       --candidate: #dff2e5;
       --evidence: #d9e7ff;
       --approved: #ffe7c2;
+      --discarded: #f2d8dc;
       --asset: #eadffa;
       --class-node: #e9edf3;
       --edge: #8290a3;
@@ -50,6 +51,7 @@
         --candidate: #214b38;
         --evidence: #243b63;
         --approved: #5b431f;
+        --discarded: #5a2f37;
         --asset: #45335c;
         --class-node: #2b3442;
         --edge: #8491a4;
@@ -87,10 +89,11 @@
     .tab-panel { min-width: 0; }
     .section-intro { padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--panel); }
     .controls { display: grid; grid-template-columns: minmax(220px, 2fr) minmax(130px, 1fr) 90px 110px; gap: 10px; }
-    .ontology-layout { display: grid; grid-template-columns: 260px minmax(420px, 1fr) 330px; min-height: calc(100vh - 212px); }
+    .ontology-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: calc(100vh - 212px); }
     aside, .graph-section { min-width: 0; padding: 16px; }
-    .results { border-right: 1px solid var(--border); background: var(--panel); }
-    .details { border-left: 1px solid var(--border); background: var(--panel); overflow-wrap: anywhere; }
+    .ontology-layout .graph-section { grid-column: 1 / -1; grid-row: 1; }
+    .results { grid-column: 1; grid-row: 2; border-top: 1px solid var(--border); border-right: 1px solid var(--border); background: var(--panel); }
+    .details { grid-column: 2; grid-row: 2; border-top: 1px solid var(--border); background: var(--panel); overflow-wrap: anywhere; }
     #result-list, #relation-list { display: grid; gap: 5px; max-height: calc(100vh - 310px); overflow: auto; }
     button.node-link { width: 100%; padding: 7px 9px; text-align: left; color: var(--text); background: transparent; border: 1px solid transparent; border-radius: 5px; }
     button.node-link:hover { border-color: var(--border); background: var(--bg); }
@@ -104,13 +107,14 @@
     .Evidence { background: var(--evidence); }
     .Base { background: var(--core); }
     .Approved { background: var(--approved); }
+    .Discarded { background: var(--discarded); }
     .graph-section { overflow: hidden; }
     .graph-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
     .graph-actions, .button-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .graph-toolbar output { min-width: 52px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
     .interaction-hint, .legend { color: var(--muted); font-size: 12px; }
     .legend { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 8px; }
-    #graph, #instance-graph { width: 100%; min-height: 600px; display: block; touch-action: none; user-select: none; cursor: grab; }
+    #graph, #instance-graph { width: 100%; height: max(600px, calc(100vh - 330px)); min-height: 600px; display: block; touch-action: none; user-select: none; cursor: grab; }
     #graph.is-panning, #instance-graph.is-panning { cursor: grabbing; }
     .edge { stroke: var(--edge); stroke-width: 1.4; marker-end: url(#class-arrow); }
     .graph-node, .instance-node { cursor: grab; }
@@ -134,8 +138,9 @@
     dd { margin: 0; }
     .instance-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--panel); }
     .instance-filter { width: min(240px, 100%); }
-    .instance-layout { display: grid; grid-template-columns: minmax(520px, 1fr) 340px; min-height: calc(100vh - 212px); }
-    .instance-details { border-left: 1px solid var(--border); background: var(--panel); }
+    .instance-layout { display: grid; grid-template-columns: minmax(0, 1fr); min-height: calc(100vh - 212px); }
+    .instance-layout .graph-section { grid-column: 1; }
+    .instance-details { grid-column: 1; border-top: 1px solid var(--border); background: var(--panel); }
     .composer-boundary { padding: 12px 18px; border-bottom: 1px solid var(--border); background: var(--panel-alt); }
     .composer-boundary strong { font-weight: 650; }
     .composer-shell { display: grid; gap: 16px; padding: 18px; }
@@ -174,6 +179,16 @@
     .operational-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
     .operational-card .button-row { justify-content: flex-end; }
     .operational-card code { display: block; }
+    .concept-attributes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; margin: 0; }
+    .concept-attributes span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    dialog { width: min(880px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 18px 60px rgb(0 0 0 / 28%); }
+    dialog::backdrop { background: rgb(10 18 30 / 55%); }
+    .dialog-shell { display: grid; gap: 14px; padding: 18px; overflow: auto; max-height: calc(100vh - 50px); }
+    #operational-detail-content { display: grid; gap: 16px; }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; position: sticky; top: -18px; padding: 18px 0 10px; background: var(--panel); border-bottom: 1px solid var(--border); z-index: 1; }
+    .dialog-section { display: grid; gap: 7px; }
+    .dialog-section ul { margin: 0; padding-left: 20px; }
+    .dialog-section dl { grid-template-columns: minmax(130px, 180px) 1fr; margin: 0; }
     .status-Paused { background: var(--selected); }
     select[multiple] { min-height: 150px; }
     .approved-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -182,17 +197,15 @@
     @media (max-width: 1100px) {
       .composer-grid, .operational-levels { grid-template-columns: 1fr 1fr; }
       .composer-grid .relation-panel { grid-column: 1 / -1; }
-      .ontology-layout { grid-template-columns: 220px minmax(420px, 1fr); }
-      .ontology-layout .details { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--border); }
-      .instance-layout { grid-template-columns: 1fr; }
-      .instance-details { border-left: 0; border-top: 1px solid var(--border); }
+      .ontology-layout { grid-template-columns: 1fr 1fr; }
     }
     @media (max-width: 760px) {
-      .controls, .composer-grid, .tables-grid, .form-grid, .ontology-layout, .agent-facts, .mapping-row, .operational-levels { grid-template-columns: 1fr; }
+      .controls, .composer-grid, .tables-grid, .form-grid, .ontology-layout, .agent-facts, .mapping-row, .operational-levels, .concept-attributes { grid-template-columns: 1fr; }
       .span-2, .composer-grid .relation-panel { grid-column: auto; }
       .results { border-right: 0; border-bottom: 1px solid var(--border); }
       #result-list { max-height: 220px; }
-      #graph, #instance-graph { min-height: 500px; }
+      .ontology-layout .graph-section, .ontology-layout .results, .ontology-layout .details { grid-column: 1; grid-row: auto; }
+      #graph, #instance-graph { height: max(500px, calc(100vh - 300px)); min-height: 500px; }
       .instance-head, .validation, .title-row { align-items: stretch; flex-direction: column; }
       .status-chip { align-self: flex-start; }
     }
@@ -234,6 +247,8 @@
         <div class="graph-toolbar">
           <span class="interaction-hint">휠: 확대/축소 · 빈 공간 드래그: 이동 · 노드 드래그: 개별 위치 조정 · Auto Layout: 겹침·간선 교차 최소화</span>
           <div class="graph-actions" aria-label="클래스 그래프 보기 조작">
+            <button id="class-graph-back" type="button" disabled>← 뒤로가기</button>
+            <button id="class-related-only" type="button">관련 노드만</button>
             <button id="zoom-out" type="button" aria-label="클래스 그래프 축소">− 축소</button>
             <button id="zoom-in" type="button" aria-label="클래스 그래프 확대">+ 확대</button>
             <button id="auto-layout" type="button" aria-label="클래스 그래프 자동 배치">Auto Layout</button>
@@ -271,6 +286,8 @@
         <div class="graph-toolbar">
           <span class="interaction-hint">노드 드래그: 개별 위치 조정 · Auto Layout: 겹침·간선 교차 최소화 · 짧은 점선: proposedType·approvedAs · 타입 점선: rdf:type · 긴 파선: 근거 계보 · 실선: 모델 관계</span>
           <div class="graph-actions" aria-label="인스턴스 그래프 보기 조작">
+            <button id="instance-graph-back" type="button" disabled>← 뒤로가기</button>
+            <button id="instance-related-only" type="button">관련 노드만</button>
             <button id="instance-zoom-out" type="button" aria-label="인스턴스 그래프 축소">− 축소</button>
             <button id="instance-zoom-in" type="button" aria-label="인스턴스 그래프 확대">+ 확대</button>
             <button id="instance-auto-layout" type="button" aria-label="인스턴스 그래프 자동 배치">Auto Layout</button>
@@ -279,7 +296,7 @@
             <output id="instance-zoom-status" aria-live="polite" aria-label="현재 인스턴스 그래프 확대 배율">100%</output>
           </div>
         </div>
-        <div class="legend"><span><span class="badge Base">원본</span> TTL</span><span><span class="badge Evidence">근거</span> SourceRecord</span><span><span class="badge Candidate">후보</span> 분류 개념·관계 추론 상황·시간 시나리오·외부 후보</span><span><span class="badge Approved">승인</span> 사람 검토</span><span><span class="badge Draft">모델</span> 평가·확장·모델 초안</span><span id="instance-graph-status"></span></div>
+        <div class="legend"><span><span class="badge Base">원본</span> TTL</span><span><span class="badge Evidence">근거</span> SourceRecord</span><span><span class="badge Candidate">후보</span> 분류 개념·관계 추론 상황·시간 시나리오·외부 후보</span><span><span class="badge Approved">승인</span> 사람 검토</span><span><span class="badge Discarded">폐기</span> 감사 보존</span><span><span class="badge Draft">모델</span> 평가·확장·모델 초안</span><span id="instance-graph-status"></span></div>
         <svg id="instance-graph" role="group" aria-label="원본 온톨로지 인스턴스, 출처 레코드, 자동 생성 후보 인스턴스, 사용자 승인 인스턴스와 플랜트 모델 초안의 관계를 보여 주는 상호작용 그래프입니다. 각 노드는 키보드로 선택하거나 마우스로 드래그해 이동할 수 있습니다."></svg>
       </section>
       <aside class="instance-details" aria-live="polite">
@@ -314,13 +331,11 @@
       <div class="operational-levels">
         <section class="form-panel" data-operational-level="ClassificationConcept" aria-labelledby="operational-factor-title">
           <h2 id="operational-factor-title">분류 개념 인스턴스 <span id="operational-factor-count" class="muted"></span></h2>
-          <p class="muted">각 항목은 실제 젖은 노면·차량·활동 occurrence가 아니라 분류 어휘를 나타내는 OperationalClassificationConcept 인스턴스입니다. denotesClass/openXClassIri로 OpenXOntology 클래스를 지시하며 rdf:type으로 직접 형식화하지 않습니다.</p>
           <div id="operational-factor-list" class="operational-list"></div>
         </section>
 
         <section class="form-panel" data-operational-level="InferredSituation" aria-labelledby="situation-pattern-title">
           <h2 id="situation-pattern-title">관계 추론 상황 <span id="situation-pattern-count" class="muted"></span></h2>
-          <p class="muted">사용자가 패턴을 직접 만들거나 무작위 조합하지 않습니다. seed에 revision이 고정된 relation assertions, inference rules, compatibility constraints가 모두 일치한 결과만 결정적으로 표시합니다. 각 카드는 rule match provenance를 공개하며 실제 도메인 occurrence와 구분됩니다.</p>
           <div id="situation-pattern-list" class="operational-list"></div>
         </section>
 
@@ -399,6 +414,19 @@
       </div>
     </div>
   </section>
+
+  <dialog id="operational-detail-dialog" aria-labelledby="operational-detail-title">
+    <div class="dialog-shell">
+      <header class="dialog-head">
+        <div>
+          <h2 id="operational-detail-title">관계 추론 상황 상세</h2>
+          <p id="operational-detail-summary" class="muted"></p>
+        </div>
+        <button id="operational-detail-close" type="button" aria-label="상세 팝업 닫기">닫기</button>
+      </header>
+      <div id="operational-detail-content"></div>
+    </div>
+  </dialog>
 
   <section id="recommendations-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-recommendations" hidden>
     <div class="composer-boundary">
@@ -654,7 +682,10 @@
     const SITUATION_BINDING_TYPES = new Set(["coversSituation", "requiresRepresentationOf", "supportsMechanism"]);
     const DISCOVERY_RUN_STATUSES = new Set(["Complete", "Partial", "Failed"]);
     const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ExtensionNeeded", "Rejected"]);
-    const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Rejected"]);
+    const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Discarded"]);
+    const CONCEPT_KINDS = new Set(["Activity", "Condition", "Role", "Event", "Demand", "Pattern", "FunctionState"]);
+    const TEMPORAL_NATURES = new Set(["Instantaneous", "Transitional", "Persistent", "Repeating"]);
+    const PARAMETER_VALUE_STATUSES = new Set(["Known", "Unknown", "RequiredAtMaterialization"]);
     const FEASIBILITY_STATUSES = new Set(["Feasible", "ConditionallyFeasible", "Infeasible", "Undetermined", "OutOfPlantModelScope"]);
     const COVERAGE_STATUSES = new Set(["Covered", "Partial", "NotCovered", "NotAssessable"]);
     const GATE_RESULTS = new Set(["Pass", "Fail", "Unknown", "NotAssessed"]);
@@ -690,6 +721,17 @@
       const hash = iri.lastIndexOf("#");
       const slash = iri.lastIndexOf("/");
       return iri.slice(Math.max(hash, slash) + 1) || iri;
+    }
+
+    function relatedGraphSlice(nodes, edges, focusId) {
+      const nodeById = new Map((Array.isArray(nodes) ? nodes : []).map(node => [node.id, node]));
+      if (!focusId || !nodeById.has(focusId)) return {nodes: Array.isArray(nodes) ? [...nodes] : [], edges: Array.isArray(edges) ? [...edges] : []};
+      const relatedEdges = (Array.isArray(edges) ? edges : []).filter(edge =>
+        (edge.source === focusId || edge.target === focusId) && nodeById.has(edge.source) && nodeById.has(edge.target)
+      );
+      const relatedIds = new Set([focusId]);
+      relatedEdges.forEach(edge => { relatedIds.add(edge.source); relatedIds.add(edge.target); });
+      return {nodes: [...relatedIds].map(id => nodeById.get(id)).filter(Boolean), edges: relatedEdges};
     }
 
     function graphSegmentsIntersect(aStart, aEnd, bStart, bEnd) {
@@ -987,7 +1029,7 @@
       return {fit, setBase, zoomBy, focusAt};
     }
 
-    function attachGraphNodeDrag({svg, group, nodeId, positions, nodeWidth, nodeHeight, width, height, updateGeometry, onMoved, onActivate}) {
+    function attachGraphNodeDrag({svg, group, nodeId, positions, nodeWidth, nodeHeight, width, height, updateGeometry, onMoved, onActivate, onExplore}) {
       let dragState = null;
       let suppressClick = false;
 
@@ -1068,6 +1110,12 @@
         }
         if (onActivate) onActivate();
       });
+      group.addEventListener("dblclick", event => {
+        if (suppressClick || !onExplore) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onExplore();
+      });
     }
 
     const panels = new Map([
@@ -1114,6 +1162,9 @@
     const graph = document.getElementById("graph");
     const classCamera = createGraphCamera(graph, document.getElementById("zoom-status"));
     let selected = config.focus;
+    let classGraphRootId = config.focus;
+    let classGraphFocusId = null;
+    let classGraphFocusHistory = [];
     let classPositions = new Map();
     let classLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
     depthInput.value = String(config.depth);
@@ -1158,8 +1209,8 @@
     function collectNeighborhood() {
       const maxDepth = Math.max(0, Number(depthInput.value) || 0);
       const maxNodes = Math.max(1, Math.min(250, Number(maxNodesInput.value) || config.maxNodes));
-      const levels = new Map([[selected, 0]]);
-      const queue = [[selected, 0]];
+      const levels = new Map([[classGraphRootId, 0]]);
+      const queue = [[classGraphRootId, 0]];
       let truncated = false;
       while (queue.length) {
         const [id, distance] = queue.shift();
@@ -1181,9 +1232,18 @@
 
     function drawClassGraph() {
       const neighborhood = collectNeighborhood();
-      const levels = neighborhood.levels;
+      let levels = neighborhood.levels;
+      let visibleEdges = data.edges.filter(edge => levels.has(edge.source) && levels.has(edge.target));
+      if (classGraphFocusId && byId.has(classGraphFocusId)) {
+        const slice = relatedGraphSlice(orderedClasses, data.edges, classGraphFocusId);
+        levels = new Map([[classGraphFocusId, 0]]);
+        slice.edges.forEach(edge => {
+          if (edge.source === classGraphFocusId && edge.target !== classGraphFocusId) levels.set(edge.target, -1);
+          if (edge.target === classGraphFocusId && edge.source !== classGraphFocusId) levels.set(edge.source, 1);
+        });
+        visibleEdges = slice.edges;
+      }
       const layoutNodes = [...levels].map(([id, rank]) => ({id, rank, orderKey: `${byId.get(id).label}\u0000${id}`}));
-      const visibleEdges = data.edges.filter(edge => levels.has(edge.source) && levels.has(edge.target));
       const signature = graphLayoutSignature(layoutNodes, visibleEdges);
       const layout = layeredGraphLayout(layoutNodes, visibleEdges, {
         orientation: "vertical", nodeWidth: 156, nodeHeight: 52,
@@ -1238,14 +1298,15 @@
 
       function updateClassLayoutStatus(mode) {
         const parts = [];
-        if (neighborhood.truncated) parts.push(`${neighborhood.maxNodes}개 제한으로 일부 노드 생략`);
+        if (!classGraphFocusId && neighborhood.truncated) parts.push(`${neighborhood.maxNodes}개 제한으로 일부 노드 생략`);
+        if (classGraphFocusId) parts.push(`집중 보기: ${byId.get(classGraphFocusId)?.label || classGraphFocusId}`);
         parts.push(`${positions.size}개 노드`, `${visibleEdges.length}개 관계`, mode, `간선 교차 ${countGraphEdgeCrossings(visibleEdges, positions)}개`);
         document.getElementById("graph-status").textContent = `· ${parts.join(" · ")}`;
       }
 
       positions.forEach((position, id) => {
         const node = byId.get(id);
-        const group = svgElement("g", {class: `graph-node${id === selected ? " selected" : ""}`, transform: `translate(${position.x - 78} ${position.y - 26})`, role: "button", tabindex: "0", "aria-label": `${node.label}, 마우스로 드래그해 이동 가능`});
+        const group = svgElement("g", {class: `graph-node${id === selected ? " selected" : ""}`, transform: `translate(${position.x - 78} ${position.y - 26})`, role: "button", tabindex: "0", "data-node-id": id, "aria-label": `${node.label}, 마우스로 드래그해 이동 가능, 더블클릭하면 직접 관련된 노드와 간선만 표시`});
         const fill = node.layer === "Core" ? "var(--core)" : node.layer === "Domain" ? "var(--domain)" : "var(--other)";
         group.append(svgElement("rect", {width: "156", height: "52", fill}));
         const layerText = svgElement("text", {x: "78", y: "16", "text-anchor": "middle"});
@@ -1262,12 +1323,13 @@
             classLayoutState.manualIds.add(id);
             updateClassLayoutStatus("수동 조정");
           },
-          onActivate: () => selectClass(id)
+          onActivate: () => selectClassInGraph(id),
+          onExplore: () => enterClassGraphFocus(id)
         });
         group.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            selectClass(id);
+            if (event.shiftKey) enterClassGraphFocus(id); else selectClassInGraph(id);
           }
         });
         graph.append(group);
@@ -1276,6 +1338,8 @@
       updateClassLayoutStatus(classLayoutState.manualIds.size ? "수동 조정" : "Auto Layout");
       classPositions = positions;
       classCamera.setBase({x: 0, y: 0, width, height});
+      document.getElementById("class-graph-back").disabled = classGraphFocusHistory.length === 0;
+      document.getElementById("class-related-only").disabled = !selected || selected === classGraphFocusId;
     }
 
     function updateClassDetails() {
@@ -1309,12 +1373,51 @@
       }
     }
 
-    function selectClass(id) {
+    function selectClassInGraph(id) {
       if (!byId.has(id)) return;
       selected = id;
       updateClassResults();
       updateClassDetails();
+      graph.querySelectorAll(".graph-node.selected").forEach(element => element.classList.remove("selected"));
+      graph.querySelector(`.graph-node[data-node-id="${CSS.escape(id)}"]`)?.classList.add("selected");
+      document.getElementById("class-related-only").disabled = selected === classGraphFocusId;
+    }
+
+    function selectClass(id) {
+      if (!byId.has(id)) return;
+      selected = id;
+      classGraphRootId = id;
+      classGraphFocusId = null;
+      classGraphFocusHistory = [];
+      classLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
+      updateClassResults();
+      updateClassDetails();
       drawClassGraph();
+    }
+
+    function enterClassGraphFocus(id) {
+      if (!byId.has(id) || id === classGraphFocusId) return;
+      classGraphFocusHistory.push({focusId: classGraphFocusId, rootId: classGraphRootId, selectedId: selected});
+      classGraphFocusId = id;
+      selected = id;
+      classLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
+      updateClassResults();
+      updateClassDetails();
+      drawClassGraph();
+      classCamera.fit();
+    }
+
+    function leaveClassGraphFocus() {
+      const previous = classGraphFocusHistory.pop();
+      if (!previous) return;
+      classGraphFocusId = previous.focusId;
+      classGraphRootId = previous.rootId;
+      selected = previous.selectedId;
+      classLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
+      updateClassResults();
+      updateClassDetails();
+      drawClassGraph();
+      classCamera.fit();
     }
 
     search.addEventListener("input", updateClassResults);
@@ -1330,6 +1433,8 @@
     });
     document.getElementById("fit-view").addEventListener("click", classCamera.fit);
     document.getElementById("focus-selected").addEventListener("click", () => classCamera.focusAt(classPositions.get(selected)));
+    document.getElementById("class-related-only").addEventListener("click", () => enterClassGraphFocus(selected));
+    document.getElementById("class-graph-back").addEventListener("click", leaveClassGraphFocus);
 
     function blankDraft() {
       return {
@@ -1369,9 +1474,9 @@
     }
 
     function operationalFactorFingerprint(factor) {
-      return [factor?.code, factor?.label, factor?.dimension, factor?.semanticRole]
-        .map(value => textValue(value).trim().toLocaleLowerCase())
-        .join("|");
+      const identity = [factor?.code, factor?.label, factor?.dimension, factor?.semanticRole]
+        .map(value => textValue(value).trim().toLocaleLowerCase());
+      return [...identity, JSON.stringify(normalizeConceptDetails(factor?.details))].join("|");
     }
 
     function relationAssertionFingerprint(assertion) {
@@ -1399,9 +1504,6 @@
         .map(ref => `${textValue(ref?.id).trim()}@${textValue(ref?.revision).trim()}`)
         .sort();
       const profile = provenance.inferenceProfileSnapshot || {};
-      const inputReview = (Array.isArray(pattern?.inputReviewSnapshot) ? pattern.inputReviewSnapshot : [])
-        .map(ref => `${textValue(ref?.factorId)}@${textValue(ref?.factorRevision)}:${textValue(ref?.reviewStatus)}`)
-        .sort();
       return [
         `rule:${textValue(provenance.ruleId).trim()}@${textValue(provenance.ruleRevision).trim()}`,
         ...assertions.map(value => `assertion:${value}`),
@@ -1413,7 +1515,6 @@
         `approval-policy:${textValue(profile.approvalSnapshotPolicyVersion)}`,
         `base-ontology:${textValue(profile.baseOntologyVersion)}:${textValue(profile.baseOntologySha256)}`,
         `application-ontology:${textValue(profile.applicationOntologyRevision)}:${textValue(profile.applicationOntologySha256)}`,
-        ...inputReview.map(value => `input-review:${value}`),
         ...uniqueSorted(textArray(provenance.sourceRevisions).map(value => `source-revision:${value}`))
       ].join("|");
     }
@@ -1460,7 +1561,7 @@
     }
 
     function operationalReviewTargetFingerprint(targetKind, item) {
-      if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) return JSON.stringify([item.id, item.revision, item.instanceIri, item.rdfTypeIri, item.denotesClassIri, item.code, item.label, item.dimension, item.semanticRole, item.definition, item.mappingStatus, item.mappingReason, item.sourceRef]);
+      if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) return JSON.stringify([item.id, item.revision, item.instanceIri, item.rdfTypeIri, item.denotesClassIri, item.code, item.label, item.dimension, item.semanticRole, item.definition, item.details, item.mappingStatus, item.mappingReason, item.sourceRef]);
       if (targetKind === OPERATIONAL_REVIEW_KINDS.situation) return JSON.stringify([item.id, item.revision, item.kind, item.materializationStatus, item.label, item.description, situationPatternFingerprint(item)]);
       if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) return JSON.stringify([item.id, item.revision, item.label, scenarioPatternFingerprint(item), uniqueSorted(textArray(item.assumptions))]);
       if (targetKind === "Assessment") return JSON.stringify([item.id, item.scenarioId, item.scenarioRevision, item.status, item.gateResults, item.rationale, uniqueSorted(textArray(item.assumptions))]);
@@ -1470,6 +1571,40 @@
 
     function safeJsonClone(value, fallback) {
       try { return JSON.parse(JSON.stringify(value)); } catch (error) { return fallback; }
+    }
+
+    function normalizeOperationalReviewStatus(value) {
+      const status = textValue(value);
+      return status === "Rejected" ? "Discarded" : status || "Candidate";
+    }
+
+    function normalizeConceptParameterSlot(slot) {
+      return {
+        name: textValue(slot?.name),
+        quantityKind: textValue(slot?.quantityKind),
+        unit: textValue(slot?.unit),
+        valueStatus: textValue(slot?.valueStatus),
+        description: textValue(slot?.description),
+        sourceRef: textValue(slot?.sourceRef)
+      };
+    }
+
+    function normalizeConceptDetails(details) {
+      const value = details && typeof details === "object" ? details : {};
+      return {
+        profile: textValue(value.profile),
+        conceptKind: textValue(value.conceptKind),
+        category: textValue(value.category),
+        temporalNature: textValue(value.temporalNature),
+        scopeNote: textValue(value.scopeNote),
+        appliesTo: uniqueSorted(textArray(value.appliesTo)),
+        observables: uniqueSorted(textArray(value.observables)),
+        inclusionCriteria: uniqueSorted(textArray(value.inclusionCriteria)),
+        exclusionCriteria: uniqueSorted(textArray(value.exclusionCriteria)),
+        parameterSlots: (Array.isArray(value.parameterSlots) ? value.parameterSlots : [])
+          .map(normalizeConceptParameterSlot)
+          .sort((left, right) => `${left.name}|${left.quantityKind}|${left.unit}`.localeCompare(`${right.name}|${right.quantityKind}|${right.unit}`))
+      };
     }
 
     function normalizeRelationAssertion(assertion) {
@@ -1684,6 +1819,7 @@
       const assessments = Array.isArray(value.assessments) ? value.assessments : [];
       const reviewDecisions = Array.isArray(value.reviewDecisions) ? value.reviewDecisions : [];
       const extensionCases = Array.isArray(value.extensionCases) ? value.extensionCases : [];
+      const seedFactorByKey = new Map((Array.isArray(operationalSeed?.factors) ? operationalSeed.factors : []).map(factor => [`${textValue(factor?.id)}@${textValue(factor?.revision)}`, factor]));
       const normalized = {
         kind: textValue(value.kind),
         schemaVersion: textValue(value.schemaVersion),
@@ -1729,11 +1865,12 @@
           dimension: textValue(factor?.dimension),
           semanticRole: textValue(factor?.semanticRole),
           definition: textValue(factor?.definition),
+          details: normalizeConceptDetails(factor?.details && Object.keys(factor.details).length ? factor.details : seedFactorByKey.get(`${textValue(factor?.id)}@${textValue(factor?.revision)}`)?.details),
           mappingStatus: textValue(factor?.mappingStatus),
           openXClassIri: textValue(factor?.openXClassIri),
           mappingReason: textValue(factor?.mappingReason),
           sourceRef: textValue(factor?.sourceRef),
-          reviewStatus: textValue(factor?.reviewStatus) || "Candidate"
+          reviewStatus: normalizeOperationalReviewStatus(factor?.reviewStatus)
         })),
         relationAssertions,
         relationRoleSchemas,
@@ -1759,7 +1896,7 @@
             }))
           })).sort((a, b) => a.order - b.order),
           assumptions: textArray(scenario?.assumptions),
-          reviewStatus: textValue(scenario?.reviewStatus) || "Candidate",
+          reviewStatus: normalizeOperationalReviewStatus(scenario?.reviewStatus),
           createdAt: textValue(scenario?.createdAt)
         })),
         assessments: assessments.map(assessment => ({
@@ -1776,7 +1913,7 @@
           },
           rationale: textValue(assessment?.rationale),
           assumptions: textArray(assessment?.assumptions),
-          reviewStatus: textValue(assessment?.reviewStatus) || "Candidate",
+          reviewStatus: normalizeOperationalReviewStatus(assessment?.reviewStatus),
           decidedAt: textValue(assessment?.decidedAt)
         })),
         reviewDecisions: reviewDecisions.map(decision => ({
@@ -1822,7 +1959,7 @@
           acceptanceCriterion: textValue(extension?.acceptanceCriterion),
           validationSpecification: textValue(extension?.validationSpecification),
           status: textValue(extension?.status) || "Draft",
-          reviewStatus: textValue(extension?.reviewStatus) || "Candidate",
+          reviewStatus: normalizeOperationalReviewStatus(extension?.reviewStatus),
           createdAt: textValue(extension?.createdAt)
         })),
         migration: value.migration && typeof value.migration === "object" ? {
@@ -1835,7 +1972,7 @@
       };
       normalized.reviewDecisions.filter(decision => decision.targetKind === OPERATIONAL_REVIEW_KINDS.factor).forEach(decision => {
         const factor = normalized.factors.find(item => item.id === decision.targetId && item.revision === decision.targetRevision);
-        if (factor && new Set(["Approved", "Reopened"]).has(decision.decision)) factor.reviewStatus = decision.decision === "Approved" ? "Approved" : "Candidate";
+        if (factor && new Set(["Approved", "Discarded", "Reopened"]).has(decision.decision)) factor.reviewStatus = decision.decision === "Approved" ? "Approved" : decision.decision === "Discarded" ? "Discarded" : "Candidate";
       });
       const inference = inferRelationSituations(normalized.factors, normalized.relationAssertions, normalized.relationRoleSchemas, normalized.compatibilityConstraints, normalized.relationInferenceRules, normalized.inferenceProfile);
       normalized.situationPatterns = inference.situations;
@@ -1852,7 +1989,7 @@
           const revision = decision.targetKind === "Assessment" ? item.scenarioRevision : decision.targetKind === "PlantModelExtensionCase" ? item.targetModelRevision : item.revision;
           return item.id === decision.targetId && revision === decision.targetRevision;
         });
-        if (target && new Set(["Approved", "Reopened"]).has(decision.decision)) target.reviewStatus = decision.decision === "Approved" ? "Approved" : "Candidate";
+        if (target && new Set(["Approved", "Discarded", "Reopened"]).has(decision.decision)) target.reviewStatus = decision.decision === "Approved" ? "Approved" : decision.decision === "Discarded" ? "Discarded" : "Candidate";
       });
       return normalized;
     }
@@ -2023,6 +2160,15 @@
         if (factor.denotesClassIri !== factor.openXClassIri) errors.push(`${prefix}: denotesClassIri와 openXClassIri 매핑이 일치해야 합니다.`);
         if (!OPERATIONAL_MAPPING_STATUSES.has(factor.mappingStatus)) errors.push(`${prefix}: 매핑 상태가 유효하지 않습니다.`);
         if (!OPERATIONAL_REVIEW_STATUSES.has(factor.reviewStatus)) errors.push(`${prefix}: 검토 상태가 유효하지 않습니다.`);
+        const details = factor.details || {};
+        if (details.profile !== "OperationalConceptDetail-v1" || !CONCEPT_KINDS.has(details.conceptKind) || !details.category || !TEMPORAL_NATURES.has(details.temporalNature) || !details.scopeNote) errors.push(`${prefix}: 상세 속성 profile·개념 종류·분류·시간 성격·범위 설명이 필요합니다.`);
+        if (!details.appliesTo?.length || !details.observables?.length || !details.inclusionCriteria?.length || !details.exclusionCriteria?.length || !details.parameterSlots?.length) errors.push(`${prefix}: 적용 대상·관찰값·포함/제외 기준·파라미터 슬롯이 필요합니다.`);
+        const parameterNames = new Set();
+        (details.parameterSlots || []).forEach((slot, slotIndex) => {
+          if (!slot.name || !slot.quantityKind || !slot.unit || !PARAMETER_VALUE_STATUSES.has(slot.valueStatus) || !slot.description || !slot.sourceRef) errors.push(`${prefix} 파라미터 ${slotIndex + 1}: 이름·quantity kind·단위·값 상태·설명·출처가 필요합니다.`);
+          if (parameterNames.has(slot.name)) errors.push(`${prefix}: 파라미터 이름 ${slot.name}이 중복됩니다.`);
+          parameterNames.add(slot.name);
+        });
         if (new Set(["Exact", "Close"]).has(factor.mappingStatus) && !factor.openXClassIri) errors.push(`${prefix}: 직접·부분 매핑에는 OpenXOntology 클래스가 필요합니다.`);
         if (ontologyClassIndex && new Set(["Exact", "Close"]).has(factor.mappingStatus) && !ontologyClassIndex.has(factor.openXClassIri)) errors.push(`${prefix}: 매핑한 OpenXOntology 클래스가 현재 TTL에 존재하지 않습니다.`);
         if (factor.mappingStatus === "ExtensionNeeded" && factor.openXClassIri) errors.push(`${prefix}: ExtensionNeeded는 기존 OpenXOntology 클래스 직접 매핑을 가질 수 없습니다.`);
@@ -2141,26 +2287,115 @@
       ]);
       const reviewDecisionIds = new Set();
       const lastReviewByTarget = new Map();
+      const reviewStateByTarget = new Map();
+      const allowedReviewTransitions = {
+        Candidate: new Set(["Approved", "Discarded"]),
+        Approved: new Set(["Reopened", "Discarded"]),
+        Discarded: new Set(["Reopened"])
+      };
+      const replayState = (targetKind, targetId, targetRevision) => reviewStateByTarget.get(`${targetKind}|${targetId}|${targetRevision}`) || "Candidate";
+      const approvedFactorRefs = refs => refs.every(ref => replayState(OPERATIONAL_REVIEW_KINDS.factor, ref.factorId, ref.factorRevision) === "Approved");
+      function approvalDependencyError(targetKind, target) {
+        if (!target) return "대상 revision이 존재하지 않습니다.";
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.situation && !approvedFactorRefs(target.factorRoles)) return "관계 추론 상황 승인 시점에 모든 입력 분류 개념이 승인되어야 합니다.";
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario) {
+          if (replayState(OPERATIONAL_REVIEW_KINDS.situation, target.initialSituationId, target.initialSituationRevision) !== "Approved") return "시간 시나리오 승인 시점에 초기 관계 추론 상황이 승인되어야 합니다.";
+          if (!approvedFactorRefs(target.steps.flatMap(step => step.factorRefs))) return "시간 시나리오 승인 시점에 단계별 분류 개념이 승인되어야 합니다.";
+        }
+        if (targetKind === "Assessment") {
+          if (replayState(OPERATIONAL_REVIEW_KINDS.scenario, target.scenarioId, target.scenarioRevision) !== "Approved") return "가능성 평가 승인 시점에 대상 시간 시나리오가 승인되어야 합니다.";
+          const gates = target.gateResults || {};
+          if (target.status === "Feasible" && Object.values(gates).some(value => value !== "Pass")) return "Feasible 승인 시점에 모든 Gate가 Pass여야 합니다.";
+          if (target.status === "ConditionallyFeasible" && ([gates.structure, gates.semantic, gates.temporal].some(value => value !== "Pass") || !new Set(["Pass", "Unknown"]).has(gates.physical) || gates.modelApplicability === "Fail" || !target.assumptions.length)) return "ConditionallyFeasible 승인 시점의 Gate와 명시적 가정이 유효해야 합니다.";
+          if (target.status === "Infeasible" && ![gates.semantic, gates.temporal, gates.physical].includes("Fail")) return "Infeasible 승인 시점에 의미·시간·물리 Gate 중 하나 이상이 Fail이어야 합니다.";
+        }
+        if (targetKind === "PlantModelExtensionCase") {
+          const assessment = value.assessments.find(item => item.id === target.assessmentId);
+          const scenario = value.scenarioPatterns.find(item => item.id === target.scenarioId && item.revision === target.scenarioRevision);
+          const initialSituation = value.situationPatterns.find(item => item.id === scenario?.initialSituationId && item.revision === scenario?.initialSituationRevision);
+          if (!assessment || replayState("Assessment", assessment.id, assessment.scenarioRevision) !== "Approved") return "플랜트 모델 확장 사례 승인 시점에 가능성 평가가 승인되어야 합니다.";
+          if (!scenario || replayState(OPERATIONAL_REVIEW_KINDS.scenario, scenario.id, scenario.revision) !== "Approved") return "플랜트 모델 확장 사례 승인 시점에 시간 시나리오가 승인되어야 합니다.";
+          if (!initialSituation || replayState(OPERATIONAL_REVIEW_KINDS.situation, initialSituation.id, initialSituation.revision) !== "Approved") return "플랜트 모델 확장 사례 승인 시점에 초기 관계 추론 상황이 승인되어야 합니다.";
+        }
+        return "";
+      }
+      function downstreamDependencyError(targetKind, target, decisionTimestamp) {
+        if (!target) return "";
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) {
+          const usedByApprovedSituation = value.situationPatterns.some(pattern =>
+            replayState(OPERATIONAL_REVIEW_KINDS.situation, pattern.id, pattern.revision) === "Approved" &&
+            pattern.factorRoles.some(ref => ref.factorId === target.id && ref.factorRevision === target.revision)
+          );
+          const usedByApprovedScenario = value.scenarioPatterns.some(scenario =>
+            replayState(OPERATIONAL_REVIEW_KINDS.scenario, scenario.id, scenario.revision) === "Approved" &&
+            scenario.steps.flatMap(step => step.factorRefs).some(ref => ref.factorId === target.id && ref.factorRevision === target.revision)
+          );
+          if (usedByApprovedSituation || usedByApprovedScenario) return "승인된 관계 추론 상황 또는 시간 시나리오가 참조하는 분류 개념을 먼저 재검토할 수 없습니다.";
+        }
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.situation && value.scenarioPatterns.some(scenario =>
+          replayState(OPERATIONAL_REVIEW_KINDS.scenario, scenario.id, scenario.revision) === "Approved" &&
+          scenario.initialSituationId === target.id && scenario.initialSituationRevision === target.revision
+        )) return "승인된 시간 시나리오가 참조하는 관계 추론 상황을 먼저 재검토할 수 없습니다.";
+        if (targetKind === OPERATIONAL_REVIEW_KINDS.scenario && value.assessments.some(assessment =>
+          replayState("Assessment", assessment.id, assessment.scenarioRevision) === "Approved" &&
+          assessment.scenarioId === target.id && assessment.scenarioRevision === target.revision
+        )) return "승인된 가능성 평가가 참조하는 시간 시나리오를 먼저 재검토할 수 없습니다.";
+        if (targetKind === "Assessment" && value.extensionCases.some(extension => {
+          if (extension.assessmentId !== target.id) return false;
+          const createdAt = Date.parse(extension.createdAt);
+          const approved = replayState("PlantModelExtensionCase", extension.id, extension.targetModelRevision) === "Approved";
+          return approved || !Number.isFinite(createdAt) || createdAt <= decisionTimestamp;
+        })) return "이미 생성된 플랜트 모델 확장 사례가 참조하는 가능성 평가를 먼저 재검토할 수 없습니다.";
+        return "";
+      }
+      let previousDecisionTimestamp = -Infinity;
       value.reviewDecisions.forEach((decision, index) => {
         const prefix = `검토 결정 ${index + 1}`;
         const targetKey = `${decision.targetKind}|${decision.targetId}|${decision.targetRevision}`;
         if (!decision.id || reviewDecisionIds.has(decision.id)) errors.push(`${prefix}: 고유 결정 ID가 필요합니다.`);
         reviewDecisionIds.add(decision.id);
         if (!reviewTargets.has(targetKey)) errors.push(`${prefix}: 대상 revision이 존재하지 않습니다.`);
-        if (!new Set(["Approved", "Reopened"]).has(decision.decision)) errors.push(`${prefix}: 결정은 Approved 또는 Reopened여야 합니다.`);
+        if (!new Set(["Approved", "Discarded", "Reopened"]).has(decision.decision)) errors.push(`${prefix}: 결정은 Approved, Discarded 또는 Reopened여야 합니다.`);
         const target = reviewTargets.get(targetKey);
         if (!decision.targetFingerprint || (target && decision.targetFingerprint !== operationalReviewTargetFingerprint(decision.targetKind, target))) errors.push(`${prefix}: 승인 대상 fingerprint가 현재 revision 내용과 일치해야 합니다.`);
-        if (!decision.reviewer || !decision.reason || !Number.isFinite(Date.parse(decision.decidedAt))) errors.push(`${prefix}: 검토자·사유·결정 시각이 필요합니다.`);
+        const decisionTimestamp = Date.parse(decision.decidedAt);
+        if (!decision.reviewer || !decision.reason || !Number.isFinite(decisionTimestamp)) errors.push(`${prefix}: 검토자·사유·결정 시각이 필요합니다.`);
+        if (Number.isFinite(decisionTimestamp) && decisionTimestamp < previousDecisionTimestamp) errors.push(`${prefix}: append-only 결정 배열은 결정 시각 순서여야 합니다.`);
+        if (Number.isFinite(decisionTimestamp)) previousDecisionTimestamp = Math.max(previousDecisionTimestamp, decisionTimestamp);
+        const targetCreatedTimestamp = Date.parse(target?.createdAt);
+        if (Number.isFinite(decisionTimestamp) && Number.isFinite(targetCreatedTimestamp) && decisionTimestamp < targetCreatedTimestamp) errors.push(`${prefix}: 대상이 생성되기 전에 검토 결정을 기록할 수 없습니다.`);
+        const previousState = reviewStateByTarget.get(targetKey) || "Candidate";
+        const approvalError = decision.decision === "Approved" ? approvalDependencyError(decision.targetKind, target) : "";
+        const downstreamError = previousState === "Approved" && decision.decision !== "Approved" ? downstreamDependencyError(decision.targetKind, target, decisionTimestamp) : "";
+        const dependencyError = approvalError || downstreamError;
+        if (dependencyError) errors.push(`${prefix}: ${dependencyError}`);
+        if (!allowedReviewTransitions[previousState]?.has(decision.decision)) {
+          errors.push(`${prefix}: ${previousState} 상태에서 ${decision.decision} 결정으로 전이할 수 없습니다.`);
+        } else if (!dependencyError) {
+          reviewStateByTarget.set(targetKey, decision.decision === "Approved" ? "Approved" : decision.decision === "Discarded" ? "Discarded" : "Candidate");
+        }
         lastReviewByTarget.set(targetKey, decision);
       });
       lastReviewByTarget.forEach((decision, targetKey) => {
         const target = reviewTargets.get(targetKey);
-        const expected = decision.decision === "Approved" ? "Approved" : "Candidate";
+        const expected = decision.decision === "Approved" ? "Approved" : decision.decision === "Discarded" ? "Discarded" : "Candidate";
         if (target?.reviewStatus !== expected) errors.push(`검토 결정 ${decision.id}: 최신 결정과 대상 검토 상태가 일치하지 않습니다.`);
       });
       reviewTargets.forEach((target, targetKey) => {
         if (target.reviewStatus === "Approved" && lastReviewByTarget.get(targetKey)?.decision !== "Approved") errors.push(`${targetKey}: Approved 상태에는 append-only Approved 결정이 필요합니다.`);
+        if (target.reviewStatus === "Discarded" && lastReviewByTarget.get(targetKey)?.decision !== "Discarded") errors.push(`${targetKey}: Discarded 상태에는 append-only Discarded 결정이 필요합니다.`);
       });
+
+      function reviewStatesAt(timestamp) {
+        const states = new Map();
+        value.reviewDecisions.forEach(decision => {
+          const decidedAt = Date.parse(decision.decidedAt);
+          if (!Number.isFinite(decidedAt) || decidedAt > timestamp) return;
+          const targetKey = `${decision.targetKind}|${decision.targetId}|${decision.targetRevision}`;
+          states.set(targetKey, decision.decision === "Approved" ? "Approved" : decision.decision === "Discarded" ? "Discarded" : "Candidate");
+        });
+        return states;
+      }
 
       const extensionIds = new Set();
       const extensionKeys = new Set();
@@ -2174,6 +2409,25 @@
         if (extensionKeys.has(key)) errors.push(`${prefix}: 같은 시나리오×모델 revision 확장 사례가 중복됩니다.`);
         extensionKeys.add(key);
         if (!COVERAGE_STATUSES.has(extension.coverageStatus)) errors.push(`${prefix}: 커버리지 상태가 유효하지 않습니다.`);
+        const createdTimestamp = Date.parse(extension.createdAt);
+        if (!Number.isFinite(createdTimestamp)) {
+          errors.push(`${prefix}: 생성 시각이 필요합니다.`);
+        } else if (assessment) {
+          const scenario = value.scenarioPatterns.find(item => item.id === extension.scenarioId && item.revision === extension.scenarioRevision);
+          const initialSituation = value.situationPatterns.find(item => item.id === scenario?.initialSituationId && item.revision === scenario?.initialSituationRevision);
+          const statesAtCreation = reviewStatesAt(createdTimestamp);
+          const stateAt = (targetKind, targetId, targetRevision) => statesAtCreation.get(`${targetKind}|${targetId}|${targetRevision}`) || "Candidate";
+          const factorRefs = [
+            ...(initialSituation?.factorRoles || []),
+            ...(scenario?.steps || []).flatMap(step => step.factorRefs)
+          ];
+          if (stateAt("Assessment", assessment.id, assessment.scenarioRevision) !== "Approved" ||
+              !scenario || stateAt(OPERATIONAL_REVIEW_KINDS.scenario, scenario.id, scenario.revision) !== "Approved" ||
+              !initialSituation || stateAt(OPERATIONAL_REVIEW_KINDS.situation, initialSituation.id, initialSituation.revision) !== "Approved" ||
+              !factorRefs.every(ref => stateAt(OPERATIONAL_REVIEW_KINDS.factor, ref.factorId, ref.factorRevision) === "Approved")) {
+            errors.push(`${prefix}: 생성 시점에 분류 개념·관계 추론 상황·시간 시나리오·가능성 평가의 승인 체인이 유효해야 합니다.`);
+          }
+        }
         if (!canCreatePlantExtensionCase(assessment, extension, value)) errors.push(`${prefix}: 승인된 관계 추론 상황·시간 시나리오와 Feasible/ConditionallyFeasible 평가, Partial/NotCovered 모델 대상이 필요합니다.`);
         if (!extension.requiredPhenomena.length || !extension.modelRequirement || !extension.gapSummary) errors.push(`${prefix}: 필요 물리현상·PlantModelRequirement·Model Gap이 필요합니다.`);
         if (!extension.targetProfileRef) errors.push(`${prefix}: PlantModelTargetProfile 참조가 필요합니다.`);
@@ -2210,8 +2464,72 @@
       }
     }
 
-    function saveOperationalWorkspace() {
-      try { localStorage.setItem(OPERATIONAL_STORAGE_KEY, JSON.stringify(operationalWorkspace)); } catch (error) { /* local file storage may be unavailable */ }
+    function operationalReviewTargetRevision(targetKind, item) {
+      if (targetKind === "Assessment") return textValue(item?.scenarioRevision);
+      if (targetKind === "PlantModelExtensionCase") return textValue(item?.targetModelRevision);
+      return textValue(item?.revision);
+    }
+
+    function findOperationalReviewTarget(workspace, targetKind, targetId, targetRevision) {
+      const collections = {
+        [OPERATIONAL_REVIEW_KINDS.factor]: workspace?.factors || [],
+        [OPERATIONAL_REVIEW_KINDS.situation]: workspace?.situationPatterns || [],
+        [OPERATIONAL_REVIEW_KINDS.scenario]: workspace?.scenarioPatterns || [],
+        Assessment: workspace?.assessments || [],
+        PlantModelExtensionCase: workspace?.extensionCases || []
+      };
+      return collections[targetKind]?.find(item => item.id === targetId && operationalReviewTargetRevision(targetKind, item) === targetRevision) || null;
+    }
+
+    function appendOperationalReviewDecision(targetKind, item, decision, workspace = operationalWorkspace, decidedAt = "") {
+      const targetRevision = operationalReviewTargetRevision(targetKind, item);
+      const existingIds = new Set(workspace.reviewDecisions.map(review => review.id));
+      let sequence = workspace.reviewDecisions.reduce((maximum, review) => {
+        const match = review.id.match(/^OP-REVIEW-(\d+)$/);
+        return match ? Math.max(maximum, Number(match[1])) : maximum;
+      }, 0) + 1;
+      while (existingIds.has(`OP-REVIEW-${String(sequence).padStart(5, "0")}`)) sequence += 1;
+      const reviewDecision = {
+        id: `OP-REVIEW-${String(sequence).padStart(5, "0")}`,
+        targetKind,
+        targetId: item.id,
+        targetRevision,
+        decision,
+        targetFingerprint: operationalReviewTargetFingerprint(targetKind, item),
+        reviewer: "local-user",
+        reason: decision === "Approved" ? "워크벤치 명시적 승인" : decision === "Discarded" ? "워크벤치 명시적 폐기" : "워크벤치 명시적 재검토",
+        decidedAt: decidedAt || new Date().toISOString()
+      };
+      workspace.reviewDecisions.push(reviewDecision);
+      item.reviewStatus = decision === "Approved" ? "Approved" : decision === "Discarded" ? "Discarded" : "Candidate";
+      return reviewDecision;
+    }
+
+    function saveOperationalWorkspace(workspace = operationalWorkspace) {
+      try {
+        localStorage.setItem(OPERATIONAL_STORAGE_KEY, JSON.stringify(workspace));
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function commitOperationalWorkspace(candidateWorkspace, plantDraft = null, ontologyClassIndex = null) {
+      const normalized = normalizeOperationalWorkspace(candidateWorkspace);
+      const errors = validateOperationalWorkspace(normalized, plantDraft, ontologyClassIndex);
+      if (errors.length) return {ok: false, errors};
+      if (!saveOperationalWorkspace(normalized)) return {ok: false, errors: ["브라우저 저장소에 변경 이력을 보존하지 못했습니다."]};
+      operationalWorkspace = normalized;
+      return {ok: true, errors: [], workspace: normalized};
+    }
+
+    function commitOperationalReviewDecision(targetKind, sourceItem, decision, plantDraft = null, ontologyClassIndex = null, decidedAt = "") {
+      const targetRevision = operationalReviewTargetRevision(targetKind, sourceItem);
+      const candidateWorkspace = normalizeOperationalWorkspace(safeJsonClone(operationalWorkspace, {}));
+      const target = findOperationalReviewTarget(candidateWorkspace, targetKind, sourceItem?.id, targetRevision);
+      if (!target) return {ok: false, errors: ["검토 대상 revision을 현재 작업공간에서 찾지 못했습니다."]};
+      appendOperationalReviewDecision(targetKind, target, decision, candidateWorkspace, decidedAt);
+      return commitOperationalWorkspace(candidateWorkspace, plantDraft, ontologyClassIndex);
     }
 
     function normalizeApprovedMapping(raw) {
@@ -2461,7 +2779,7 @@
         (!decision.reviewSubjectId || /^urn:openxontology:(situation|mechanism)-candidate:[a-f0-9]{32}$/.test(decision.reviewSubjectId)) &&
         (!decision.reviewSubjectId || decision.semanticFingerprint) &&
         (/^nhtsa:(complaint|recall):[a-z0-9-]+$/.test(decision.sourceKey) || /^gdelt:article:[a-f0-9]{32}$/.test(decision.sourceKey)) &&
-        (decision.decision === "Approved" || decision.decision === "Revoked") &&
+        new Set(["Approved", "Revoked", "Discarded"]).has(decision.decision) &&
         Number.isFinite(Date.parse(decision.decidedAt)) &&
         byId.has(decision.typeIri) &&
         decision.reason &&
@@ -2519,7 +2837,7 @@
       });
       for (const history of bySource.values()) {
         const roots = history.filter(decision => !decision.supersedesDecisionId);
-        if (roots.length !== 1 || roots[0].decision !== "Approved") return false;
+        if (roots.length !== 1 || !new Set(["Approved", "Discarded"]).has(roots[0].decision)) return false;
         const nextByPrevious = new Map();
         for (const decision of history) {
           if (!decision.supersedesDecisionId) continue;
@@ -4204,11 +4522,15 @@
       });
     }
 
-    function refreshPendingCandidates(instances = instanceLibrary.instances, activeApproved = approvedMappings) {
+    function refreshPendingCandidates(instances = instanceLibrary.instances, activeApproved = approvedMappings, decisions = []) {
       const approvedFingerprints = new Set(activeApproved.map(mapping => mapping.semanticFingerprint).filter(Boolean));
       const approvedCandidateIds = new Set(activeApproved.map(mapping => mapping.candidateId).filter(Boolean));
+      const applicableDecisions = decisions.length ? decisions : (typeof reviewDecisions !== "undefined" && instances === instanceLibrary.instances ? reviewDecisions : []);
+      const discardedCandidateIds = applicableDecisions.length
+        ? new Set([...latestReviewDecisionMap(applicableDecisions).values()].filter(decision => decision.decision === "Discarded").map(decision => decision.reviewSubjectId))
+        : new Set();
       const pending = instances
-        .filter(instance => !approvedFingerprints.has(instance.semanticFingerprint) && !approvedCandidateIds.has(instance.id))
+        .filter(instance => !approvedFingerprints.has(instance.semanticFingerprint) && !approvedCandidateIds.has(instance.id) && !discardedCandidateIds.has(instance.id))
         .sort((a, b) => a.candidateKind.localeCompare(b.candidateKind) || a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
       if (instances === instanceLibrary.instances && activeApproved === approvedMappings) publicCandidates = pending;
       return pending;
@@ -4331,28 +4653,6 @@
       });
     }
 
-    function appendOperationalReviewDecision(targetKind, item, decision) {
-      const targetRevision = targetKind === "Assessment" ? item.scenarioRevision : targetKind === "PlantModelExtensionCase" ? item.targetModelRevision : item.revision;
-      const existingIds = new Set(operationalWorkspace.reviewDecisions.map(review => review.id));
-      let sequence = operationalWorkspace.reviewDecisions.reduce((maximum, review) => {
-        const match = review.id.match(/^OP-REVIEW-(\d+)$/);
-        return match ? Math.max(maximum, Number(match[1])) : maximum;
-      }, 0) + 1;
-      while (existingIds.has(`OP-REVIEW-${String(sequence).padStart(5, "0")}`)) sequence += 1;
-      operationalWorkspace.reviewDecisions.push({
-        id: `OP-REVIEW-${String(sequence).padStart(5, "0")}`,
-        targetKind,
-        targetId: item.id,
-        targetRevision,
-        decision,
-        targetFingerprint: operationalReviewTargetFingerprint(targetKind, item),
-        reviewer: "local-user",
-        reason: decision === "Approved" ? "워크벤치 명시적 승인" : "워크벤치 명시적 재검토",
-        decidedAt: new Date().toISOString()
-      });
-      item.reviewStatus = decision === "Approved" ? "Approved" : "Candidate";
-    }
-
     function operationalReopenBlockReason(targetKind, item) {
       if (targetKind === OPERATIONAL_REVIEW_KINDS.factor) {
         const usedByApprovedL2 = operationalWorkspace.situationPatterns.some(pattern => pattern.reviewStatus === "Approved" && pattern.factorRoles.some(ref => ref.factorId === item.id && ref.factorRevision === item.revision));
@@ -4365,27 +4665,32 @@
       return "";
     }
 
-    function reviewActionButton(item, targetKind) {
+    function reviewDecisionButton(item, targetKind, decision) {
       const button = document.createElement("button");
       button.type = "button";
       button.className = "small";
-      button.textContent = item.reviewStatus === "Approved" ? "검토 재개" : "승인";
+      if (decision === "Approved") button.textContent = "승인";
+      if (decision === "Discarded") {
+        button.textContent = "폐기";
+        button.classList.add("danger");
+      }
+      if (decision === "Reopened") button.textContent = "재검토";
       button.addEventListener("click", () => {
-        if (item.reviewStatus === "Approved") {
+        if (item.reviewStatus === "Approved" && decision !== "Approved") {
           const blockReason = operationalReopenBlockReason(targetKind, item);
           if (blockReason) {
             document.getElementById("operational-workspace-status").textContent = blockReason;
             return;
           }
         }
-        if (item.reviewStatus !== "Approved" && targetKind === OPERATIONAL_REVIEW_KINDS.situation) {
+        if (decision === "Approved" && targetKind === OPERATIONAL_REVIEW_KINDS.situation) {
           const allFactorsApproved = item.factorRoles.every(ref => operationalWorkspace.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"));
           if (!allFactorsApproved) {
             document.getElementById("operational-workspace-status").textContent = "관계 추론 상황 승인 전에 참조하는 모든 분류 개념 revision을 승인해야 합니다.";
             return;
           }
         }
-        if (item.reviewStatus !== "Approved" && targetKind === OPERATIONAL_REVIEW_KINDS.scenario) {
+        if (decision === "Approved" && targetKind === OPERATIONAL_REVIEW_KINDS.scenario) {
           const initialApproved = operationalWorkspace.situationPatterns.some(pattern => pattern.id === item.initialSituationId && pattern.revision === item.initialSituationRevision && pattern.reviewStatus === "Approved");
           const allFactorsApproved = item.steps.flatMap(step => step.factorRefs).every(ref => operationalWorkspace.factors.some(factor => factor.id === ref.factorId && factor.revision === ref.factorRevision && factor.reviewStatus === "Approved"));
           if (!initialApproved || !allFactorsApproved) {
@@ -4393,7 +4698,7 @@
             return;
           }
         }
-        if (item.reviewStatus !== "Approved" && targetKind === "Assessment") {
+        if (decision === "Approved" && targetKind === "Assessment") {
           const scenarioApproved = operationalWorkspace.scenarioPatterns.some(scenario => scenario.id === item.scenarioId && scenario.revision === item.scenarioRevision && scenario.reviewStatus === "Approved");
           if (!scenarioApproved) {
             document.getElementById("operational-workspace-status").textContent = "가능성 평가 승인 전에 대상 시간 시나리오 revision을 승인해야 합니다.";
@@ -4413,7 +4718,7 @@
             return;
           }
         }
-        if (item.reviewStatus !== "Approved" && targetKind === "PlantModelExtensionCase") {
+        if (decision === "Approved" && targetKind === "PlantModelExtensionCase") {
           const assessment = operationalWorkspace.assessments.find(candidate => candidate.id === item.assessmentId);
           const currentElementIds = new Set(draft.elements.map(element => element.id));
           const currentTargetMatches = item.targetAssetId === draft.asset.id && item.targetModelRevision === draft.asset.revision && item.targetProfileRef === plantTargetProfileIdentity(draft) && JSON.stringify(item.targetProfileSnapshot) === JSON.stringify(plantTargetProfileSnapshot(draft)) && item.relatedModelElementIds.every(elementId => currentElementIds.has(elementId));
@@ -4422,11 +4727,24 @@
             return;
           }
         }
-        appendOperationalReviewDecision(targetKind, item, item.reviewStatus === "Approved" ? "Reopened" : "Approved");
-        saveOperationalWorkspace();
+        const committed = commitOperationalReviewDecision(targetKind, item, decision, draft, byId);
+        if (!committed.ok) {
+          const status = document.getElementById("operational-workspace-status");
+          status.className = "error-text";
+          status.textContent = `검토 결정을 저장하지 못했습니다: ${committed.errors.join(" · ")}`;
+          return;
+        }
         renderOperationalWorkspace();
       });
       return button;
+    }
+
+    function reviewActionButton(item, targetKind) {
+      const controls = document.createDocumentFragment();
+      if (item.reviewStatus === "Candidate") controls.append(reviewDecisionButton(item, targetKind, "Approved"));
+      else controls.append(reviewDecisionButton(item, targetKind, "Reopened"));
+      if (item.reviewStatus !== "Discarded") controls.append(reviewDecisionButton(item, targetKind, "Discarded"));
+      return controls;
     }
 
     function operationalCard(title, meta, description, status) {
@@ -4436,8 +4754,8 @@
       const heading = document.createElement("strong");
       heading.textContent = title;
       const badge = document.createElement("span");
-      badge.className = `badge ${status === "Approved" ? "Approved" : "Candidate"}`;
-      badge.textContent = status;
+      badge.className = `badge ${status === "Approved" ? "Approved" : status === "Discarded" ? "Discarded" : "Candidate"}`;
+      badge.textContent = status === "Approved" ? "승인" : status === "Discarded" ? "폐기" : "후보";
       header.append(heading, badge);
       const metadata = document.createElement("code");
       metadata.textContent = meta;
@@ -4448,13 +4766,142 @@
       return card;
     }
 
+    function koreanList(values) {
+      const items = uniqueSorted(textArray(values));
+      if (!items.length) return "";
+      if (items.length === 1) return items[0];
+      return `${items.slice(0, -1).join("·")} 및 ${items.at(-1)}`;
+    }
+
+    function inferredSituationNaturalLanguage(pattern) {
+      const factorByKey = new Map(operationalWorkspace.factors.map(factor => [`${factor.id}@${factor.revision}`, factor]));
+      const assertions = Array.isArray(pattern?.relationAssertions) ? pattern.relationAssertions : [];
+      const rootAssertion = assertions[0];
+      const root = rootAssertion ? factorByKey.get(`${rootAssertion.subjectFactorId}@${rootAssertion.subjectFactorRevision}`) : null;
+      const rootSentences = {
+        "persistent-ego-activity": root ? `차량이 ${root.label} 중인 상황입니다.` : "차량의 지속 활동 상황입니다.",
+        "ego-activity": root ? `차량이 ${root.label}하는 상황입니다.` : "차량 활동 상황입니다.",
+        "control-demand": root ? `${root.label}가 발생한 상황입니다.` : "차량 제어 요구가 발생한 상황입니다.",
+        "observed-ego-response": root ? `차량에서 ${root.label} 반응이 관찰되는 상황입니다.` : "차량 반응이 관찰되는 상황입니다.",
+        "persistent-traffic-condition": root ? `${root.label}이 지속되는 상황입니다.` : "교통 흐름 조건이 지속되는 상황입니다."
+      };
+      const sentences = [rootSentences[root?.semanticRole] || (root ? `${root.label}을 중심으로 한 상황입니다.` : "온톨로지 관계로 도출된 상황입니다.")];
+      const labelsFor = predicate => assertions
+        .filter(assertion => localName(assertion.predicateIri) === predicate)
+        .map(assertion => factorByKey.get(`${assertion.objectFactorId}@${assertion.objectFactorRevision}`)?.label || "")
+        .filter(Boolean);
+      const sentenceTemplates = [
+        ["hasConcurrentActivity", values => `${koreanList(values)} 활동이 동시에 이루어집니다.`],
+        ["hasRoadFacility", values => `도로 시설은 ${koreanList(values)}입니다.`],
+        ["hasRoadGeometry", values => `도로 형상은 ${koreanList(values)}입니다.`],
+        ["hasRoadSurface", values => `노면 조건은 ${koreanList(values)}입니다.`],
+        ["hasEnvironmentCondition", values => `환경 조건은 ${koreanList(values)}입니다.`],
+        ["hasParticipantRole", values => `관련 교통 참여자는 ${koreanList(values)}입니다.`],
+        ["hasFunctionState", values => `${koreanList(values)} 기능 상태가 함께 적용됩니다.`],
+        ["hasExpectedResponse", values => `기대되는 차량 반응은 ${koreanList(values)}입니다.`],
+        ["hasVehicleCondition", values => `차량 조건은 ${koreanList(values)}입니다.`],
+        ["constrainedByVehicleCondition", values => `차량 반응은 ${koreanList(values)} 조건의 제약을 받습니다.`],
+        ["hasTemporalActivityMember", values => `시간 흐름에는 ${koreanList(values)} 활동이 포함됩니다.`]
+      ];
+      sentenceTemplates.forEach(([predicate, formatter]) => {
+        const labels = labelsFor(predicate);
+        if (labels.length) sentences.push(formatter(labels));
+      });
+      return sentences.join(" ");
+    }
+
+    function appendDialogDefinitionList(parent, entries) {
+      const list = document.createElement("dl");
+      entries.forEach(([term, value]) => {
+        const dt = document.createElement("dt");
+        dt.textContent = term;
+        const dd = document.createElement("dd");
+        dd.textContent = textValue(value) || "없음";
+        list.append(dt, dd);
+      });
+      parent.append(list);
+    }
+
+    function appendDialogListSection(parent, title, values) {
+      const section = document.createElement("section");
+      section.className = "dialog-section";
+      section.append(makeTextElement("h3", title));
+      const list = document.createElement("ul");
+      (values.length ? values : ["없음"]).forEach(value => list.append(makeTextElement("li", value)));
+      section.append(list);
+      parent.append(section);
+    }
+
+    let operationalDetailReturnFocus = null;
+    function openOperationalSituationDetail(pattern, trigger) {
+      const dialog = document.getElementById("operational-detail-dialog");
+      const content = document.getElementById("operational-detail-content");
+      const factorById = new Map(operationalWorkspace.factors.map(factor => [factor.id, factor]));
+      const provenance = pattern.provenance || {};
+      const profile = provenance.inferenceProfileSnapshot || {};
+      operationalDetailReturnFocus = trigger || null;
+      document.getElementById("operational-detail-title").textContent = pattern.label;
+      document.getElementById("operational-detail-summary").textContent = inferredSituationNaturalLanguage(pattern);
+      content.replaceChildren();
+      const identity = document.createElement("section");
+      identity.className = "dialog-section";
+      identity.append(makeTextElement("h3", "식별과 상태"));
+      appendDialogDefinitionList(identity, [
+        ["ID / revision", `${pattern.id}@${pattern.revision}`], ["종류", pattern.kind],
+        ["검토 상태", pattern.reviewStatus], ["Materialization", pattern.materializationStatus],
+        ["Semantic fingerprint", situationPatternFingerprint(pattern)]
+      ]);
+      content.append(identity);
+      appendDialogListSection(content, "역할별 분류 개념", pattern.factorRoles.map(role => `${role.role}: ${factorById.get(role.factorId)?.label || role.factorId}@${role.factorRevision}`));
+      appendDialogListSection(content, "관계 assertion", pattern.relationAssertions.map(assertion => `${assertion.id}@${assertion.revision}: ${factorById.get(assertion.subjectFactorId)?.label || assertion.subjectFactorId} [${assertion.subjectRole}] — ${localName(assertion.predicateIri)} → ${factorById.get(assertion.objectFactorId)?.label || assertion.objectFactorId} [${assertion.objectRole}]`));
+      appendDialogListSection(content, "Materialization 제약", pattern.constraints || []);
+      appendDialogListSection(content, "가정", pattern.assumptions || []);
+      const inference = document.createElement("section");
+      inference.className = "dialog-section";
+      inference.append(makeTextElement("h3", "추론 계보"));
+      appendDialogDefinitionList(inference, [
+        ["규칙", `${provenance.ruleId || ""}@${provenance.ruleRevision || ""}`],
+        ["호환성 프로필", (provenance.compatibilityConstraintRefs || []).map(ref => `${ref.id}@${ref.revision}`).join(", ")],
+        ["관계 역할 스키마", (provenance.relationRoleSchemaRefs || []).map(ref => `${ref.id}@${ref.revision}`).join(", ")],
+        ["추론 엔진", `${profile.engineId || ""}@${profile.engineVersion || ""}`],
+        ["매칭 정책", profile.matchPolicyVersion], ["승인 snapshot 정책", profile.approvalSnapshotPolicyVersion],
+        ["Base Ontology", `${profile.baseOntologyVersion || ""} / ${profile.baseOntologySha256 || ""}`],
+        ["Application Ontology", `${profile.applicationOntologyVersion || ""} / ${profile.applicationOntologySha256 || ""}`],
+        ["출처 revision", (provenance.sourceRevisions || []).join(", ")], ["출처 위치", (provenance.sourceRefs || []).join(" · ")],
+        ["입력 검토 snapshot", (pattern.inputReviewSnapshot || []).map(ref => `${ref.factorId}@${ref.factorRevision}:${ref.reviewStatus}`).join(" · ")]
+      ]);
+      content.append(inference);
+      if (typeof dialog.showModal === "function") dialog.showModal(); else dialog.setAttribute("open", "");
+      document.getElementById("operational-detail-close").focus();
+    }
+
+    const operationalDetailDialog = document.getElementById("operational-detail-dialog");
+    document.getElementById("operational-detail-close").addEventListener("click", () => operationalDetailDialog.close());
+    operationalDetailDialog.addEventListener("close", () => {
+      operationalDetailReturnFocus?.focus();
+      operationalDetailReturnFocus = null;
+    });
+
     function renderOperationalFactors() {
       const container = document.getElementById("operational-factor-list");
       container.replaceChildren();
       document.getElementById("operational-factor-count").textContent = `(${operationalWorkspace.factors.length})`;
       operationalWorkspace.factors.forEach(factor => {
         const semantic = factor.openXClassIri ? byId.get(factor.openXClassIri)?.label || localName(factor.openXClassIri) : "Application Ontology 확장";
-        const card = operationalCard(`${factor.code} · ${factor.label}`, `${factor.id}@${factor.revision} · ${factor.dimension} · ${factor.mappingStatus} → ${semantic}`, factor.definition, factor.reviewStatus);
+        const details = factor.details || {};
+        const card = operationalCard(`${factor.code} · ${factor.label}`, `${details.category || factor.dimension} · ${details.conceptKind || "개념"} · ${details.temporalNature || "시간 성격 미정"}`, factor.definition, factor.reviewStatus);
+        card.append(makeTextElement("p", details.scopeNote, "muted"));
+        const attributes = document.createElement("div");
+        attributes.className = "concept-attributes";
+        [
+          `적용 대상: ${(details.appliesTo || []).join(", ") || "미정"}`,
+          `관찰값: ${(details.observables || []).join(", ") || "미정"}`,
+          `포함: ${(details.inclusionCriteria || []).join(" · ") || "미정"}`,
+          `제외: ${(details.exclusionCriteria || []).join(" · ") || "미정"}`,
+          `파라미터: ${(details.parameterSlots || []).map(slot => `${slot.name} [${slot.unit}] · ${slot.valueStatus}`).join(", ") || "없음"}`,
+          `OpenX 매핑: ${factor.mappingStatus} → ${semantic}`
+        ].forEach(value => attributes.append(makeTextElement("span", value)));
+        card.append(attributes);
         const reason = makeTextElement("p", `${factor.mappingReason} · ${factor.sourceRef}`, "muted");
         const actions = document.createElement("div");
         actions.className = "button-row";
@@ -4470,19 +4917,15 @@
       document.getElementById("situation-pattern-count").textContent = `(${operationalWorkspace.situationPatterns.length})`;
       const factorById = new Map(operationalWorkspace.factors.map(factor => [factor.id, factor]));
       operationalWorkspace.situationPatterns.forEach(pattern => {
-        const roles = pattern.factorRoles.map(item => `${item.role}: ${factorById.get(item.factorId)?.label || item.factorId}@${item.factorRevision}`).join(" · ");
-        const card = operationalCard(pattern.label, `${pattern.id}@${pattern.revision} · ${shortText(situationPatternFingerprint(pattern), 72)}`, pattern.description || roles, pattern.reviewStatus);
-        const assertionSummary = pattern.relationAssertions.map(assertion => `${assertion.id}@${assertion.revision}: ${factorById.get(assertion.subjectFactorId)?.label || assertion.subjectFactorId} [${assertion.subjectRole}] — ${localName(assertion.predicateIri)} → ${factorById.get(assertion.objectFactorId)?.label || assertion.objectFactorId} [${assertion.objectRole}]`).join(" · ");
-        const provenance = pattern.provenance;
-        const profile = provenance.inferenceProfileSnapshot;
-        card.append(
-          makeTextElement("p", roles, "muted"),
-          makeTextElement("p", `Rule match: ${provenance.ruleId}@${provenance.ruleRevision} · assertions ${assertionSummary}`, "muted"),
-          makeTextElement("p", `호환성 제약 ${provenance.compatibilityConstraintRefs.map(ref => `${ref.id}@${ref.revision}`).join(", ")} · engine ${profile.engineId}@${profile.engineVersion} · policy ${profile.matchPolicyVersion} · Base ${profile.baseOntologyVersion}/${profile.baseOntologySha256.slice(0, 12)}… · App ${profile.applicationOntologyVersion}/${profile.applicationOntologySha256.slice(0, 12)}… · ${pattern.materializationStatus}`, "muted")
-        );
+        const card = operationalCard(pattern.label, "온톨로지 관계와 호환성 규칙으로 도출", inferredSituationNaturalLanguage(pattern), pattern.reviewStatus);
         const actions = document.createElement("div");
         actions.className = "button-row";
-        actions.append(reviewActionButton(pattern, OPERATIONAL_REVIEW_KINDS.situation));
+        const detailButton = document.createElement("button");
+        detailButton.type = "button";
+        detailButton.className = "small";
+        detailButton.textContent = "자세히 보기";
+        detailButton.addEventListener("click", () => openOperationalSituationDetail(pattern, detailButton));
+        actions.append(detailButton, reviewActionButton(pattern, OPERATIONAL_REVIEW_KINDS.situation));
         card.append(actions);
         container.append(card);
       });
@@ -4539,12 +4982,12 @@
     }
 
     function updateOperationalSelects() {
-      const factors = [...operationalWorkspace.factors].sort((a, b) => `${a.code}|${a.label}`.localeCompare(`${b.code}|${b.label}`));
-      setSelectOptions(document.getElementById("scenario-initial-situation"), operationalWorkspace.situationPatterns, "초기 관계 추론 상황을 선택하세요", pattern => `${pattern.id} · ${pattern.label}`);
+      const factors = operationalWorkspace.factors.filter(factor => factor.reviewStatus !== "Discarded").sort((a, b) => `${a.code}|${a.label}`.localeCompare(`${b.code}|${b.label}`));
+      setSelectOptions(document.getElementById("scenario-initial-situation"), operationalWorkspace.situationPatterns.filter(pattern => pattern.reviewStatus !== "Discarded"), "초기 관계 추론 상황을 선택하세요", pattern => `${pattern.id} · ${pattern.label}`);
       setSelectOptions(document.getElementById("scenario-trigger-factor"), factors.filter(factor => factor.semanticRole === "trigger-event"), "촉발 사건 없음", factor => `${factor.code} · ${factor.label}`);
       setSelectOptions(document.getElementById("scenario-demand-factor"), factors.filter(factor => factor.semanticRole === "control-demand"), "제어 요구 없음", factor => `${factor.code} · ${factor.label}`);
       setSelectOptions(document.getElementById("scenario-response-factor"), factors.filter(factor => factor.semanticRole === "observed-ego-response"), "관찰 반응 없음", factor => `${factor.code} · ${factor.label}`);
-      setSelectOptions(document.getElementById("assessment-scenario"), operationalWorkspace.scenarioPatterns, "시간 시나리오를 선택하세요", scenario => `${scenario.id}@${scenario.revision} · ${scenario.label}`);
+      setSelectOptions(document.getElementById("assessment-scenario"), operationalWorkspace.scenarioPatterns.filter(scenario => scenario.reviewStatus !== "Discarded"), "시간 시나리오를 선택하세요", scenario => `${scenario.id}@${scenario.revision} · ${scenario.label}`);
       const eligibleAssessments = operationalWorkspace.assessments.filter(assessment => {
         const scenario = operationalWorkspace.scenarioPatterns.find(item => item.id === assessment.scenarioId && item.revision === assessment.scenarioRevision);
         const initial = operationalWorkspace.situationPatterns.find(item => item.id === scenario?.initialSituationId && item.revision === scenario?.initialSituationRevision);
@@ -4611,10 +5054,19 @@
           error.textContent = "같은 초기 상황과 시간 단계의 시나리오가 이미 존재합니다.";
           return;
         }
+        const candidateWorkspace = safeJsonClone(operationalWorkspace, null);
+        if (!candidateWorkspace) {
+          error.textContent = "현재 작업공간을 복제하지 못해 시나리오를 저장하지 않았습니다.";
+          return;
+        }
+        candidateWorkspace.scenarioPatterns.push(scenario);
+        const committed = commitOperationalWorkspace(candidateWorkspace, draft, byId);
+        if (!committed.ok) {
+          error.textContent = `시간 시나리오를 저장하지 못했습니다: ${committed.errors.join(" · ")}`;
+          return;
+        }
         error.textContent = "";
-        operationalWorkspace.scenarioPatterns.push(scenario);
         ["scenario-pattern-label", "scenario-outcome", "scenario-pattern-assumptions"].forEach(id => { document.getElementById(id).value = ""; });
-        saveOperationalWorkspace();
         renderOperationalWorkspace();
       });
 
@@ -4672,13 +5124,23 @@
         const assessmentIds = new Set(operationalWorkspace.assessments.map(item => item.id));
         while (assessmentIds.has(`${assessmentPrefix}${assessmentRevision}`)) assessmentRevision += 1;
         const assessment = {id: `${assessmentPrefix}${assessmentRevision}`, scenarioId: scenario.id, scenarioRevision: scenario.revision, status: statusValue, gateResults, rationale, assumptions, reviewStatus: "Candidate", decidedAt: ""};
-        operationalWorkspace.assessments.push(assessment);
+        const candidateWorkspace = safeJsonClone(operationalWorkspace, null);
+        if (!candidateWorkspace) {
+          error.textContent = "현재 작업공간을 복제하지 못해 가능성 평가를 저장하지 않았습니다.";
+          return;
+        }
+        candidateWorkspace.assessments.push(assessment);
         if (reviewStatus === "Approved") {
-          appendOperationalReviewDecision("Assessment", assessment, "Approved");
-          assessment.decidedAt = operationalWorkspace.reviewDecisions.at(-1).decidedAt;
+          const candidateAssessment = candidateWorkspace.assessments.at(-1);
+          const decision = appendOperationalReviewDecision("Assessment", candidateAssessment, "Approved", candidateWorkspace);
+          candidateAssessment.decidedAt = decision.decidedAt;
+        }
+        const committed = commitOperationalWorkspace(candidateWorkspace, draft, byId);
+        if (!committed.ok) {
+          error.textContent = `가능성 평가를 저장하지 못했습니다: ${committed.errors.join(" · ")}`;
+          return;
         }
         error.textContent = "";
-        saveOperationalWorkspace();
         renderOperationalWorkspace();
       });
 
@@ -4714,9 +5176,18 @@
         error.textContent = "";
         const requestedReviewStatus = extension.reviewStatus;
         extension.reviewStatus = "Candidate";
-        operationalWorkspace.extensionCases.push(extension);
-        if (requestedReviewStatus === "Approved") appendOperationalReviewDecision("PlantModelExtensionCase", extension, "Approved");
-        saveOperationalWorkspace();
+        const candidateWorkspace = safeJsonClone(operationalWorkspace, null);
+        if (!candidateWorkspace) {
+          error.textContent = "현재 작업공간을 복제하지 못해 확장 사례를 저장하지 않았습니다.";
+          return;
+        }
+        candidateWorkspace.extensionCases.push(extension);
+        if (requestedReviewStatus === "Approved") appendOperationalReviewDecision("PlantModelExtensionCase", candidateWorkspace.extensionCases.at(-1), "Approved", candidateWorkspace);
+        const committed = commitOperationalWorkspace(candidateWorkspace, draft, byId);
+        if (!committed.ok) {
+          error.textContent = `확장 사례를 저장하지 못했습니다: ${committed.errors.join(" · ")}`;
+          return;
+        }
         renderOperationalWorkspace();
       });
 
@@ -4751,8 +5222,8 @@
             const imported = raw.schemaVersion === "1.0.0" ? migrateLegacyOperationalWorkspace(raw, operationalSeed) : normalizeOperationalWorkspace(raw);
             const errors = validateOperationalWorkspace(imported, draft, byId);
             if (errors.length) throw new Error(errors.join(" · "));
-            operationalWorkspace = imported;
-            saveOperationalWorkspace();
+            const committed = commitOperationalWorkspace(imported, draft, byId);
+            if (!committed.ok) throw new Error(committed.errors.join(" · "));
             renderOperationalWorkspace();
             status.textContent = raw.schemaVersion === "1.0.0" ? "legacy 작업공간을 비활성 archive로 가져왔습니다. 수동 상황·기존 승인은 active 산출물로 이전하지 않았습니다." : "운용상황 작업공간을 가져왔습니다.";
           } catch (error) {
@@ -4766,8 +5237,13 @@
 
       document.getElementById("operational-reset").addEventListener("click", () => {
         if (!window.confirm("현재 운용상황 작업공간을 버리고 OPERATIONAL.md 초기 seed로 복원할까요? JSON으로 내보내지 않은 변경은 복구할 수 없습니다.")) return;
-        operationalWorkspace = seedOperationalWorkspace();
-        saveOperationalWorkspace();
+        const committed = commitOperationalWorkspace(seedOperationalWorkspace(), draft, byId);
+        if (!committed.ok) {
+          const status = document.getElementById("operational-workspace-status");
+          status.className = "error-text";
+          status.textContent = `초기 seed로 복원하지 못했습니다: ${committed.errors.join(" · ")}`;
+          return;
+        }
         renderOperationalWorkspace();
       });
     }
@@ -5106,6 +5582,51 @@
       if (!panels.get("instances").hidden) drawInstanceGraph();
     }
 
+    function discardPublicCandidate(candidateSnapshot) {
+      const status = document.getElementById("agent-discovery-status");
+      const candidate = instanceLibrary.instances.find(instance => instance.id === candidateSnapshot.id && instance.semanticFingerprint === candidateSnapshot.semanticFingerprint);
+      if (!candidate) {
+        status.className = "error-text";
+        status.textContent = "후보 인스턴스 라이브러리가 변경되어 이전 화면의 후보를 폐기하지 않았습니다.";
+        renderRecommendationWorkspace();
+        return;
+      }
+      const previousDecision = latestReviewDecisionMap(reviewDecisions).get(candidate.id);
+      const primarySource = candidate.supportingSources[0];
+      const decision = normalizeReviewDecision({
+        decisionId: nextReviewDecisionId(),
+        reviewSubjectId: candidate.id,
+        semanticFingerprint: candidate.semanticFingerprint,
+        sourceKey: primarySource?.sourceKey || "",
+        decision: "Discarded",
+        decidedAt: new Date().toISOString(),
+        typeIri: candidate.proposedTypeIri,
+        reason: "사용자가 후보 인스턴스를 폐기했습니다.",
+        actor: "User",
+        supersedesDecisionId: previousDecision?.decisionId || ""
+      });
+      const nextDecisions = [...reviewDecisions, decision];
+      if (!isValidReviewDecision(decision) || !validateDecisionChain(nextDecisions, approvedMappingRecords)) {
+        status.className = "error-text";
+        status.textContent = "폐기 결정을 저장할 수 없습니다. 후보와 근거 계보를 확인하세요.";
+        return;
+      }
+      try {
+        saveApprovalState(approvedMappingRecords, nextDecisions);
+      } catch (error) {
+        status.className = "error-text";
+        status.textContent = "브라우저 저장소에 폐기 결정 이력을 보존하지 못해 후보 상태를 변경하지 않았습니다.";
+        return;
+      }
+      reviewDecisions = nextDecisions;
+      refreshPendingCandidates();
+      status.className = "muted";
+      status.textContent = `${candidate.label} 후보를 폐기했습니다. 후보와 근거는 삭제하지 않고 결정 이력에 보존합니다.`;
+      renderRecommendationWorkspace();
+      updateSummary();
+      if (!panels.get("instances").hidden) drawInstanceGraph();
+    }
+
     function renderRecommendationList() {
       const list = document.getElementById("recommendation-list");
       list.replaceChildren();
@@ -5173,7 +5694,15 @@
         approve.className = "primary";
         approve.textContent = candidate.candidateKind === "SituationCandidate" ? "운용상황 인스턴스 승인" : "메커니즘 인스턴스 승인";
         approve.addEventListener("click", () => approvePublicCandidate(candidate, classSelect.value));
-        mappingRow.append(classLabel, reasonLabel, approve);
+        const discard = document.createElement("button");
+        discard.type = "button";
+        discard.className = "danger";
+        discard.textContent = "후보 폐기";
+        discard.addEventListener("click", () => discardPublicCandidate(candidate));
+        const reviewActions = document.createElement("div");
+        reviewActions.className = "button-row";
+        reviewActions.append(approve, discard);
+        mappingRow.append(classLabel, reasonLabel, reviewActions);
         article.append(heading, metadata, excerpt, sourceLinks, matches, generation, fingerprint, mappingRow);
         list.append(article);
       });
@@ -5436,6 +5965,8 @@
     const instanceGraph = document.getElementById("instance-graph");
     const instanceCamera = createGraphCamera(instanceGraph, document.getElementById("instance-zoom-status"));
     const instanceFilter = document.getElementById("instance-source-filter");
+    let instanceGraphFocusId = null;
+    let instanceGraphFocusHistory = [];
 
     function buildInstanceGraph() {
       const filter = instanceFilter.value;
@@ -5603,7 +6134,7 @@
           sourceId: factor.id, revision: factor.revision, description: factor.definition,
           operationalLevel: "ClassificationConcept", mappingStatus: factor.mappingStatus,
           semanticClassIri: factor.openXClassIri, mappingReason: factor.mappingReason,
-          sourceRef: factor.sourceRef
+          sourceRef: factor.sourceRef, conceptDetails: factor.details
         });
         if (factor.openXClassIri) {
           const classKey = addClassReference(factor.openXClassIri);
@@ -5815,6 +6346,13 @@
       }
       if (node.kind === "operational") {
         values.push(["수준", node.operationalLevel], ["검토 상태", node.reviewStatus], ["안정적 ID", node.sourceId], ["Revision", node.revision], ["Semantic fingerprint", node.semanticFingerprint || "해당 없음"], ["OpenX 매핑", node.mappingStatus || "조합 인스턴스"], ["매핑 근거", node.mappingReason || "해당 없음"], ["원문 위치", node.sourceRef || "designSource 계보 참조"], ["제약", (node.constraints || []).join(" · ") || "미지정"], ["가정", (node.assumptions || []).join(" · ") || "없음"]);
+        if (node.conceptDetails) values.push(
+          ["개념 종류", node.conceptDetails.conceptKind], ["상세 분류", node.conceptDetails.category],
+          ["시간 성격", node.conceptDetails.temporalNature], ["적용 대상", (node.conceptDetails.appliesTo || []).join(", ")],
+          ["관찰값", (node.conceptDetails.observables || []).join(", ")], ["포함 기준", (node.conceptDetails.inclusionCriteria || []).join(" · ")],
+          ["제외 기준", (node.conceptDetails.exclusionCriteria || []).join(" · ")],
+          ["파라미터 슬롯", (node.conceptDetails.parameterSlots || []).map(slot => `${slot.name} [${slot.unit}] ${slot.valueStatus}`).join(" · ")]
+        );
         if (node.ruleId) values.push(["추론 rule", node.ruleId], ["관계 assertions", (node.assertionTrace || []).join(" · ")], ["호환성 profile", (node.profileTrace || []).join(", ")], ["추론 snapshot", `${node.inferenceProfileSnapshot?.engineId}@${node.inferenceProfileSnapshot?.engineVersion} · ${node.inferenceProfileSnapshot?.matchPolicyVersion} · Base ${node.inferenceProfileSnapshot?.baseOntologyVersion}/${node.inferenceProfileSnapshot?.baseOntologySha256} · App ${node.inferenceProfileSnapshot?.applicationOntologyVersion}/${node.inferenceProfileSnapshot?.applicationOntologySha256}`], ["입력 검토 snapshot", (node.inputReviewSnapshot || []).map(ref => `${ref.factorId}@${ref.factorRevision}:${ref.reviewStatus}`).join(" · ")]);
       }
       if (node.kind === "assessment") values.push(["종류", "CombinationAssessment"], ["검토 상태", node.reviewStatus], ["평가 ID", node.sourceId], ["시나리오 revision", node.revision], ["Gate", Object.entries(node.gateResults || {}).map(([key, value]) => `${key}=${value}`).join(" · ")], ["가정", (node.assumptions || []).join(" · ") || "없음"]);
@@ -5849,7 +6387,12 @@
     }
 
     function drawInstanceGraph() {
-      const graphData = buildInstanceGraph();
+      const fullGraphData = buildInstanceGraph();
+      if (instanceGraphFocusId && !fullGraphData.nodes.some(node => node.id === instanceGraphFocusId)) {
+        instanceGraphFocusId = null;
+        instanceGraphFocusHistory = [];
+      }
+      const graphData = instanceGraphFocusId ? relatedGraphSlice(fullGraphData.nodes, fullGraphData.edges, instanceGraphFocusId) : fullGraphData;
       const rankByKind = {evidence: 0, base: 1, candidate: 1, approved: 1, operational: 1, assessment: 2, extension: 2, asset: 2, draft: 2, class: 3};
       const orderByKind = {evidence: 0, base: 0, candidate: 1, approved: 2, operational: 3, assessment: 0, extension: 1, asset: 2, draft: 3, class: 0};
       const layoutNodes = graphData.nodes.map(node => ({
@@ -5918,8 +6461,9 @@
       }
 
       function updateInstanceLayoutStatus(mode) {
+        const focus = instanceGraphFocusId ? ` · 집중 보기: ${graphData.nodes.find(node => node.id === instanceGraphFocusId)?.label || instanceGraphFocusId}` : "";
         document.getElementById("instance-graph-status").textContent =
-          `· ${graphData.nodes.length}개 노드 · ${visibleEdges.length}개 관계 · ${mode} · 간선 교차 ${countGraphEdgeCrossings(visibleEdges, positions)}개`;
+          `· ${graphData.nodes.length}개 노드 · ${visibleEdges.length}개 관계${focus} · ${mode} · 간선 교차 ${countGraphEdgeCrossings(visibleEdges, positions)}개`;
       }
 
       graphData.nodes.forEach(node => {
@@ -5927,8 +6471,8 @@
         const classes = ["instance-node"];
         if (node.kind === "class") classes.push("class-reference");
         if (node.id === selectedInstanceId) classes.push("selected");
-        const group = svgElement("g", {class: classes.join(" "), transform: `translate(${position.x - 90} ${position.y - 29})`, role: "button", tabindex: "0", "aria-label": `${node.label}, ${node.subtitle}, 마우스로 드래그해 이동 가능`});
-        const fill = node.kind === "class" ? "var(--class-node)" : node.kind === "evidence" ? "var(--evidence)" : node.kind === "candidate" ? "var(--candidate)" : node.kind === "operational" ? (node.reviewStatus === "Approved" ? "var(--approved)" : "var(--candidate)") : node.kind === "assessment" ? "var(--draft)" : node.kind === "extension" ? "var(--asset)" : node.kind === "asset" ? "var(--asset)" : node.kind === "approved" ? "var(--approved)" : node.kind === "draft" ? "var(--draft)" : "var(--core)";
+        const group = svgElement("g", {class: classes.join(" "), transform: `translate(${position.x - 90} ${position.y - 29})`, role: "button", tabindex: "0", "data-node-id": node.id, "aria-label": `${node.label}, ${node.subtitle}, 마우스로 드래그해 이동 가능, 더블클릭하면 직접 관련된 노드와 간선만 표시`});
+        const fill = node.kind === "class" ? "var(--class-node)" : node.kind === "evidence" ? "var(--evidence)" : node.kind === "candidate" ? "var(--candidate)" : node.kind === "operational" ? (node.reviewStatus === "Approved" ? "var(--approved)" : node.reviewStatus === "Discarded" ? "var(--discarded)" : "var(--candidate)") : node.kind === "assessment" ? (node.reviewStatus === "Discarded" ? "var(--discarded)" : "var(--draft)") : node.kind === "extension" ? (node.reviewStatus === "Discarded" ? "var(--discarded)" : "var(--asset)") : node.kind === "asset" ? "var(--asset)" : node.kind === "approved" ? "var(--approved)" : node.kind === "draft" ? "var(--draft)" : "var(--core)";
         group.append(svgElement("rect", {width: "180", height: "58", fill}));
         const label = svgElement("text", {x: "90", y: "23", "text-anchor": "middle"});
         label.textContent = shortText(node.label, 25);
@@ -5940,6 +6484,7 @@
           updateInstanceDetails(node);
           instanceGraph.querySelectorAll(".instance-node.selected").forEach(element => element.classList.remove("selected"));
           group.classList.add("selected");
+          document.getElementById("instance-related-only").disabled = selectedInstanceId === instanceGraphFocusId;
         };
         nodeElements.set(node.id, group);
         attachGraphNodeDrag({
@@ -5950,12 +6495,13 @@
             instanceLayoutState.manualIds.add(node.id);
             updateInstanceLayoutStatus("수동 조정");
           },
-          onActivate: selectNode
+          onActivate: selectNode,
+          onExplore: () => enterInstanceGraphFocus(node.id)
         });
         group.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            selectNode();
+            if (event.shiftKey) enterInstanceGraphFocus(node.id); else selectNode();
           }
         });
         instanceGraph.append(group);
@@ -5982,11 +6528,41 @@
         }
       }
       instancePositions = positions;
+      document.getElementById("instance-graph-back").disabled = instanceGraphFocusHistory.length === 0;
+      document.getElementById("instance-related-only").disabled = !selectedInstanceId || selectedInstanceId === instanceGraphFocusId;
       document.getElementById("instance-summary").textContent = `원본 ${data.stats.namedInstances.toLocaleString()} · 분류 개념 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 가능성 평가 ${operationalWorkspace.assessments.length} · 확장 사례 ${operationalWorkspace.extensionCases.length} · 외부 후보 ${instanceLibrary.instances.length} · 기존 승인 ${approvedMappings.length} · 모델 요소 ${draft.elements.length}`;
       instanceCamera.setBase({x: 0, y: 0, width, height});
     }
 
-    instanceFilter.addEventListener("change", drawInstanceGraph);
+    function enterInstanceGraphFocus(id) {
+      if (!id || id === instanceGraphFocusId) return;
+      const fullGraphData = buildInstanceGraph();
+      const node = fullGraphData.nodes.find(item => item.id === id);
+      if (!node) return;
+      instanceGraphFocusHistory.push({focusId: instanceGraphFocusId, selectedId: selectedInstanceId});
+      instanceGraphFocusId = id;
+      selectedInstanceId = id;
+      instanceLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
+      drawInstanceGraph();
+      instanceCamera.fit();
+    }
+
+    function leaveInstanceGraphFocus() {
+      const previous = instanceGraphFocusHistory.pop();
+      if (!previous) return;
+      instanceGraphFocusId = previous.focusId;
+      selectedInstanceId = previous.selectedId;
+      instanceLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
+      drawInstanceGraph();
+      instanceCamera.fit();
+    }
+
+    instanceFilter.addEventListener("change", () => {
+      instanceGraphFocusId = null;
+      instanceGraphFocusHistory = [];
+      instanceLayoutState = {signature: "", positions: new Map(), manualIds: new Set()};
+      drawInstanceGraph();
+    });
     document.getElementById("instance-zoom-out").addEventListener("click", () => instanceCamera.zoomBy(1 / 1.25));
     document.getElementById("instance-zoom-in").addEventListener("click", () => instanceCamera.zoomBy(1.25));
     document.getElementById("instance-auto-layout").addEventListener("click", () => {
@@ -5996,6 +6572,8 @@
     });
     document.getElementById("instance-fit-view").addEventListener("click", instanceCamera.fit);
     document.getElementById("instance-focus-selected").addEventListener("click", () => instanceCamera.focusAt(instancePositions.get(selectedInstanceId)));
+    document.getElementById("instance-related-only").addEventListener("click", () => enterInstanceGraphFocus(selectedInstanceId));
+    document.getElementById("instance-graph-back").addEventListener("click", leaveInstanceGraphFocus);
 
     function updateSummary() {
       document.getElementById("summary").textContent = `${data.stats.classes.toLocaleString()}개 클래스 · 분류 개념 ${operationalWorkspace.factors.length} · 관계 추론 상황 ${operationalWorkspace.situationPatterns.length} · 시간 시나리오 ${operationalWorkspace.scenarioPatterns.length} · 평가 ${operationalWorkspace.assessments.length} · 확장 사례 ${operationalWorkspace.extensionCases.length} · 외부 탐색 ${DISCOVERY_MODE} · 모델 요소 ${draft.elements.length}`;

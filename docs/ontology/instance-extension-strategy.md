@@ -48,7 +48,7 @@ CatalogDesignSource
 
 관계 vocabulary의 source of truth는
 [`ontology/OpenXApplicationOntology.ttl`](../../ontology/OpenXApplicationOntology.ttl)
-Application Ontology v0.1입니다. seed JSON은 이 vocabulary의 IRI·version을 참조하고
+Application Ontology v0.2입니다. seed JSON은 이 vocabulary의 IRI·version을 참조하고
 closed-world rule profile을 실행하기 위한 snapshot일 뿐, 문자열만으로 class나
 property를 새로 정의하지 않습니다. 모든 `intendedPredicateIri`는 Base 또는
 Application Ontology에 선언되어야 합니다. 실제 occurrence graph용 SHACL과
@@ -94,7 +94,7 @@ materialization은 후속 범위입니다.
 - `rdfTypeIri = app:OperationalClassificationConcept`
 - `occurrenceStatus = ClassificationOnly`
 - 분류 차원과 의미 역할
-- 정의, 포함·제외 기준, 단위·임계값
+- 정의와 `OperationalConceptDetail-v1` 상세 profile
 - mapping status와 선택적 `denotesClassIri` OpenXOntology/Application Ontology class mapping
 - design-source section·revision·checksum
 - 검토 상태와 reviewer
@@ -106,7 +106,31 @@ Application Ontology class/property가 필요하면 `ExtensionNeeded`, 의미가
 mapping 사유를 허용하고, class가 선언된 뒤 새 revision에서 mapping합니다.
 `Rejected`는 `denotesClassIri`를 만들지 않습니다.
 
-### 4.2 prototype과 occurrence의 구분
+### 4.2 상세 속성 계약
+
+분류 개념의 정의만으로는 플랜트 모델 입력·상태·파라미터와 실제 occurrence의
+판정 조건을 연결하기 어렵습니다. 따라서 각 분류 개념은 Application Ontology
+v0.2의 `ConceptDetailProfile`과 `ConceptParameterSlot`에 대응하는 다음 구조를
+가집니다.
+
+| 속성 | 의미 |
+|---|---|
+| `conceptKind` | `Activity`, `Condition`, `Role`, `Event`, `Demand`, `Pattern`, `FunctionState` 중 개념의 의미 유형 |
+| `category` | 사람이 읽는 분류 영역 |
+| `temporalNature` | `Instantaneous`, `Transitional`, `Persistent`, `Repeating` 중 시간 성격 |
+| `scopeNote` | 포함 범위와 다른 개념과의 경계 |
+| `appliesTo` | 개념이 적용되는 Ego·참여자·도로·환경·기능 등의 대상 |
+| `observables` | occurrence 판정이나 모델 검증에서 관찰할 상태·신호 |
+| `inclusionCriteria` / `exclusionCriteria` | 이 개념으로 분류하거나 제외하는 조건 |
+| `parameterSlots` | 이름·quantity kind·단위·값 상태·설명·출처가 있는 구체화 슬롯 |
+
+초기 seed의 파라미터 슬롯 값 상태는 `RequiredAtMaterialization`입니다. 이는 속도
+임계값·마찰계수·경사·거리 등의 **값이 필요하다는 뜻**이지 현재 설계 문서가 그
+값을 제공한다는 뜻이 아닙니다. 자료나 모델 revision에 근거한 값이 생기기 전에는
+임의 숫자를 채우지 않습니다. 상세 profile은 JSON 가져오기·내보내기와 무결성
+검증 대상이며, 승인 fingerprint에도 포함되어 승인 뒤의 변경을 탐지합니다.
+
+### 4.3 prototype과 occurrence의 구분
 
 `knownDeceleration`은 재사용할 분류 prototype이고, 특정 시뮬레이션 시점의
 `egoDecelerationAtT4`는 실제 활동 occurrence입니다. 둘을 같은 ID로 만들지
@@ -127,7 +151,7 @@ egoDecelerationAtT4
 `ReviewDecision`은 어느 쪽도 아니며 승인 대상 revision을 기술하는 감사
 인스턴스입니다.
 
-### 4.3 금지하는 의미 혼합
+### 4.4 금지하는 의미 혼합
 
 - `Decelerate` 실제 속도 감소와 브레이크 요구를 동일시하지 않습니다.
 - `Start`·`Stop` 운동 변화와 시동·전원 상태를 동일시하지 않습니다.
@@ -249,6 +273,25 @@ rule ID@version
 rule version이 다르면 다른 결과입니다. 관계 graph가 불완전하면 억지로 상황을
 만들지 않고 `NotInferred`와 누락 조건을 표시합니다.
 
+### 6.3 자연어 요약과 기술 상세의 분리
+
+관계 추론 상황 카드는 rule fingerprint나 relation ID 나열보다 사람이 검토하기
+쉬운 자연어를 우선 표시합니다. 요약은 anchor 분류 개념의 의미 역할과 현재
+`OntologyRelationAssertion`의 predicate·object 역할을 결정적인 템플릿으로
+문장화합니다.
+
+자연어는 기존 assertion에 없는 인과, 위험, 빈도, 물리 가능성이나 실제 occurrence
+발생을 새로 주장하지 않습니다. 세부 검토가 필요하면 `자세히 보기` dialog에서
+다음을 별도로 확인합니다.
+
+- 상황 ID·revision·materialization 상태와 결정적 fingerprint
+- factor role과 사용한 relation assertion 전체
+- inference rule·compatibility constraint·role schema revision
+- inference engine/profile과 Base/Application Ontology version·checksum
+- 입력 분류 개념의 검토 snapshot과 source revision
+
+dialog의 표시는 설명 계층이며 추론 graph나 승인 상태를 변경하지 않습니다.
+
 ## 7. 시간 시나리오
 
 시간 시나리오 후보는 revision이 고정된 관계 추론 상황 후보를 초기 장면으로
@@ -345,17 +388,47 @@ rule revision이 바뀌면 파생 상황을 새로 추론하고 기존 결과·�
 확장 사례는 `NeedsRevalidation` 대상이 됩니다. local v1은 stable ID별 현재
 revision 한 건만 편집하므로 다중 revision 전환·diff UI는 후속 범위입니다.
 
+승인과 대칭되는 작업 흐름으로 분류 개념, 관계 추론 상황, 시간 시나리오,
+가능성 평가와 플랜트 모델 확장 사례에 다음 결정을 사용합니다.
+
+```text
+Candidate --Approved--> Approved
+Candidate/Approved --Discarded--> Discarded
+Discarded/Approved --Reopened--> Candidate
+```
+
+`Discarded`는 revision이나 근거를 삭제하는 명령이 아닙니다. 대상 fingerprint,
+reviewer, 사유와 시각을 append-only `ReviewDecision`에 보존하고 활성 선택 목록,
+승인 graph, 평가·확장 사례 입력에서만 제외합니다. 다시 사용하려면 새
+`Reopened` 결정을 추가해야 합니다. 승인된 하류 항목이 상류 revision을 참조하면
+하류 승인을 먼저 재검토해야 하므로 기존 dependency guard가 폐기를 차단합니다.
+과거 결정은 덮어쓰거나 제거하지 않습니다. 최초 `Reopened`, 같은 결정의 연속
+반복과 `Discarded → Approved` 직접 전이는 무결성 오류이며, 반드시
+`Discarded → Reopened → Approved` 순서를 지킵니다. 브라우저 저장소 기록에
+실패하면 메모리 상태도 변경하지 않아 화면의 상태와 영구 감사 이력이 어긋나지
+않게 합니다. 가져온 결정 배열도 결정 시각 순으로 재생하며, 관계 추론 상황은
+분류 개념 뒤에, 시간 시나리오는 초기 상황 뒤에, 가능성 평가와 확장 사례는 각각
+승인된 상류 항목 뒤에 승인되어야 합니다. 최종 상태만 맞춘 순서 역전 이력은
+허용하지 않습니다. `PlantModelExtensionCase.createdAt`도 같은 시간선에서
+재생하여, 사례 생성 시점에 분류 개념·추론 상황·시간 시나리오·가능성 평가가
+모두 승인 상태였는지 확인합니다. 나중의 재승인으로 잘못된 생성 시점을 소급
+정당화할 수 없습니다.
+
 ## 12. 앱 화면과 migration
 
 워크벤치는 다음을 제공해야 합니다.
 
-- `분류 개념 인스턴스`: 타입/mapping, 역할, source revision과 승인
+- `분류 개념 인스턴스`: 타입/mapping, 역할, 상세 profile·파라미터 슬롯, source
+  revision과 승인·폐기·재검토
 - `온톨로지 관계`: predicate IRI, 양 끝점, domain/range, 근거와 승인
-- `관계 추론 상황`: 실행 rule, trace, 누락·제외 이유, fingerprint와 승인
+- `관계 추론 상황`: 자연어 요약, 별도 상세 dialog의 실행 rule·trace·누락/제외
+  이유·fingerprint와 승인·폐기·재검토
 - `시간 시나리오`: 초기 추론 상황과 시간 단계 구성·검토
 - 가능성 평가와 PlantModelExtensionCase
 - 인터넷 탐색 `Paused`와 기존 계보 보존
 - node drag, 확대·축소·pan, 전체 보기와 `Auto Layout`
+- 노드 더블클릭 시 직접 연결 이웃·간선만 남기는 집중 보기와 `뒤로가기`
+- 탭 전체 가용 폭의 그래프와 그래프 아래 선택 상세 영역
 
 `Auto Layout`은 계층·관계 방향과 연결 컴포넌트를 고려하고, node collision을
 제거하며 간선 교차를 줄이는 방향으로 간격을 반복 조정합니다. 사용자가 드래그한
@@ -378,7 +451,7 @@ schema migration은 다음 원칙을 따릅니다.
 
 ## 13. 후속 범위
 
-- v0.1 이후 영구 Application Ontology namespace·release 정책과 SWRL/SHACL rule 배포
+- v0.2 이후 영구 Application Ontology namespace·release 정책과 SWRL/SHACL rule 배포
 - evidence/review/model-bridge 전체 logical schema의 formal TTL 확장
 - 실제 활동·참여자·조건 occurrence graph materialization
 - reasoner별 추론 결과 일치성 검증

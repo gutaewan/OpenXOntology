@@ -443,6 +443,15 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             }});
             assert(validateDecisionChain([approval, revocation], [mapping]), "append-only revocation chain valid");
             assert(deriveActiveApprovedMappings([mapping], [approval, revocation]).length === 0, "revocation deactivates without deleting history");
+            const discard = reviewDecision({{
+              decisionId: "urn:openxontology:review-decision:discard-1",
+              decision: "Discarded",
+              decidedAt: "2026-12-06T03:30:00.000Z",
+              reason: "User discarded the candidate before approval."
+            }});
+            assert(isValidReviewDecision(discard), "candidate discard is a valid review decision");
+            assert(validateDecisionChain([discard], []), "discard-only candidate history needs no approved mapping");
+            assert(deriveActiveApprovedMappings([], [discard]).length === 0, "discard never creates an active approved mapping");
             const wrongTypeRevocation = reviewDecision({{
               decisionId: "urn:openxontology:review-decision:test-wrong-type",
               decision: "Revoked",
@@ -501,6 +510,7 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
               activeBeforeRevoke: deriveActiveApprovedMappings([mapping], [approval]).length,
               activeAfterRevoke: deriveActiveApprovedMappings([mapping], [approval, revocation]).length,
               activeAfterReapproval: deriveActiveApprovedMappings(reapprovalMappings, reapprovalHistory).length,
+              discardValid: validateDecisionChain([discard], []),
               mergedActive: deriveActiveApprovedMappings([mapping, recallMapping], [approval, recallApproval]).length
             }});
             """
@@ -509,6 +519,7 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
         self.assertEqual(result["activeBeforeRevoke"], 1)
         self.assertEqual(result["activeAfterRevoke"], 0)
         self.assertEqual(result["activeAfterReapproval"], 1)
+        self.assertTrue(result["discardValid"])
         self.assertEqual(result["mergedActive"], 2)
 
     def test_vehicle_agnostic_news_plan_source_and_instance_deduplication_execute_in_javascript(self):

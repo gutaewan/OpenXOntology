@@ -11,7 +11,7 @@ OPERATIONAL_SEED = ROOT / "data" / "operational_instance_seed.json"
 
 APP = Namespace("urn:openxontology:application#")
 ONTOLOGY_IRI = URIRef("urn:openxontology:application")
-VERSION_IRI = URIRef("urn:openxontology:application:0.1.0")
+VERSION_IRI = URIRef("urn:openxontology:application:0.2.0")
 BASE_ONTOLOGY_IRI = URIRef(
     "http://ontology.asam.net/ontologies/OpenXOntology.owl"
 )
@@ -42,7 +42,7 @@ class ApplicationOntologyTests(unittest.TestCase):
         self.assertIn((ONTOLOGY_IRI, OWL.versionIRI, VERSION_IRI), self.graph)
         self.assertIn((ONTOLOGY_IRI, OWL.imports, BASE_ONTOLOGY_IRI), self.graph)
         self.assertIn(
-            Literal("Version 0.1.0"),
+            Literal("Version 0.2.0"),
             set(self.graph.objects(ONTOLOGY_IRI, OWL.versionInfo)),
         )
 
@@ -50,6 +50,8 @@ class ApplicationOntologyTests(unittest.TestCase):
         classes = {
             APP.DomainOccurrence,
             APP.OperationalClassificationConcept,
+            APP.ConceptDetailProfile,
+            APP.ConceptParameterSlot,
             APP.OntologyRelationAssertion,
             APP.RelationInferenceRule,
             APP.OutgoingRelationProfile,
@@ -64,6 +66,8 @@ class ApplicationOntologyTests(unittest.TestCase):
 
         object_properties = {
             APP.denotesClass,
+            APP.hasDetailProfile,
+            APP.hasParameterSlot,
             APP.subjectPrototype,
             APP.objectPrototype,
             APP.hasPredicateProfile,
@@ -98,6 +102,20 @@ class ApplicationOntologyTests(unittest.TestCase):
             APP.inferenceEngineVersion,
             APP.inferenceProfileVersion,
             APP.ontologyChecksum,
+            APP.detailProfileVersion,
+            APP.conceptKind,
+            APP.categoryLabel,
+            APP.scopeNote,
+            APP.temporalNature,
+            APP.appliesTo,
+            APP.observableProperty,
+            APP.inclusionCriterion,
+            APP.exclusionCriterion,
+            APP.parameterName,
+            APP.quantityKind,
+            APP.unitSymbol,
+            APP.valueStatus,
+            APP.parameterDescription,
         }
         for property_iri in datatype_properties:
             with self.subTest(property_iri=property_iri):
@@ -246,6 +264,49 @@ class ApplicationOntologyTests(unittest.TestCase):
                 APP.objectRole: 1,
             },
         )
+
+    def test_concept_detail_profile_and_parameter_slot_contract(self):
+        self.assertIn(
+            (APP.hasDetailProfile, RDFS.domain, APP.OperationalClassificationConcept),
+            self.graph,
+        )
+        self.assertIn(
+            (APP.hasDetailProfile, RDFS.range, APP.ConceptDetailProfile),
+            self.graph,
+        )
+        self.assertIn(
+            (APP.hasParameterSlot, RDFS.domain, APP.ConceptDetailProfile),
+            self.graph,
+        )
+        self.assertIn(
+            (APP.hasParameterSlot, RDFS.range, APP.ConceptParameterSlot),
+            self.graph,
+        )
+        detail_restrictions = [
+            restriction
+            for restriction in self.graph.objects(
+                APP.OperationalClassificationConcept, RDFS.subClassOf
+            )
+            if self.graph.value(restriction, OWL.onProperty) == APP.hasDetailProfile
+        ]
+        self.assertEqual(len(detail_restrictions), 1)
+        self.assertEqual(
+            self.graph.value(detail_restrictions[0], OWL.qualifiedCardinality),
+            Literal(1, datatype=XSD.nonNegativeInteger),
+        )
+        self.assertTrue(self.seed["factors"])
+        for factor in self.seed["factors"]:
+            with self.subTest(factor=factor["id"]):
+                details = factor["details"]
+                self.assertEqual(details["profile"], "OperationalConceptDetail-v1")
+                self.assertTrue(details["conceptKind"])
+                self.assertTrue(details["category"])
+                self.assertTrue(details["temporalNature"])
+                self.assertTrue(details["appliesTo"])
+                self.assertTrue(details["observables"])
+                self.assertTrue(details["inclusionCriteria"])
+                self.assertTrue(details["exclusionCriteria"])
+                self.assertTrue(details["parameterSlots"])
 
     def test_seed_relations_are_reified_records_not_direct_property_maps(self):
         factor_keys = {

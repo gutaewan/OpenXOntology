@@ -78,7 +78,10 @@ class RelationInferenceRuntimeTests(unittest.TestCase):
             const LEGACY_OPERATIONAL_STORAGE_KEY = "openxontology-operational-workspace-v1";
             const OPERATIONAL_REVIEW_KINDS = Object.freeze({{factor: "ClassificationConcept", situation: "InferredSituation", scenario: "TemporalScenario"}});
             const OPERATIONAL_MAPPING_STATUSES = new Set(["Exact", "Close", "ExtensionNeeded", "Rejected"]);
-            const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Rejected"]);
+            const OPERATIONAL_REVIEW_STATUSES = new Set(["Candidate", "Approved", "Discarded"]);
+            const CONCEPT_KINDS = new Set(["Activity", "Condition", "Role", "Event", "Demand", "Pattern", "FunctionState"]);
+            const TEMPORAL_NATURES = new Set(["Instantaneous", "Transitional", "Persistent", "Repeating"]);
+            const PARAMETER_VALUE_STATUSES = new Set(["Known", "Unknown", "RequiredAtMaterialization"]);
             const FEASIBILITY_STATUSES = new Set(["Feasible", "ConditionallyFeasible", "Infeasible", "Undetermined", "OutOfPlantModelScope"]);
             const COVERAGE_STATUSES = new Set(["Covered", "Partial", "NotCovered", "NotAssessable"]);
             const GATE_RESULTS = new Set(["Pass", "Fail", "Unknown", "NotAssessed"]);
@@ -98,6 +101,7 @@ class RelationInferenceRuntimeTests(unittest.TestCase):
             assert(workspace.situationPatterns.length === 5, "five outgoing relation stars inferred");
             assert(workspace.situationPatterns.every(item => item.kind === "InferredOperationalSituation" && item.materializationStatus === "NotMaterialized"), "inference remains distinct from occurrence materialization");
             assert(workspace.factors.every(item => item.kind === "OperationalClassificationConcept" && item.occurrenceStatus === "ClassificationOnly" && item.rdfTypeIri.indexOf("OperationalClassificationConcept") >= 0), "classification concepts are prototypes");
+            assert(workspace.factors.every(item => item.details.profile === "OperationalConceptDetail-v1" && item.details.parameterSlots.length), "classification concepts retain structured detail profiles");
             assert(workspace.factors.every(item => item.denotesClassIri === item.openXClassIri), "denotesClass mapping is explicit");
             assert(workspace.situationPatterns.every(item => item.provenance.ruleId === "RULE-OUTGOING-RELATION-STAR" && item.provenance.relationAssertionRefs.length && item.provenance.relationRoleSchemaRefs.length && item.provenance.compatibilityConstraintRefs.length), "rule match provenance is complete");
             assert(workspace.situationPatterns.every(item => item.provenance.inferenceProfileSnapshot.baseOntologySha256.length === 64 && item.provenance.inferenceProfileSnapshot.applicationOntologySha256.length === 64), "ontology snapshots are fixed");
@@ -154,6 +158,50 @@ class RelationInferenceRuntimeTests(unittest.TestCase):
         self.assertEqual(result["duplicateCount"], 4)
         self.assertEqual(result["legacyArchived"], 1)
         self.assertTrue(result["profileBound"])
+
+    def test_relation_derived_natural_language_and_detail_dialog_contract(self):
+        natural_language_functions = section(
+            self.source,
+            "    function koreanList(values)",
+            "    function appendDialogDefinitionList(",
+        )
+        seed_json = json.dumps(self.seed, ensure_ascii=False)
+        script = textwrap.dedent(
+            f"""
+            const operationalSeed = {seed_json};
+            const operationalWorkspace = {{factors: operationalSeed.factors}};
+            function textValue(value) {{ return typeof value === "string" ? value : ""; }}
+            function textArray(value) {{ return Array.isArray(value) ? value.map(textValue).map(item => item.trim()).filter(Boolean) : []; }}
+            function uniqueSorted(values) {{ return [...new Set(values)].sort((a, b) => a.localeCompare(b)); }}
+            function localName(iri) {{ const value = String(iri || ""); return value.slice(Math.max(value.lastIndexOf("#"), value.lastIndexOf("/")) + 1); }}
+            {natural_language_functions}
+            function assert(condition, message) {{ if (!condition) throw new Error(message); }}
+            const roots = [
+              "OS-L1-V04-CONSTANT-SPEED", "OS-L1-V05-BRAKE-DEMAND", "OS-L1-V03-START",
+              "OS-L1-V04-ACCELERATE", "OS-L1-T11-STOP-AND-GO"
+            ];
+            const summaries = roots.map(rootId => inferredSituationNaturalLanguage({{
+              relationAssertions: operationalSeed.relationAssertions.filter(assertion => assertion.subjectFactorId === rootId)
+            }}));
+            assert(summaries.every(summary => summary.length > 30), "each inferred situation has a readable summary");
+            assert(summaries.every(summary => !/assertion|closed-world|urn:|http:/i.test(summary)), "card summaries contain no implementation trace");
+            assert(summaries.every(summary => summary.indexOf("상태을") < 0), "Korean summaries avoid malformed object particles");
+            assert(summaries[0].indexOf("정속 주행") >= 0 && summaries[0].indexOf("고속도로") >= 0 && summaries[0].indexOf("젖은 노면") >= 0, "persistent driving summary covers relation objects");
+            assert(summaries[1].indexOf("제동 요구") >= 0 && summaries[1].indexOf("감속") >= 0, "brake demand summary covers expected response");
+            assert(summaries[4].indexOf("Stop-and-Go") >= 0 && summaries[4].indexOf("완전 정지") >= 0, "temporal traffic pattern is verbalized");
+            JSON.stringify({{count: summaries.length, first: summaries[0]}});
+            """
+        )
+        result = run_javascript(script)
+        self.assertEqual(result["count"], 5)
+        self.assertIn("정속 주행", result["first"])
+        for token in (
+            'id="operational-detail-dialog"',
+            'id="operational-detail-close"',
+            'detailButton.textContent = "자세히 보기"',
+            "function openOperationalSituationDetail(",
+        ):
+            self.assertIn(token, self.source)
 
 
 if __name__ == "__main__":

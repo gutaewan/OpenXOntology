@@ -9,8 +9,8 @@ ASAM이 공개한 **OpenXOntology Concept v1.0.0** 배포본과, Turtle/OWL 온�
 ## 포함 내용
 
 - `ontology/OpenXOntology.ttl`: 공식 Turtle/OWL 온톨로지
-- `ontology/OpenXApplicationOntology.ttl`: 분류 개념·reified 관계·추론 상황·시간
-  시나리오를 정의하는 로컬 Application Ontology v0.1
+- `ontology/OpenXApplicationOntology.ttl`: 분류 개념 상세 속성·reified 관계·추론
+  상황·시간 시나리오를 정의하는 로컬 Application Ontology v0.2
 - `OPERATIONAL.md`: 차량 중심 운용상황 분류·관계 설계 기준
 - `data/operational_instance_seed.json`: checksum과 revision이 고정된 분류 개념·관계 규칙·추론 상황·시간 시나리오 작업공간
 - `documentation/html/`: 공식 User Guide 및 Model Reference HTML
@@ -85,17 +85,25 @@ make visualize
 온톨로지 구조와 인스턴스 그래프는 마우스 휠로 확대·축소하고 빈 공간을
 드래그해 이동할 수 있습니다. 각 노드도 직접 드래그해 배치할 수 있으며,
 `Auto Layout`은 노드 겹침과 간선 교차를 줄이도록 간격을 다시 계산합니다. 전체
-보기와 선택 중심 조작도 제공합니다. 현재
+보기와 선택 중심 조작도 제공합니다. 그래프는 탭의 전체 가용 폭을 사용하고,
+노드를 더블클릭하면 그 노드와 직접 연결된 이웃·간선만 표시합니다. 중첩 집중
+보기는 `뒤로가기`로 직전 범위를 복원할 수 있습니다. 현재
 기준 TTL에는 명명 인스턴스가 없으므로 인스턴스 화면은 이를 명시하며, 구성
 화면에서 작성한 초안을 원본과 구분해 즉시 표시합니다. 구성 UI는 원본 TTL,
 실제 모델 파일 또는 release를 자동 변경하지 않습니다.
 
 초기 운용상황 작업공간은 `OPERATIONAL.md`와 SHA-256으로 고정한
 `data/operational_instance_seed.json`에서 생성됩니다. 이미 알고 있는 항목은
-`OperationalClassificationConcept` 분류 인스턴스로 관리하고, 상황은 사용자가 직접 만들거나
+Application Ontology v0.2의 종류·시간 성격·적용 대상·관찰값·포함/제외 기준과
+파라미터 슬롯을 가진 `OperationalClassificationConcept` 분류 인스턴스로 관리하고,
+상황은 사용자가 직접 만들거나
 무작위 조합하지 않습니다. 분류 개념 관계는 base predicate triple이 아닌 reified
 assertion으로 보존하고, revision 고정·검증을 통과한 eligible baseline과 versioned
 closed-world rule을 만족하는 연결 subgraph만 관계 추론 상황 후보로 생성합니다.
+관계 추론 상황 카드는 relation assertion을 자연어로 요약하고 ID·관계·규칙·
+constraint·checksum·fingerprint는 `자세히 보기` dialog에서 분리해 표시합니다.
+승인 가능한 작업 항목은 `Discarded`로 폐기할 수 있지만 revision과 근거는 삭제하지
+않고 append-only 검토 이력에 보존하며, 다시 사용하려면 검토를 재개해야 합니다.
 승인 graph·평가·확장 승격은 별도 승인 의존성을 요구합니다. 시간 전개는 별도 `시간
 시나리오`로 관리합니다. 사용자가 각 revision을
 승인하고 구조·의미·시간·물리·모델 적용성 Gate를 검토한 뒤에만

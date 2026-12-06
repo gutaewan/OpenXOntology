@@ -1,5 +1,34 @@
 # 명세 변경 이력
 
+## 0.8.0 — 2026-12-06
+
+- 온톨로지 구조와 인스턴스 관계 그래프의 노드를 더블클릭하면 선택 노드, 직접
+  연결된 이웃과 선택 노드에 직접 연결된 간선만 남기는 집중 보기를 추가하고,
+  중첩 집중 범위를 직전 상태로 복원하는 `뒤로가기`를 `REQ-VIS-007`로 기준선화
+- 두 관계 그래프가 상시 우측 상세 열에 폭을 빼앗기지 않고 탭의 전체 가용 폭을
+  사용하도록 재배치하고 선택 상세는 아래 영역, 관계 추론 기술 상세는 dialog로
+  분리하는 `REQ-VIS-008` 추가
+- Application Ontology를 v0.2로 올려 `ConceptDetailProfile`과
+  `ConceptParameterSlot`을 정식 선언하고, 22개 분류 개념에 종류·분류·시간 성격·
+  범위, 적용 대상, 관찰값, 포함/제외 기준과 출처가 있는 파라미터 슬롯을 추가.
+  실제 값은 추정하지 않고 occurrence materialization 시 필요한 슬롯으로 유지하는
+  `REQ-OPS-009` 추가
+- 관계 추론 상황 카드는 ontology relation의 anchor와 역할만으로 만든 자연어
+  요약을 우선 표시하고, ID/revision·relation assertion·rule·constraint·engine/
+  profile·ontology checksum·fingerprint·입력 검토 snapshot은 `자세히 보기`
+  dialog에서 제공하도록 `REQ-OPS-010` 추가
+- 분류 개념·관계 추론 상황·시간 시나리오·가능성 평가·플랜트 모델 확장 사례에
+  `Discarded`와 `Reopened`를 추가하는 `REQ-REV-003` 기준선화. 폐기는 데이터를
+  삭제하지 않는 append-only `ReviewDecision`이며 활성 선택·승인·평가·확장
+  흐름에서만 제외하고, 다시 사용하려면 명시적으로 검토를 재개하도록 함
+- 상세 속성을 승인 fingerprint·가져오기/내보내기·무결성 검증과 인스턴스 그래프
+  상세에 포함하고, 폐기된 항목은 별도 색상과 텍스트로 구분
+- 검토 결정의 허용 상태 전이를 검증하고 저장소 기록이 성공한 뒤에만 메모리
+  상태를 교체하도록 원자화. 분류 개념 상태 변경 시 관계 상황의 입력 검토
+  snapshot을 재추론하되 관계 graph 자체의 의미 fingerprint는 안정적으로 유지.
+  가져온 append-only 결정과 확장 사례 생성 시각을 함께 재생해 승인·생성 시점별
+  상류 의존성도 검증
+
 ## 0.7.0 — 2026-12-06
 
 - 이미 알고 있는 운용 분류 개념을 `rdf:type app:OperationalClassificationConcept`,

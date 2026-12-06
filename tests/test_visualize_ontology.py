@@ -137,12 +137,22 @@ class VisualizeOntologyTests(unittest.TestCase):
         self.assertEqual(len(rules), 1)
         self.assertEqual(len(scenarios), 3)
         self.assertGreaterEqual(len(assessments), 2)
+        self.assertEqual(seed["inferenceProfile"]["applicationOntologyVersion"], "0.2.0")
 
         for items in (factors, assertions, role_schemas, constraints, rules, scenarios, assessments):
             ids = [item["id"] for item in items]
             self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(factor["sourceRef"].startswith("OPERATIONAL.md:") for factor in factors))
         self.assertTrue(all(factor["revision"] == "1" for factor in factors))
+        self.assertTrue(
+            all(
+                factor["details"]["profile"] == "OperationalConceptDetail-v1"
+                and factor["details"]["conceptKind"]
+                and factor["details"]["temporalNature"]
+                and factor["details"]["parameterSlots"]
+                for factor in factors
+            )
+        )
         self.assertTrue(
             {"V04", "V05", "R01", "R02", "R06", "E04", "T01", "X01", "I01", "I02", "I08"}
             <= {factor["code"] for factor in factors}
@@ -300,6 +310,8 @@ class VisualizeOntologyTests(unittest.TestCase):
             "fit-view",
             "focus-selected",
             "zoom-status",
+            "class-graph-back",
+            "class-related-only",
         ):
             self.assertIn('id="{}"'.format(control_id), rendered)
         self.assertIn('aria-live="polite"', rendered)
@@ -362,6 +374,10 @@ class VisualizeOntologyTests(unittest.TestCase):
             "instance-zoom-out",
             "instance-zoom-in",
             "instance-auto-layout",
+            "instance-graph-back",
+            "instance-related-only",
+            "operational-detail-dialog",
+            "operational-detail-close",
             "asset-id",
             "evidence-jurisdiction",
             "evidence-language",
@@ -449,10 +465,17 @@ class VisualizeOntologyTests(unittest.TestCase):
         )
         self.assertLess(
             operational_import.index("validateOperationalWorkspace(imported, draft, byId)"),
-            operational_import.index("operationalWorkspace = imported"),
+            operational_import.index("commitOperationalWorkspace(imported, draft, byId)"),
         )
         self.assertIn(r"if (/\s/.test(element.id))", rendered)
         self.assertIn("function clippedGraphEndpoints(source, target, halfWidth, halfHeight)", rendered)
+        self.assertIn("function relatedGraphSlice(nodes, edges, focusId)", rendered)
+        self.assertIn('group.addEventListener("dblclick"', rendered)
+        self.assertIn("function inferredSituationNaturalLanguage(pattern)", rendered)
+        self.assertIn('detailButton.textContent = "자세히 보기"', rendered)
+        self.assertIn('reviewDecisionButton(item, targetKind, "Discarded")', rendered)
+        self.assertIn("function discardPublicCandidate(candidateSnapshot)", rendered)
+        self.assertIn('discard.textContent = "후보 폐기"', rendered)
         self.assertIn('value="approved">사람 승인 인스턴스', rendered)
         self.assertIn("https://api.gdeltproject.org/api/v2/doc/doc", rendered)
         self.assertIn('id: "gdelt-doc-news"', rendered)

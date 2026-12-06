@@ -6,7 +6,7 @@
 
 ## 기준선
 
-- 명세 버전: `0.7.0`
+- 명세 버전: `0.8.0`
 - 기준일: 2026-12-06
 - 기준 OpenXOntology: `1.0.0`
 - 기준 TTL SHA-256: `962a64623e785ad3050ab1c7106e8589127aa9de5cc456b27ab59bd4e1a019b6`
@@ -14,11 +14,15 @@
 - 상태: 인터넷 탐색을 일시 중지하고 `OPERATIONAL.md` 기반 분류 개념
   인스턴스·ontology relation 추론·시간 시나리오·플랜트 모델 확장 사례를
   승인한 기준선
-- 현재 구현 경계: 알려진 분류 개념을 `OperationalClassificationConcept`로 관리하고,
+- 현재 구현 경계: 알려진 분류 개념을 Application Ontology v0.2의 상세 profile과
+  파라미터 슬롯이 연결된 `OperationalClassificationConcept`로 관리하고,
   revision 고정·검증을 통과한 reified relation assertion과 versioned closed-world
   rule에서 관계 추론 상황 후보를 결정적으로 생성한다. 승인 graph·평가·확장
   승격은 참조 분류 개념·추론 상황·시간 시나리오·평가의 승인 의존성을 요구한다.
-  relation assertion/rule별 별도 승인 UI는 후속 범위다. formal vocabulary는
+  관계 추론 상황은 자연어 요약과 별도 기술 상세 dialog로 검토하며 후보의 승인·
+  폐기·재검토는 삭제하지 않는 `ReviewDecision`으로 보존한다. 온톨로지·인스턴스
+  그래프는 전체 폭에서 직접 연결 노드 집중 보기와 뒤로가기를 제공한다. relation
+  assertion/rule별 별도 승인 UI는 후속 범위다. formal vocabulary는
   `ontology/OpenXApplicationOntology.ttl`에 두고 실제 occurrence SHACL/
   materialization은 후속 범위다.
   실제 사건 occurrence graph와 정식 OWL/SWRL rule 배포는 후속 범위다.

@@ -367,7 +367,7 @@
     <div class="instance-layout">
       <section class="graph-section" aria-label="원본 인스턴스·자동 생성 후보·승인 인스턴스·플랜트 모델 초안 관계 그래프">
         <div class="graph-toolbar">
-          <span class="interaction-hint">노드 드래그: 개별 위치 조정 · Auto Layout: 겹침·간선 교차 최소화 · 짧은 점선: proposedType·approvedAs · 타입 점선: rdf:type · 긴 파선: 근거 계보 · 실선: 모델 관계</span>
+          <span class="interaction-hint">노드 안쪽: 실제 OWL 타입 또는 비타입 클래스 연결 · 타입 점선: rdf:type · 짧은 점선: denotesClass·proposedType·semanticClass · 긴 파선: 근거 계보 · 실선: 모델 관계</span>
           <div class="graph-actions" aria-label="인스턴스 그래프 보기 조작">
             <button id="instance-graph-back" type="button" disabled>← 뒤로가기</button>
             <button id="instance-related-only" type="button">관련 노드만</button>
@@ -7234,6 +7234,14 @@
       return "var(--core)";
     }
 
+    function instanceNodeClassSummary(node) {
+      const typeIris = Array.isArray(node?.rdfTypeIris) ? node.rdfTypeIris.filter(Boolean) : [];
+      if (typeIris.length) return `type: ${typeIris.map(localName).join(", ")}`;
+      if (node?.classLinkRelation && node?.semanticClassIri) return `${node.classLinkRelation}: ${localName(node.semanticClassIri)}`;
+      if (node?.kind === "class") return "owl:Class";
+      return "OWL 타입 없음";
+    }
+
     function buildInstanceGraph() {
       const filter = instanceFilter.value;
       const showBase = filter === "all" || filter === "base";
@@ -7243,6 +7251,11 @@
       const nodes = new Map();
       const edges = [];
       const edgeKeys = new Set();
+      const applicationClasses = new Map([
+        ["urn:openxontology:application#OperationalClassificationConcept", {label: "OperationalClassificationConcept", description: "운용상황 분류 어휘를 나타내는 Application Ontology 클래스"}],
+        ["urn:openxontology:application#InferredOperationalSituation", {label: "InferredOperationalSituation", description: "관계 기반으로 도출된 운용상황을 나타내는 Application Ontology 클래스"}],
+        ["urn:openxontology:application#TemporalScenario", {label: "TemporalScenario", description: "운용상황의 시간 전개를 나타내는 Application Ontology 클래스"}]
+      ]);
       const addEdge = edge => {
         const key = `${edge.source}|${edge.target}|${edge.label}|${edge.kind}`;
         if (edgeKeys.has(key)) return;
@@ -7253,9 +7266,16 @@
         const key = `class:${iri}`;
         if (!nodes.has(key)) {
           const semantic = byId.get(iri);
-          nodes.set(key, {id: key, kind: "class", label: semantic?.label || localName(iri), subtitle: semantic?.layer || "Class", layer: semantic?.layer || "Class", iri, description: semantic?.comment || "OpenXOntology 클래스 참조"});
+          const applicationClass = applicationClasses.get(iri);
+          const layer = semantic?.layer || (applicationClass ? "Application" : "Class");
+          nodes.set(key, {id: key, kind: "class", label: semantic?.label || applicationClass?.label || localName(iri), subtitle: layer, layer, iri, description: semantic?.comment || applicationClass?.description || "온톨로지 클래스 참조"});
         }
         return key;
+      };
+      const addRdfType = (instanceKey, typeIri) => {
+        if (!typeIri) return;
+        const classKey = addClassReference(typeIri);
+        addEdge({source: instanceKey, target: classKey, label: "rdf:type", kind: "type"});
       };
       const addOperationalCatalogSource = (sourceId, sourceRevision) => {
         const fallbackSource = operationalWorkspace.designSource ? {...operationalWorkspace.designSource, locator: operationalWorkspace.designSource.locator || operationalWorkspace.designSource.path} : null;
@@ -7325,6 +7345,8 @@
             instanceKey: candidate.instanceKey,
             description: candidate.description,
             semanticClassIri: candidate.proposedTypeIri,
+            rdfTypeIris: [],
+            classLinkRelation: "proposedType",
             mappingReason: candidate.mappingReason,
             semanticFingerprint: candidate.semanticFingerprint,
             fingerprintVersion: candidate.fingerprintVersion,
@@ -7375,6 +7397,7 @@
             sourceUri: mapping.sourceUri,
             description: mapping.excerpt,
             semanticClassIri: mapping.typeIri,
+            rdfTypeIris: [mapping.typeIri],
             mappingReason: mapping.mappingReason,
             semanticFingerprint: mapping.semanticFingerprint,
             fingerprintVersion: mapping.fingerprintVersion,
@@ -7392,8 +7415,7 @@
             evidenceCount: supportingSources.length
           });
         }
-        const classKey = addClassReference(mapping.typeIri);
-        addEdge({source: key, target: classKey, label: "rdf:type", kind: "type"});
+        addRdfType(key, mapping.typeIri);
         if (includeEvidence) {
           supportingSources.forEach(source => {
             const sourceKey = addEvidenceSource(source);
@@ -7410,13 +7432,16 @@
           label: factor.label, subtitle: "OperationalClassificationConcept",
           sourceId: factor.id, revision: factor.revision, description: factor.definition,
           operationalLevel: "ClassificationConcept", mappingStatus: factor.mappingStatus,
+          rdfTypeIris: ["urn:openxontology:application#OperationalClassificationConcept"],
           semanticClassIri: factor.openXClassIri, mappingReason: factor.mappingReason,
+          classLinkRelation: factor.openXClassIri ? "denotesClass" : "",
           sourceRef: factor.sourceRef, catalogSourceId: factor.catalogSourceId,
           catalogSourceRevision: factor.catalogSourceRevision, conceptDetails: factor.details
         });
+        addRdfType(key, "urn:openxontology:application#OperationalClassificationConcept");
         if (factor.openXClassIri) {
           const classKey = addClassReference(factor.openXClassIri);
-          addEdge({source: key, target: classKey, label: factor.mappingStatus === "Exact" ? "exactMatch" : "closeMatch", kind: "mapping"});
+          addEdge({source: key, target: classKey, label: "denotesClass", kind: "mapping"});
         }
         const sourceKey = addOperationalCatalogSource(factor.catalogSourceId, factor.catalogSourceRevision);
         if (sourceKey) addEdge({source: sourceKey, target: key, label: "definesFactor", kind: "evidence"});
@@ -7429,6 +7454,7 @@
           label: pattern.label, subtitle: "InferredOperationalSituation",
           sourceId: pattern.id, revision: pattern.revision, description: pattern.description,
           operationalLevel: "InferredSituation", semanticFingerprint: situationPatternFingerprint(pattern),
+          rdfTypeIris: ["urn:openxontology:application#InferredOperationalSituation"],
           assumptions: pattern.assumptions, constraints: pattern.constraints,
           ruleId: pattern.provenance ? `${pattern.provenance.ruleId}@${pattern.provenance.ruleRevision}` : "",
           assertionTrace: (pattern.relationAssertions || []).map(assertion => `${assertion.id}@${assertion.revision}: ${assertion.subjectFactorId} [${assertion.subjectRole}] — ${localName(assertion.predicateIri)} → ${assertion.objectFactorId} [${assertion.objectRole}]`),
@@ -7436,6 +7462,7 @@
           inferenceProfileSnapshot: pattern.provenance?.inferenceProfileSnapshot || null,
           inputReviewSnapshot: pattern.inputReviewSnapshot || []
         });
+        addRdfType(key, "urn:openxontology:application#InferredOperationalSituation");
         pattern.factorRoles.forEach(role => {
           const factor = operationalWorkspace.factors.find(item => item.id === role.factorId && item.revision === role.factorRevision);
           if (!factor) return;
@@ -7458,8 +7485,10 @@
           sourceId: scenario.id, revision: scenario.revision,
           description: scenario.steps.map(step => `${step.order}. ${step.kind}: ${step.label}`).join(" → "),
           operationalLevel: "TemporalScenario", semanticFingerprint: scenarioPatternFingerprint(scenario),
+          rdfTypeIris: ["urn:openxontology:application#TemporalScenario"],
           assumptions: scenario.assumptions
         });
+        addRdfType(key, "urn:openxontology:application#TemporalScenario");
         const initial = operationalWorkspace.situationPatterns.find(item => item.id === scenario.initialSituationId && item.revision === scenario.initialSituationRevision);
         if (initial) {
           const initialKey = addSituationPattern(initial);
@@ -7491,10 +7520,9 @@
       if (showBase) {
         data.instances.forEach(instance => {
           const key = `base:${instance.id}`;
-          nodes.set(key, {id: key, kind: "base", label: instance.label, subtitle: "NamedIndividual", sourceId: instance.id, iri: instance.iri, description: instance.comment, types: instance.types});
+          nodes.set(key, {id: key, kind: "base", label: instance.label, subtitle: "NamedIndividual", sourceId: instance.id, iri: instance.iri, description: instance.comment, types: instance.types, rdfTypeIris: instance.types});
           instance.types.forEach(typeIri => {
-            const classKey = addClassReference(typeIri);
-            addEdge({source: key, target: classKey, label: "rdf:type", kind: "type"});
+            addRdfType(key, typeIri);
           });
         });
         data.instanceEdges.forEach(edge => {
@@ -7561,11 +7589,11 @@
         }
         draft.elements.forEach(element => {
           const key = `draft:${element.id}`;
-          nodes.set(key, {id: key, kind: "draft", label: element.name || element.id, subtitle: `${element.pLevel || "P?"} · 초안 요소`, sourceId: element.id, description: element.notes, semanticClassIri: element.semanticClassIri, modelPath: element.modelPath, interfaceRef: element.interfaceRef, elementKind: element.kind});
+          nodes.set(key, {id: key, kind: "draft", label: element.name || element.id, subtitle: `${element.pLevel || "P?"} · 초안 요소`, sourceId: element.id, description: element.notes, semanticClassIri: element.semanticClassIri, rdfTypeIris: [], classLinkRelation: element.semanticClassIri ? "semanticClass" : "", modelPath: element.modelPath, interfaceRef: element.interfaceRef, elementKind: element.kind});
           if (assetKey) addEdge({source: assetKey, target: key, label: "초안 구성", kind: "draft"});
           if (element.semanticClassIri) {
             const classKey = addClassReference(element.semanticClassIri);
-            addEdge({source: key, target: classKey, label: "semantic class", kind: "type"});
+            addEdge({source: key, target: classKey, label: "semanticClass", kind: "mapping"});
           }
         });
         draft.relations.forEach(relation => {
@@ -7598,12 +7626,15 @@
       instanceLayout.classList.add("property-open");
       title.textContent = node.label;
       description.textContent = node.description || "설명이 없습니다.";
-      const values = [["Stereotype", operationalNodeStereotype(node)]];
+      const values = [
+        ["Stereotype", operationalNodeStereotype(node)],
+        ["OWL 타입", (node.rdfTypeIris || []).map(localName).join(", ") || "없음 (온톨로지 인스턴스가 아니거나 아직 확정되지 않음)"]
+      ];
       if (node.kind === "class") values.push(["종류", "클래스 참조"], ["IRI", node.iri]);
-      if (node.kind === "base") values.push(["출처", "원본 TTL"], ["IRI", node.iri], ["타입", (node.types || []).map(localName).join(", ") || "미지정"]);
+      if (node.kind === "base") values.push(["출처", "원본 TTL"], ["IRI", node.iri]);
       if (node.kind === "evidence") values.push(["종류", "SourceRecord"], ["수집 플랫폼", node.provider || "미지정"], ["원 매체", node.publisher || "미지정"], ["언어", node.language || "미지정"], ["매체 국가", node.sourceCountry || node.jurisdiction || "미지정"], ["귀속", node.attribution || "미지정"], ["증거 수준", node.evidenceLevel || "미지정"], ["증거 역할", node.evidenceRole || "미지정"], ["자료 레코드 ID", node.sourceId || "미지정"], ["레코드 일자", node.recordDate || "미지정"], ["수집 시각", node.retrievedAt || "미지정"], ["탐색 실행", node.discoveryRunId || "미지정"], ["Planner", node.discoveryPlannerKind || "미지정"], ["탐색 정책", node.discoveryPolicy || "미지정"], ["자료원 계획 이유", node.discoveryReason || "미지정"], ["레코드 일치 용어", (node.matchedTerms || []).join(", ") || "미지정"], ["후보 포함 이유", node.candidateInclusionReason || "이전 형식에서 미보존"]);
       if (node.kind === "candidate") {
-        values.push(["상태", "Candidate · 자동 생성"], ["신규성", node.novelty || "legacy 미판정"], ["식별 범위", node.identityScope || "미지정"], ["후보 ID", node.sourceId], ["인스턴스 키", node.instanceKey], ["제안 클래스", byId.get(node.semanticClassIri)?.label || "미지정"], ["상황", node.situationKind || "미지정"], ["요구", node.demandKind || "미지정"], ["반응", node.responseKind || "미지정"], ["구성품 계열", node.componentFamily || "미지정"], ["근거 수", String(node.evidenceCount || 0)], ["근거 병합", node.mergeable ? "같은 추상화 수준의 exact fingerprint만 병합" : "source-bound"], ["Semantic fingerprint", node.semanticFingerprint || "미지정"], ["Planner", node.plannerKind || "미지정"], ["생성 정책", node.generationPolicy || "미지정"], ["생성 이유", node.generationReason || "미지정"], ["추천 근거", node.mappingReason || "미지정"], ["갱신 시각", node.updatedAt || "미지정"]);
+        values.push(["상태", "Candidate · 자동 생성"], ["신규성", node.novelty || "legacy 미판정"], ["식별 범위", node.identityScope || "미지정"], ["후보 ID", node.sourceId], ["인스턴스 키", node.instanceKey], ["제안 클래스 (proposedType)", byId.get(node.semanticClassIri)?.label || "미지정"], ["상황", node.situationKind || "미지정"], ["요구", node.demandKind || "미지정"], ["반응", node.responseKind || "미지정"], ["구성품 계열", node.componentFamily || "미지정"], ["근거 수", String(node.evidenceCount || 0)], ["근거 병합", node.mergeable ? "같은 추상화 수준의 exact fingerprint만 병합" : "source-bound"], ["Semantic fingerprint", node.semanticFingerprint || "미지정"], ["Planner", node.plannerKind || "미지정"], ["생성 정책", node.generationPolicy || "미지정"], ["생성 이유", node.generationReason || "미지정"], ["추천 근거", node.mappingReason || "미지정"], ["갱신 시각", node.updatedAt || "미지정"]);
         if (node.ontologyAssessment) values.push(["정합성 판정", node.ontologyAssessment.decision], ["클래스 계층", node.ontologyAssessment.classHierarchy.map(item => item.label || localName(item.iri)).join(" › ") || "상위 계층 없음"], ["Restriction 검사", node.ontologyAssessment.restrictionChecks.map(check => `${check.status || "Unknown"}: ${check.message || check.subject || "진단 없음"}`).join(" · ") || "없음"], ["Relation 검사", node.ontologyAssessment.relationChecks.map(check => `${check.status || "Unknown"}: ${check.message || "진단 없음"}`).join(" · ") || "없음"], ["Disjointness 검사", node.ontologyAssessment.disjointnessChecks.map(check => `${check.status || "Unknown"}: ${check.message || "진단 없음"}`).join(" · ") || "없음"], ["제한·결손", node.ontologyAssessment.limitations.join(" · ") || "없음"]);
         if (node.operationalTransfer) values.push(["운용 전달 진단", `${node.operationalTransfer.status}: ${node.operationalTransfer.diagnostic}`], ["유사 인스턴스", (node.similarInstanceRefs || []).map(ref => ref.id).join(", ") || "없음"]);
       }
@@ -7614,6 +7645,7 @@
       }
       if (node.kind === "operational") {
         values.push(["수준", node.operationalLevel], ["검토 상태", node.reviewStatus], ["안정적 ID", node.sourceId], ["Revision", node.revision], ["Semantic fingerprint", node.semanticFingerprint || "해당 없음"], ["OpenX 매핑", node.mappingStatus || "조합 인스턴스"], ["매핑 근거", node.mappingReason || "해당 없음"], ["Catalog 출처", node.catalogSourceId ? `${node.catalogSourceId}@${node.catalogSourceRevision}` : "추론 계보 참조"], ["원문 위치", node.sourceRef || "designSource 계보 참조"], ["제약", (node.constraints || []).join(" · ") || "미지정"], ["가정", (node.assumptions || []).join(" · ") || "없음"]);
+        if (node.classLinkRelation && node.semanticClassIri) values.push(["분류 어휘 연결 (denotesClass)", byId.get(node.semanticClassIri)?.label || localName(node.semanticClassIri)]);
         if (node.conceptDetails) values.push(
           ["개념 종류", node.conceptDetails.conceptKind], ["상세 분류", node.conceptDetails.category],
           ["시간 성격", node.conceptDetails.temporalNature], ["적용 대상", (node.conceptDetails.appliesTo || []).join(", ")],
@@ -7671,7 +7703,7 @@
       const visibleEdges = graphData.edges.filter(edge => nodeIds.has(edge.source) && nodeIds.has(edge.target));
       const signature = graphLayoutSignature(layoutNodes, visibleEdges);
       const layout = layeredGraphLayout(layoutNodes, visibleEdges, {
-        orientation: "horizontal", nodeWidth: 240, nodeHeight: 64,
+        orientation: "horizontal", nodeWidth: 240, nodeHeight: 82,
         nodeGap: 34, layerGap: 80, margin: 40, minWidth: 1040, minHeight: 480
       });
       const positions = new Map([...layout.positions].map(([id, position]) => [id, {...position}]));
@@ -7681,7 +7713,7 @@
           if (!previous || !positions.has(id)) return;
           positions.set(id, {
             x: clamp(previous.x, 120, Math.max(120, layout.width - 120)),
-            y: clamp(previous.y, 32, Math.max(32, layout.height - 32))
+            y: clamp(previous.y, 41, Math.max(41, layout.height - 41))
           });
         });
       } else {
@@ -7711,13 +7743,13 @@
       function updateInstanceGeometry() {
         nodeElements.forEach((group, id) => {
           const position = positions.get(id);
-          if (position) group.setAttribute("transform", `translate(${position.x - 120} ${position.y - 32})`);
+          if (position) group.setAttribute("transform", `translate(${position.x - 120} ${position.y - 41})`);
         });
         edgeElements.forEach(({edge, line, label}) => {
           const source = positions.get(edge.source);
           const target = positions.get(edge.target);
           if (!source || !target) return;
-          const clipped = clippedGraphEndpoints(source, target, 120, 32);
+          const clipped = clippedGraphEndpoints(source, target, 120, 41);
           line.setAttribute("x1", String(clipped.start.x));
           line.setAttribute("y1", String(clipped.start.y));
           line.setAttribute("x2", String(clipped.end.x));
@@ -7739,15 +7771,18 @@
         if (node.kind === "class") classes.push("class-reference");
         if (node.id === selectedInstanceId) classes.push("selected");
         const reviewLabel = node.reviewStatus ? `, 검토 상태 ${node.reviewStatus}` : "";
-        const group = svgElement("g", {class: classes.join(" "), transform: `translate(${position.x - 120} ${position.y - 32})`, role: "button", tabindex: "0", "data-node-id": node.id, "aria-label": `${node.label}, ${operationalNodeStereotype(node)}${reviewLabel}, 마우스로 드래그해 이동 가능, 더블클릭하면 직접 관련된 노드와 간선만 표시`});
+        const classSummary = instanceNodeClassSummary(node);
+        const group = svgElement("g", {class: classes.join(" "), transform: `translate(${position.x - 120} ${position.y - 41})`, role: "button", tabindex: "0", "data-node-id": node.id, "aria-label": `${node.label}, ${operationalNodeStereotype(node)}, ${classSummary}${reviewLabel}, 마우스로 드래그해 이동 가능, 더블클릭하면 직접 관련된 노드와 간선만 표시`});
         if (node.reviewStatus) group.setAttribute("data-review-status", node.reviewStatus);
         const fill = instanceNodeFill(node);
-        group.append(svgElement("rect", {width: "240", height: "64", fill}));
-        const stereotype = svgElement("text", {class: "stereotype", x: "120", y: "21", "text-anchor": "middle"});
+        group.append(svgElement("rect", {width: "240", height: "82", fill}));
+        const stereotype = svgElement("text", {class: "stereotype", x: "120", y: "19", "text-anchor": "middle"});
         stereotype.textContent = shortText(operationalNodeStereotype(node), 38);
-        const label = svgElement("text", {x: "120", y: "45", "text-anchor": "middle"});
+        const label = svgElement("text", {x: "120", y: "43", "text-anchor": "middle"});
         label.textContent = shortText(node.label, 32);
-        group.append(stereotype, label);
+        const typeLabel = svgElement("text", {class: "stereotype", x: "120", y: "66", "text-anchor": "middle"});
+        typeLabel.textContent = shortText(classSummary, 40);
+        group.append(stereotype, label, typeLabel);
         const selectNode = () => {
           selectedInstanceId = node.id;
           updateInstanceDetails(node);
@@ -7758,7 +7793,7 @@
         nodeElements.set(node.id, group);
         attachGraphNodeDrag({
           svg: instanceGraph, group, nodeId: node.id, positions,
-          nodeWidth: 240, nodeHeight: 64, width, height,
+          nodeWidth: 240, nodeHeight: 82, width, height,
           updateGeometry: updateInstanceGeometry,
           onMoved: () => {
             instanceLayoutState.manualIds.add(node.id);

@@ -1205,6 +1205,14 @@ class PublicRecommendationRuntimeTests(unittest.TestCase):
             ["base", "evidence", "candidate", "approved", "asset", "draft", "class"].forEach(kind => assert(kinds.has(kind), "missing node kind " + kind));
             ["supportsCandidate", "proposedType", "approvedAs", "supportsApproved", "rdf:type", "coversSituation"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing lineage edge " + label));
             ["operational", "assessment"].forEach(kind => assert(kinds.has(kind), "missing operational node kind " + kind));
+            const classificationNode = allGraph.nodes.find(node => node.id.indexOf("operational-factor:") === 0);
+            const situationNode = allGraph.nodes.find(node => node.id.indexOf("operational-situation:") === 0);
+            const scenarioNode = allGraph.nodes.find(node => node.id.indexOf("operational-scenario:") === 0);
+            assert(classificationNode.rdfTypeIris.includes("urn:openxontology:application#OperationalClassificationConcept"), "classification concept exposes its Application Ontology rdf:type");
+            assert(situationNode.rdfTypeIris.includes("urn:openxontology:application#InferredOperationalSituation"), "inferred situation exposes its Application Ontology rdf:type");
+            assert(scenarioNode.rdfTypeIris.includes("urn:openxontology:application#TemporalScenario"), "temporal scenario exposes its Application Ontology rdf:type");
+            assert(allGraph.edges.some(edge => edge.source === classificationNode.id && edge.label === "denotesClass"), "classification vocabulary mapping is shown as denotesClass");
+            assert(allGraph.edges.filter(edge => [classificationNode.id, situationNode.id, scenarioNode.id].includes(edge.source) && edge.label === "rdf:type").length === 3, "every operational ontology instance has an explicit rdf:type edge");
             assert(!kinds.has("extension"), "retired plant extension cases are absent from the active graph");
             ["definesFactor", "usesFactor:egoResponse", "hasInitialSituation", "assessedBy"].forEach(label => assert(allGraph.edges.some(edge => edge.label === label), "missing operational lineage edge " + label));
             ["producesExtensionCase", "targetsRevision", "affectsElement"].forEach(label => assert(!allGraph.edges.some(edge => edge.label === label), "retired extension lineage edge must be absent: " + label));

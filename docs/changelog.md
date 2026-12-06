@@ -2,6 +2,13 @@
 
 ## 1.0.0 — 2026-12-06
 
+- `REQ-VIS-012`로 인스턴스 관계의 compact 노드와 우측 속성 패널에 실제 OWL
+  타입을 표시하고, 운용 분류 개념·관계 추론 상황·시간 시나리오를 각각
+  Application Ontology의 `OperationalClassificationConcept`,
+  `InferredOperationalSituation`, `TemporalScenario` 클래스에 명시적 `rdf:type`
+  간선으로 연결. `denotesClass`·`proposedType`·`semanticClass`는 비타입 매핑으로
+  분리하고 정식 OWL 타입이 없는 작업 객체에는 그 사실을 표시
+
 - `REQ-VIS-011`로 온톨로지 구조 화면을 좌측 클래스 계층·중앙 관계 그래프·우측
   선택 클래스 속성의 3패널로 전환. 다중 상속은 대표 계층 경로와 추가 상위 수로
   단순화하고 우측에서 전체 직접 상위를 보존하며, property domain/range·OWL

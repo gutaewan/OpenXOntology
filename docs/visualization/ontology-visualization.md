@@ -39,6 +39,8 @@
   플랜트 모델 의미 바인딩을 관계 종류별로 구분해 표시
 - 인스턴스 노드 종류를 UML stereotype으로 표시하고 compact 노드의 승인 상태는
   색으로 축약하되 상태 텍스트는 속성 패널과 노드 `aria-label`에 보존
+- compact 노드의 세 번째 줄과 우측 속성 패널에 실제 OWL `rdf:type`을 표시하고,
+  `denotesClass`·`proposedType`·`semanticClass` 같은 비타입 클래스 연결과 구분
 - 전체 보기, 선택 중심, 확대·축소 버튼과 현재 배율 표시
 - `owl:NamedIndividual` 또는 알려진 클래스의 URI 인스턴스와 인스턴스 간
   object-property 관계 추출
@@ -85,6 +87,7 @@
 `REQ-VIS-003`을, 노드 drag·자동 배치로 `REQ-VIS-006`을, 직접 연결 집중 보기와
 직접 연결 집중 보기로 `REQ-VIS-007`을, 인스턴스 선택 속성 패널과 UML
 stereotype으로 `REQ-VIS-009`를, 온톨로지 구조 3패널 탐색으로 `REQ-VIS-011`을,
+인스턴스 클래스·매핑 구분으로 `REQ-VIS-012`를,
 운용상황 승인 진행·후속 절차 가시화로
 `REQ-VIS-010`을, 원본·초안 인스턴스
 관계로 `REQ-VIS-004`를, 플랜트 모델
@@ -215,12 +218,14 @@ revision과 플랜트 모델 초안을 UML stereotype으로 구분합니다. 선
 전체 속성과 상태는 오른쪽 패널에서 확인합니다. compact 노드 면의 승인 상태는
 색으로만 표시하고 승인·후보·폐기 문자열은 반복하지 않지만, 동일 문자열은
 속성 패널과 노드 `aria-label`에 포함합니다. 짧은
-점선(mapping)은 승인 전 `proposedType`, 분류 개념의 `denotesClass` 매핑과 후보–승인
-revision의 `approvedAs`를 나타냅니다. 타입 점선은 원본·실제 도메인 인스턴스의
-`rdf:type`과 초안 요소의 semantic class 연결을 위한 표기입니다. 현재 로컬
-운용상황 워크스페이스는 실제 도메인 인스턴스와 그 `rdf:type` edge를 생성하지
-않으므로 이 표기는 원본/보존 데이터에 해당 edge가 있을 때만 나타납니다. 승인 기록 자체에는
-`Decelerate` 같은 활동 타입을 표시하지 않습니다. 긴 파선(evidence)은 SourceRecord에서
+점선(mapping)은 승인 전 `proposedType`, 분류 개념의 `denotesClass`, 초안 요소의
+`semanticClass`와 후보–승인 revision의 `approvedAs`를 나타냅니다. 타입 점선은 원본·승인
+인스턴스의 OpenXOntology `rdf:type`과 분류 개념·관계 추론 상황·시간 시나리오의
+Application Ontology `rdf:type`을 나타냅니다. 각 compact 노드의 세 번째 줄은 실제
+타입이 있으면 `type: 클래스명`을, 매핑만 있으면 관계명과 대상 클래스명을, 둘 다
+없으면 `OWL 타입 없음`을 표시합니다. 현재 로컬 운용상황 워크스페이스는 실제 활동·참여자·조건
+domain occurrence를 materialize하지 않으며, 분류 개념의 `denotesClass`를 해당 Base class의
+`rdf:type`으로 오인하지 않습니다. 긴 파선(evidence)은 SourceRecord에서
 후보·승인 인스턴스로 향하는 `supportsCandidate`와 `supportsApproved`이고, 실선은 원본 object property, 초안
 구성·요소 관계와 승인 인스턴스–모델 요소의 `coversSituation`,
 `requiresRepresentationOf`, `supportsMechanism`입니다. 이 MVP Application/Model
